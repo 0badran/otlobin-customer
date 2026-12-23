@@ -1,14 +1,23 @@
+import { useMemo } from 'react';
+import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
+
+import { type AppTheme, theme } from '@/theme/tokens';
+
+type NamedStyle = ViewStyle | TextStyle | ImageStyle;
+
 /**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
+ * Returns the active Otlob In design tokens (Light Mode Only).
  */
+export function useTheme(): AppTheme {
+  return theme;
+}
 
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-
-  return Colors[theme];
+/**
+ * Creates memoized StyleSheet styles bound to the design tokens.
+ */
+export function useThemedStyles<T extends Record<string, NamedStyle>>(
+  factory: (t: AppTheme) => T
+): T {
+  const currentTheme = useTheme();
+  return useMemo(() => StyleSheet.create(factory(currentTheme)), [currentTheme, factory]);
 }

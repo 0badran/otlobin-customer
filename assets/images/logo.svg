@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="شعار أطلب إن بدون خلفية - Otlob in">
+  <defs>
+    <!-- Transparent cutout mask for basket body around handle & leaf stem -->
+    <mask id="basketMask">
+      <rect width="512" height="512" fill="white"/>
+      <path d="M256 124c14 0 24 10 24 24v66c0 14-10 24-24 24s-24-10-24-24v-66c0-14 10-24 24-24z" fill="black"/>
+      <path d="M286 294c-10-32 4-76 38-98" fill="none" stroke="black" stroke-width="14" stroke-linecap="round"/>
+    </mask>
+
+    <!-- Transparent cutout mask for golden leaf vein -->
+    <mask id="leafMask">
+      <rect width="512" height="512" fill="white"/>
+      <path d="M282 280c12-38 42-68 86-88" fill="none" stroke="black" stroke-width="7" stroke-linecap="round"/>
+    </mask>
+  </defs>
+
+  <!-- Centered and scaled logo mark + Arabic wordmark (no background, true transparent cutouts) -->
+  <g transform="translate(256 256) scale(1.18) translate(-252 -274)">
+    <!-- Produce peeking from top-left of basket -->
+    <g fill="#FFB800">
+      <path d="M180 184c-8-14-2-26 10-28 12-2 22 8 24 22l2 10h-32l-4-4z"/>
+      <path d="M184 156l-10-12 8-4 8 12 4-14 8 2-4 14 10-8 4 6-14 10z"/>
+      <path d="M222 188c0-12 8-20 18-18 6 1 10 6 12 12 2-6 8-10 14-8 8 2 10 10 8 18h-52z"/>
+    </g>
+
+    <!-- Crimson Market Basket Body with transparent halo cutouts -->
+    <path d="M148 198h216c10 0 16 8 16 16 0 8-6 14-14 15l-24 84c-4 14-16 23-30 23H200c-14 0-26-9-30-23l-24-84c-8-1-14-7-14-15 0-8 6-16 16-16z" fill="#C8102E" mask="url(#basketMask)"/>
+
+    <!-- Golden Leaf rising on right with transparent vein cutout -->
+    <path d="M286 286c-14-42 10-92 54-114 26-13 52-18 72-36 8 36 4 76-20 100-22 22-56 26-84 30-10 2-18 10-22 20z" fill="#FFB800" mask="url(#leafMask)"/>
+
+    <!-- Crimson Vertical Basket Handle -->
+    <rect x="242" y="130" width="28" height="98" rx="14" fill="#C8102E"/>
+
+    <!-- Golden Speed Lines on Left -->
+    <g fill="#FFB800">
+      <rect x="92" y="232" width="26" height="12" rx="6"/>
+      <rect x="128" y="232" width="90" height="12" rx="6"/>
+      <rect x="148" y="256" width="94" height="12" rx="6"/>
+      <rect x="124" y="280" width="26" height="12" rx="6"/>
+      <rect x="160" y="280" width="60" height="12" rx="6"/>
+    </g>
+
+    <!-- Arabic Wordmark: أطلب إن -->
+    <text x="256" y="408" text-anchor="middle" direction="rtl" font-family="'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif" font-weight="700" font-size="76">
+      <tspan fill="#C8102E">أطلب </tspan><tspan fill="#FFB800">إن</tspan>
+    </text>
+  </g>
+</svg>

@@ -1,0 +1,601 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useRouter } from "expo-router";
+import React, { useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Badge } from "@/components/ui/badge";
+import { BrandAvatar, BrandWordmark } from "@/components/ui/brand-logo";
+import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
+import { NoticeBanner } from "@/components/ui/notice-banner";
+import { SectionHeader } from "@/components/ui/section-header";
+import { ThemedText } from "@/components/ui/themed-text";
+import { APP_STRINGS } from "@/constants/strings";
+import { useAuth } from "@/contexts/auth-context";
+import {
+  useAppSettings,
+  useDeliveryAreas,
+} from "@/hooks/fetch-hooks/use-catalog";
+import { useNotificationsInfinite } from "@/hooks/fetch-hooks/use-notifications";
+import { useSelectedAddress } from "@/hooks/use-selected-address";
+import { useTheme } from "@/hooks/use-theme";
+import { getArabicErrorMessage } from "@/utils/api-errors";
+import { formatPricePiasters } from "@/utils/formatters";
+
+interface AppTopHeaderProps {
+  /** Overrides `baseDeliveryMinutes` when already loaded by the parent feed (e.g. Home). */
+  baseDeliveryMinutes?: number;
+  /** Optional content rendered directly below the brand/bell row (e.g. search pill on Home). */
+  bottomSlot?: React.ReactNode;
+}
+
+/**
+ * Shared top header matching the Otlob In Home & Stores designs:
+ * circular brand avatar, wordmark, backend delivery-time pill, address selector modal, and bell.
+ */
+export function AppTopHeader({
+  baseDeliveryMinutes,
+  bottomSlot,
+}: AppTopHeaderProps) {
+  const { push } = useRouter();
+  const { colors, radius, spacing } = useTheme();
+  const {
+    isAuthenticated,
+    selectedAreaId,
+    setSelectedAreaId,
+    setSelectedAddressId,
+  } = useAuth();
+
+  const [locationModalVisible, setLocationModalVisible] = useState(false);
+
+  const { data: notifData } = useNotificationsInfinite();
+  const { data: appSettings } = useAppSettings();
+  const { addresses: savedAddresses, selectedAddress } = useSelectedAddress();
+
+  const resolvedMinutes =
+    baseDeliveryMinutes ?? appSettings?.baseDeliveryMinutes;
+
+  const shouldFetchAreas =
+    locationModalVisible || Boolean(selectedAddress || selectedAreaId);
+
+  const {
+    data: areasData,
+    isLoading: areasLoading,
+    isFetching: areasFetching,
+    error: areasError,
+    refetch: refetchAreas,
+  } = useDeliveryAreas(shouldFetchAreas);
+
+  const areas = useMemo(() => areasData?.areas ?? [], [areasData?.areas]);
+
+  const selectedArea = useMemo(() => {
+    if (!areas.length) return null;
+    return areas.find((a) => a.id === selectedAreaId) ?? null;
+  }, [areas, selectedAreaId]);
+
+  const activeArea = useMemo(() => {
+    if (!areas.length) return null;
+    if (selectedAddress) {
+      return (
+        areas.find((a) => a.id === selectedAddress.areaId) ?? selectedArea
+      );
+    }
+    return selectedArea;
+  }, [areas, selectedAddress, selectedArea]);
+
+  const handleOpenLocationModal = () => {
+    setLocationModalVisible(true);
+    if (shouldFetchAreas && (!areas.length || areasError)) {
+      void refetchAreas();
+    }
+  };
+
+  const headerDeliveryFeePiasters =
+    areasData?.showDeliveryFeeBeforeCart &&
+    activeArea?.baseDeliveryFeePiasters !== undefined
+      ? activeArea.baseDeliveryFeePiasters
+      : null;
+
+  const unreadCount = notifData?.pages[0]?.unreadCount ?? 0;
+
+  const hasLocationLabel = Boolean(selectedAddress || selectedArea);
+  const locationLabel = selectedAddress
+    ? `${selectedAddress.areaNameAr}، ${selectedAddress.street}`
+    : selectedArea
+      ? selectedArea.nameAr
+      : APP_STRINGS.home.chooseDeliveryAddress;
+
+  return (
+    <>
+      <View
+        style={[
+          styles.topHeader,
+          {
+            backgroundColor: colors.surface.raised,
+            borderBottomColor: colors.border.subtle,
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.sm,
+            paddingBottom: spacing.md,
+            gap: spacing.md,
+          },
+        ]}
+      >
+        <View style={[styles.topBar, { gap: spacing.sm }]}>
+          <View style={[styles.brandCluster, { gap: spacing.sm }]}>
+            <BrandAvatar size={52} />
+            <View style={[styles.brandMeta, { gap: spacing.xxs }]}>
+              <View style={[styles.wordmarkLine, { gap: spacing.sm }]}>
+                <BrandWordmark />
+                {typeof resolvedMinutes === "number" && resolvedMinutes > 0 ? (
+                  <View
+                    style={[
+                      styles.deliveryBadge,
+                      {
+                        backgroundColor: colors.status.successSoft,
+                        borderRadius: radius.full,
+                        paddingHorizontal: spacing.sm,
+                        paddingVertical: spacing.xxs,
+                      },
+                    ]}
+                  >
+                    <ThemedText
+                      variant="small"
+                      style={{ color: colors.status.success }}
+                    >
+                      {`${resolvedMinutes} ${APP_STRINGS.home.shortMinutesUnit}`}
+                    </ThemedText>
+                  </View>
+                ) : null}
+                {headerDeliveryFeePiasters !== null ? (
+                  <View
+                    style={[
+                      styles.deliveryBadge,
+                      {
+                        backgroundColor: colors.status.warningSoft,
+                        borderRadius: radius.full,
+                        paddingHorizontal: spacing.sm,
+                        paddingVertical: spacing.xxs,
+                      },
+                    ]}
+                  >
+                    <ThemedText
+                      variant="small"
+                      style={{ color: colors.status.warning }}
+                    >
+                      {formatPricePiasters(headerDeliveryFeePiasters)}
+                    </ThemedText>
+                  </View>
+                ) : null}
+              </View>
+
+              <Pressable
+                onPress={handleOpenLocationModal}
+                hitSlop={6}
+                style={[
+                  styles.locationBtn,
+                  !hasLocationLabel
+                    ? {
+                        backgroundColor: colors.brand.primarySoft,
+                        borderColor: colors.brand.inversePrimary,
+                        borderWidth: 1,
+                        borderRadius: radius.full,
+                        paddingHorizontal: spacing.sm,
+                        paddingVertical: spacing.xxs,
+                      }
+                    : null,
+                  { gap: spacing.xxs },
+                ]}
+              >
+                <Ionicons
+                  name="location-outline"
+                  size={14}
+                  color={
+                    hasLocationLabel ? colors.text.muted : colors.brand.primary
+                  }
+                />
+                <ThemedText
+                  variant="small"
+                  numberOfLines={1}
+                  style={[
+                    styles.locationText,
+                    {
+                      color: hasLocationLabel
+                        ? colors.text.secondary
+                        : colors.brand.primary,
+                    },
+                  ]}
+                >
+                  {locationLabel}
+                </ThemedText>
+                <Ionicons
+                  name="chevron-down"
+                  size={13}
+                  color={
+                    hasLocationLabel ? colors.text.muted : colors.brand.primary
+                  }
+                />
+              </Pressable>
+            </View>
+          </View>
+
+          <Pressable
+            onPress={() =>
+              push(isAuthenticated ? "/notifications" : "/(auth)/login")
+            }
+            hitSlop={6}
+            style={[
+              styles.bellBtn,
+              {
+                backgroundColor: colors.surface.raised,
+                borderColor: colors.border.default,
+                borderRadius: radius.full,
+              },
+            ]}
+          >
+            <Ionicons
+              name="notifications-outline"
+              size={20}
+              color={colors.text.primary}
+            />
+            {unreadCount > 0 ? (
+              <View
+                style={[
+                  styles.unreadDot,
+                  { backgroundColor: colors.brand.primary },
+                ]}
+              />
+            ) : null}
+          </Pressable>
+        </View>
+
+        {bottomSlot}
+      </View>
+
+      {/* Address / Delivery Area Selector Modal */}
+      <Modal
+        visible={locationModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setLocationModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalSheet,
+              {
+                backgroundColor: colors.surface.raised,
+                borderTopLeftRadius: radius.xl,
+                borderTopRightRadius: radius.xl,
+                padding: spacing.lg,
+                gap: spacing.md,
+              },
+            ]}
+          >
+            <SectionHeader
+              title={APP_STRINGS.home.deliveryAreaLabel}
+              rightSlot={
+                <CloseButton onPress={() => setLocationModalVisible(false)} />
+              }
+            />
+
+            <ScrollView
+              style={{ maxHeight: 420 }}
+              contentContainerStyle={{ gap: spacing.md }}
+            >
+              {isAuthenticated ? (
+                <View style={{ gap: spacing.sm }}>
+                  <ThemedText variant="subtitle">
+                    {APP_STRINGS.home.savedAddressesTitle}
+                  </ThemedText>
+
+                  {savedAddresses.map((addr) => {
+                    const isSelected = selectedAddress?.id === addr.id;
+                    return (
+                      <Pressable
+                        key={addr.id}
+                        onPress={async () => {
+                          await setSelectedAddressId(addr.id);
+                          await setSelectedAreaId(addr.areaId);
+                          setLocationModalVisible(false);
+                        }}
+                        style={[
+                          styles.optionRow,
+                          {
+                            backgroundColor: isSelected
+                              ? colors.brand.primarySoft
+                              : colors.surface.default,
+                            borderColor: isSelected
+                              ? colors.border.focus
+                              : colors.border.default,
+                            borderRadius: radius.md,
+                            padding: spacing.md,
+                          },
+                        ]}
+                      >
+                        <View style={[styles.flex, { gap: spacing.xxs }]}>
+                          <View
+                            style={[styles.optionTitleRow, { gap: spacing.xs }]}
+                          >
+                            <ThemedText variant="bodyMedium">
+                              {addr.label}
+                            </ThemedText>
+                            {addr.isDefault ? (
+                              <Badge
+                                label={APP_STRINGS.addresses.defaultBadge}
+                                tone="brand"
+                              />
+                            ) : null}
+                          </View>
+                          <ThemedText
+                            variant="small"
+                            color="muted"
+                            numberOfLines={1}
+                          >
+                            {`${addr.areaNameAr} — ${addr.street}`}
+                          </ThemedText>
+                        </View>
+                        {isSelected ? (
+                          <Ionicons
+                            name="checkmark-circle"
+                            size={20}
+                            color={colors.brand.onPrimarySoft}
+                          />
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+
+                  <Button
+                    title={APP_STRINGS.home.addDeliveryAddressCta}
+                    variant={
+                      savedAddresses.length === 0 ? "primary" : "outline"
+                    }
+                    leftIcon={
+                      <Ionicons
+                        name="add-circle-outline"
+                        size={18}
+                        color={
+                          savedAddresses.length === 0
+                            ? colors.brand.onPrimary
+                            : colors.text.primary
+                        }
+                      />
+                    }
+                    onPress={() => {
+                      setLocationModalVisible(false);
+                      push("/addresses/form");
+                    }}
+                  />
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => {
+                    setLocationModalVisible(false);
+                    push("/(auth)/login");
+                  }}
+                  style={[
+                    styles.optionRow,
+                    {
+                      backgroundColor: colors.brand.primarySoft,
+                      borderColor: colors.brand.inversePrimary,
+                      borderRadius: radius.md,
+                      padding: spacing.md,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.optionTitleRow,
+                      styles.flex,
+                      { gap: spacing.sm },
+                    ]}
+                  >
+                    <Ionicons
+                      name="location-outline"
+                      size={20}
+                      color={colors.brand.primary}
+                    />
+                    <ThemedText
+                      variant="label"
+                      style={{ color: colors.brand.primary, flex: 1 }}
+                    >
+                      {APP_STRINGS.home.loginToAddAddress}
+                    </ThemedText>
+                  </View>
+                  <Ionicons
+                    name="chevron-back"
+                    size={16}
+                    color={colors.brand.primary}
+                  />
+                </Pressable>
+              )}
+
+              <View style={{ gap: spacing.sm }}>
+                <ThemedText variant="subtitle">
+                  {APP_STRINGS.home.allAreas}
+                </ThemedText>
+
+                {areasLoading || (areasFetching && areas.length === 0) ? (
+                  <View
+                    style={[
+                      styles.areasStateBox,
+                      {
+                        backgroundColor: colors.surface.default,
+                        borderColor: colors.border.default,
+                        borderRadius: radius.md,
+                        padding: spacing.lg,
+                        gap: spacing.sm,
+                      },
+                    ]}
+                  >
+                    <ActivityIndicator
+                      size="small"
+                      color={colors.brand.primary}
+                    />
+                    <ThemedText variant="small" color="muted">
+                      {APP_STRINGS.common.loading}
+                    </ThemedText>
+                  </View>
+                ) : areasError ? (
+                  <NoticeBanner
+                    tone="danger"
+                    message={getArabicErrorMessage(areasError)}
+                    actionLabel={APP_STRINGS.common.retry}
+                    onAction={() => void refetchAreas()}
+                    centered
+                  />
+                ) : areas.length === 0 ? (
+                  <NoticeBanner
+                    tone="neutral"
+                    message={APP_STRINGS.home.emptyAreas}
+                    actionLabel={APP_STRINGS.common.retry}
+                    onAction={() => void refetchAreas()}
+                    centered
+                  />
+                ) : (
+                  areas.map((area) => {
+                    const isSelected =
+                      !selectedAddress && area.id === selectedAreaId;
+                    return (
+                      <Pressable
+                        key={area.id}
+                        onPress={async () => {
+                          await setSelectedAreaId(area.id);
+                          setLocationModalVisible(false);
+                        }}
+                        style={[
+                          styles.optionRow,
+                          {
+                            backgroundColor: isSelected
+                              ? colors.brand.primarySoft
+                              : colors.surface.default,
+                            borderColor: isSelected
+                              ? colors.border.focus
+                              : colors.border.default,
+                            borderRadius: radius.md,
+                            padding: spacing.md,
+                          },
+                        ]}
+                      >
+                        <View style={[styles.flex, { gap: spacing.xxs }]}>
+                          <ThemedText variant="bodyMedium">
+                            {area.nameAr}
+                          </ThemedText>
+                          {area.description ? (
+                            <ThemedText variant="small" color="muted">
+                              {area.description}
+                            </ThemedText>
+                          ) : (
+                            <ThemedText variant="small" color="muted">
+                              {area.zoneNameAr}
+                              {areasData?.showDeliveryFeeBeforeCart &&
+                              area.baseDeliveryFeePiasters !== undefined
+                                ? ` • ${formatPricePiasters(area.baseDeliveryFeePiasters)}`
+                                : ""}
+                            </ThemedText>
+                          )}
+                        </View>
+                        {isSelected ? (
+                          <Ionicons
+                            name="checkmark-circle"
+                            size={20}
+                            color={colors.brand.onPrimarySoft}
+                          />
+                        ) : null}
+                      </Pressable>
+                    );
+                  })
+                )}
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  topHeader: {
+    borderBottomWidth: 1,
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  brandCluster: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  brandMeta: {
+    flex: 1,
+    alignItems: "flex-start",
+  },
+  wordmarkLine: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  deliveryBadge: {
+    borderCurve: "continuous",
+  },
+  locationBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    maxWidth: "100%",
+    borderCurve: "continuous",
+  },
+  locationText: {
+    flexShrink: 1,
+  },
+  bellBtn: {
+    width: 40,
+    height: 40,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  unreadDot: {
+    position: "absolute",
+    top: 8,
+    end: 9,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(24, 24, 27, 0.45)",
+    justifyContent: "flex-end",
+  },
+  modalSheet: {
+    borderCurve: "continuous",
+  },
+  optionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
+    borderCurve: "continuous",
+  },
+  optionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  areasStateBox: {
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderCurve: "continuous",
+  },
+});
