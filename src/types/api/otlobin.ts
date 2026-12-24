@@ -22,7 +22,6 @@ export type CustomerDisplayStatus =
 export type StopStatus =
   | 'awaiting_store'
   | 'accepted'
-  | 'awaiting_customer_action'
   | 'rejected'
   | 'timed_out'
   | 'driver_arrived'
@@ -32,7 +31,7 @@ export type StopStatus =
   | 'emergency_cancelled'
   | 'customer_cancelled';
 
-export type SubstitutionPreference = 'substitute' | 'refund' | 'ask';
+export type SubstitutionPreference = 'refund' | 'substitute';
 
 export type OrderIssueType = 'missing_item' | 'damaged' | 'expired' | 'wrong_item';
 
@@ -43,8 +42,6 @@ export type ItemUnavailabilityReason =
   | 'PRODUCT_PAUSED'
   | 'VARIANT_ARCHIVED'
   | 'VARIANT_PAUSED';
-
-export type ItemDecisionAction = 'substitute' | 'refund';
 
 export type ReorderSkipReason =
   | 'ITEM_REMOVED'
@@ -165,9 +162,16 @@ export interface FeaturedProductsResponse {
   products: FeaturedProductItem[];
 }
 
+export type DeliveryTimeSource = 'nearest_shipping_company' | 'default_settings';
+
 export interface DeliveryTimeInfo {
   baseDeliveryMinutes: number;
   extraStopDeliveryMinutes: number;
+  bufferMinutes?: number;
+  minMinutes?: number;
+  maxMinutes?: number;
+  source?: DeliveryTimeSource;
+  nearestCompanyDistanceMeters?: number | null;
 }
 
 export interface HomeFeedResponse {
@@ -198,6 +202,7 @@ export interface StoreDetail {
   estimatedDeliveryMinutes: number;
   ratingAvg: number;
   ratingCount: number;
+  distanceMeters?: number | null;
   workingHours: WorkingHour[];
 }
 
@@ -212,6 +217,7 @@ export interface StoreSummaryForProducts {
   isOpen: boolean;
   ratingAvg: number;
   ratingCount: number;
+  distanceMeters?: number | null;
 }
 
 export interface StoreSubCategory {
@@ -291,6 +297,12 @@ export interface AppSettings {
   minOrderAmountPiasters: number | null;
   baseDeliveryMinutes: number;
   extraStopDeliveryMinutes: number;
+  bufferMinutes?: number;
+  minMinutes?: number;
+  maxMinutes?: number;
+  source?: DeliveryTimeSource;
+  nearestCompanyDistanceMeters?: number | null;
+  deliveryTime?: DeliveryTimeInfo;
 }
 
 export type AppSettingsResponse = AppSettings;
@@ -352,6 +364,7 @@ export interface CustomerProfile {
   phone: string | null;
   avatarUrl: string | null;
   createdAt: string;
+  hasPassword: boolean;
   unpaidDebtPiasters: number;
   ordersCount: number;
 }
@@ -544,24 +557,17 @@ export interface OrderDetailStop extends CustomerStop {
   items: CustomerOrderItem[];
 }
 
-export interface PendingItemDecision {
-  substitutionId: number;
-  orderStopId: number;
-  orderItemId: number;
-  itemName: string;
-  substituteName: string | null;
-  substituteUnitPricePiasters: number | null;
-  originalUnitPricePiasters: number;
-  expiresAt: string | null;
-  options: ItemDecisionAction[];
+export interface OrderDetailDriver {
+  name: string;
+  phone: string | null;
 }
 
 export interface OrderDetailResponse {
   order: CustomerOrder & {
     canSelfCancel: boolean;
   };
-  pendingItemDecisions: PendingItemDecision[];
   stops: OrderDetailStop[];
+  driver?: OrderDetailDriver | null;
 }
 
 export interface TrackingTimelineEntry {
@@ -571,7 +577,28 @@ export interface TrackingTimelineEntry {
 
 export interface TrackingDriver {
   name: string;
+  phone: string | null;
   lastPosition: { lat: number; lng: number; updatedAt: string | null } | null;
+}
+
+export type TrackingDistanceMode = 'stores_range' | 'driver_to_customer';
+
+export interface TrackingDistanceRange {
+  min: number;
+  max: number;
+}
+
+export interface TrackingEtaRange {
+  min: number;
+  max: number;
+  bufferMinutes: number;
+}
+
+export interface TrackingMetrics {
+  distanceMode: TrackingDistanceMode | null;
+  distanceMeters: number | null;
+  distanceRangeMeters: TrackingDistanceRange | null;
+  etaRangeMinutes: TrackingEtaRange | null;
 }
 
 export interface OrderTrackingResponse {
@@ -580,9 +607,22 @@ export interface OrderTrackingResponse {
     orderNumber: string;
     displayStatus: CustomerDisplayStatus;
     estimatedDeliveryAt: string | null;
+    destination?: { lat: number; lng: number } | null;
   };
   timeline: TrackingTimelineEntry[];
   driver: TrackingDriver | null;
+  trackingMetrics?: TrackingMetrics;
+}
+
+export interface DriverLocationUpdatedEvent {
+  parentOrderId: number;
+  lat: number;
+  lng: number;
+  distanceMode: TrackingDistanceMode | null;
+  distanceMeters: number | null;
+  durationSeconds: number | null;
+  etaRangeMinutes: TrackingEtaRange | null;
+  updatedAt: string;
 }
 
 export interface ReorderAddedLine {
@@ -613,14 +653,6 @@ export interface ReorderResponse {
 
 export interface OrderResponse {
   order: CustomerOrder;
-}
-
-export interface SubstitutionDecisionResponse {
-  order: CustomerOrder;
-  decision: {
-    action: ItemDecisionAction;
-    itemName: string;
-  };
 }
 
 export interface RateOrderResponse {
@@ -663,11 +695,12 @@ export interface OtpSentResponse {
 
 export interface CustomerAuthUser {
   id: number;
-  email: string;
+  email: string | null;
   phone: string | null;
   name: string;
   avatarUrl: string | null;
   role: UserRole;
+  hasPassword: boolean;
   unpaidDebtPiasters: number;
 }
 
@@ -677,6 +710,18 @@ export interface CustomerAuthResponse {
   isNewUser: boolean;
   user: CustomerAuthUser;
 }
+
+export interface RegistrationPendingResponse {
+  emailVerified: true;
+  isNewUser: true;
+  email: string;
+  registrationToken: string;
+  expiresInSeconds: number;
+}
+
+export type VerifyCustomerOtpResponse =
+  | (CustomerAuthResponse & { isNewUser: false })
+  | RegistrationPendingResponse;
 
 export interface TokenPair {
   accessToken: string;
@@ -709,7 +754,20 @@ export interface SendOtpPayload {
 export interface VerifyOtpPayload {
   email: string;
   code: string;
-  name?: string;
+  deviceLabel?: string;
+}
+
+export interface CustomerLoginPayload {
+  email: string;
+  password: string;
+  deviceLabel?: string;
+}
+
+export interface RegisterCustomerPayload {
+  email: string;
+  name: string;
+  password: string;
+  registrationToken: string;
   deviceLabel?: string;
 }
 
@@ -734,10 +792,10 @@ export interface CreateAddressPayload {
   areaId: number;
   label: string;
   street: string;
-  building?: string | null;
-  floor?: string | null;
-  apartment?: string | null;
-  landmark?: string | null;
+  building?: string;
+  floor?: string;
+  apartment?: string;
+  landmark?: string;
   phone: string;
   secondaryPhone?: string | null;
   lat: number;

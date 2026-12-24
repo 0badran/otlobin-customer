@@ -24,11 +24,17 @@ export function useHealthCheck() {
   });
 }
 
-export function useAppSettings() {
+export function useAppSettings(coords?: { lat?: number; lng?: number }) {
   return useQuery({
-    queryKey: queryKeys.appSettings,
+    queryKey: queryKeys.appSettings(coords),
     queryFn: () =>
-      apiRequest<AppSettingsResponse>('/api/v1/customer/app-settings', { auth: false }),
+      apiRequest<AppSettingsResponse>('/api/v1/customer/app-settings', {
+        auth: false,
+        query: {
+          lat: coords?.lat,
+          lng: coords?.lng,
+        },
+      }),
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -114,11 +120,17 @@ export function useStores(params?: {
   });
 }
 
-export function useStoreDetail(storeId: number) {
+export function useStoreDetail(storeId: number, coords?: { lat?: number; lng?: number }) {
   return useQuery({
-    queryKey: queryKeys.storeDetail(storeId),
+    queryKey: queryKeys.storeDetail(storeId, coords),
     queryFn: () =>
-      apiRequest<StoreDetailResponse>(`/api/v1/customer/stores/${storeId}`, { auth: false }),
+      apiRequest<StoreDetailResponse>(`/api/v1/customer/stores/${storeId}`, {
+        auth: false,
+        query: {
+          lat: coords?.lat,
+          lng: coords?.lng,
+        },
+      }),
     enabled: Number.isFinite(storeId) && storeId > 0,
     placeholderData: keepPreviousData,
   });
@@ -126,7 +138,7 @@ export function useStoreDetail(storeId: number) {
 
 export function useStoreProducts(
   storeId: number,
-  params?: { subCategoryId?: number | null; search?: string }
+  params?: { subCategoryId?: number | null; search?: string; lat?: number; lng?: number }
 ) {
   return useQuery({
     queryKey: queryKeys.storeProducts(storeId, params),
@@ -136,6 +148,8 @@ export function useStoreProducts(
         query: {
           subCategoryId: params?.subCategoryId ?? undefined,
           search: params?.search?.trim() || undefined,
+          lat: params?.lat,
+          lng: params?.lng,
         },
       }),
     enabled: Number.isFinite(storeId) && storeId > 0,

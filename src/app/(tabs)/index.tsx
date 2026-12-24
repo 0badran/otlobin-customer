@@ -89,6 +89,7 @@ export default function HomeScreen() {
         style={[styles.flex, { backgroundColor: colors.surface.raised }]}
       >
         <AppTopHeader
+          deliveryTime={homeData?.deliveryTime}
           baseDeliveryMinutes={homeData?.deliveryTime?.baseDeliveryMinutes}
           bottomSlot={
             <Pressable

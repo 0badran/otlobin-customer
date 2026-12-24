@@ -61,9 +61,9 @@ export const colors = {
   },
   orderStatus: {
     awaiting_stores: {
-      bg: palette.orderAwaitingBg,
-      text: palette.orderAwaitingText,
-      border: palette.orderAwaitingBorder,
+      bg: palette.orderPreparingBg,
+      text: palette.orderPreparingText,
+      border: palette.orderPreparingBorder,
     },
     action_required: {
       bg: palette.orderActionBg,

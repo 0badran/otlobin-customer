@@ -6,6 +6,8 @@ import { useTheme } from '@/hooks/use-theme';
 
 export interface TextFieldProps extends TextInputProps {
   label?: string;
+  required?: boolean;
+  surface?: 'raised' | 'sunken';
   error?: string | null;
   hint?: string;
   rightSlot?: React.ReactNode;
@@ -14,6 +16,8 @@ export interface TextFieldProps extends TextInputProps {
 
 export function TextField({
   label,
+  required = false,
+  surface = 'raised',
   error,
   hint,
   rightSlot,
@@ -26,24 +30,33 @@ export function TextField({
   const { colors, radius, spacing, typography } = useTheme();
   const [focused, setFocused] = useState(false);
 
+  const defaultBorderColor =
+    surface === 'sunken' ? colors.border.subtle : colors.border.default;
   const borderColor = error
     ? colors.status.danger
     : focused
       ? colors.border.focus
-      : colors.border.default;
+      : defaultBorderColor;
+  const backgroundColor =
+    surface === 'sunken' ? colors.surface.sunken : colors.surface.raised;
 
   return (
     <View style={[styles.wrapper, { gap: spacing.xs }]}>
       {label ? (
         <ThemedText variant="label" color="primary">
           {label}
+          {required ? (
+            <ThemedText variant="label" color="danger">
+              {' *'}
+            </ThemedText>
+          ) : null}
         </ThemedText>
       ) : null}
       <View
         style={[
           styles.inputContainer,
           {
-            backgroundColor: colors.surface.raised,
+            backgroundColor,
             borderColor,
             borderRadius: radius.md,
             paddingHorizontal: spacing.md,

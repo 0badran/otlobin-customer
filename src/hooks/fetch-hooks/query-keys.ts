@@ -2,7 +2,8 @@ import type { CustomerDisplayStatus } from '@/types/api/otlobin';
 
 export const queryKeys = {
   health: ['health'] as const,
-  appSettings: ['customer', 'app-settings'] as const,
+  appSettings: (coords?: { lat?: number; lng?: number }) =>
+    ['customer', 'app-settings', coords?.lat ?? null, coords?.lng ?? null] as const,
   deliveryAreas: ['customer', 'delivery-areas'] as const,
   home: (params?: {
     lat?: number;
@@ -20,9 +21,12 @@ export const queryKeys = {
     lat?: number;
     lng?: number;
   }) => ['customer', 'stores', params ?? {}] as const,
-  storeDetail: (storeId: number) => ['customer', 'store', storeId] as const,
-  storeProducts: (storeId: number, params?: { subCategoryId?: number | null; search?: string }) =>
-    ['customer', 'store', storeId, 'products', params ?? {}] as const,
+  storeDetail: (storeId: number, coords?: { lat?: number; lng?: number }) =>
+    ['customer', 'store', storeId, coords?.lat ?? null, coords?.lng ?? null] as const,
+  storeProducts: (
+    storeId: number,
+    params?: { subCategoryId?: number | null; search?: string; lat?: number; lng?: number }
+  ) => ['customer', 'store', storeId, 'products', params ?? {}] as const,
   productSearch: (params: { q: string; categoryId?: number | null }) =>
     ['customer', 'products', 'search', params] as const,
   productDetail: (productId: number) => ['customer', 'product', productId] as const,

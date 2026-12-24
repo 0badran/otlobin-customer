@@ -24,6 +24,7 @@ export default function AuthLayout() {
       }}>
       <Stack.Screen name="login" options={{ headerShown: false, title: 'تسجيل الدخول' }} />
       <Stack.Screen name="otp" options={{ headerShown: false, title: 'رمز التحقق' }} />
+      <Stack.Screen name="register" options={{ headerShown: false, title: 'إكمال التسجيل' }} />
     </Stack>
   );
 }

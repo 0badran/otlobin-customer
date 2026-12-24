@@ -21,11 +21,13 @@ import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
 import { useSendOtp, useVerifyOtp } from '@/hooks/fetch-hooks/use-auth-mutations';
 import { useTheme } from '@/hooks/use-theme';
-import { apiRequest } from '@/services/api/client';
 import { useAppStore } from '@/stores/app-store';
-import { showDialog } from '@/stores/feedback-store';
-import type { CartResponse } from '@/types/api/otlobin';
+import {
+  clearPendingRegistration,
+  setPendingRegistration,
+} from '@/stores/pending-registration';
 import { getArabicErrorMessage } from '@/utils/api-errors';
+import { syncGuestCartAndNavigate } from '@/utils/sync-guest-cart';
 
 const OTP_LENGTH = 6;
 const OTP_INDICES = [0, 1, 2, 3, 4, 5] as const;
@@ -67,6 +69,11 @@ export default function OtpScreen() {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
+  const handleBack = () => {
+    clearPendingRegistration();
+    back();
+  };
+
   const handleCodeChange = (raw: string) => {
     const digitsOnly = raw.replace(/\D/g, '').slice(0, OTP_LENGTH);
     setCode(digitsOnly);
@@ -80,52 +87,33 @@ export default function OtpScreen() {
     }
 
     try {
-      await verifyOtp({
+      const res = await verifyOtp({
         email,
         code,
         deviceLabel: `${Platform.OS}-customer`,
       });
 
-      const itemsToSync = [...guestCartItems];
-      if (itemsToSync.length > 0) {
-        setIsSyncingCart(true);
-        const failures: string[] = [];
-        for (const item of itemsToSync) {
-          try {
-            await apiRequest<CartResponse>('/api/v1/cart/items', {
-              method: 'POST',
-              body: {
-                variantId: item.variantId,
-                quantity: item.quantity,
-                notes: item.notes ?? undefined,
-              },
-            });
-          } catch (syncErr) {
-            failures.push(`• ${item.productName}: ${getArabicErrorMessage(syncErr)}`);
-          }
-        }
-        await clearGuestCart();
-        await queryClient.invalidateQueries({ queryKey: ['cart'] });
-        setIsSyncingCart(false);
-
-        if (failures.length > 0) {
-          showDialog({
-            title: APP_STRINGS.appName,
-            message: `${APP_STRINGS.cart.guestSyncPartialWarning}\n${failures.join('\n')}`,
-            tone: 'warning',
-            actions: [
-              {
-                label: APP_STRINGS.common.ok,
-                variant: 'primary',
-                onPress: () => replace('/(tabs)/cart'),
-              },
-            ],
-          });
-          return;
-        }
+      if (res.isNewUser) {
+        setPendingRegistration({
+          email: res.email,
+          registrationToken: res.registrationToken,
+        });
+        replace({
+          pathname: '/(auth)/register',
+          params: { email: res.email, redirect },
+        });
+        return;
       }
 
-      replace(redirect === '/checkout' ? '/checkout' : '/(tabs)');
+      clearPendingRegistration();
+      setIsSyncingCart(true);
+      await syncGuestCartAndNavigate({
+        guestCartItems,
+        clearGuestCart,
+        queryClient,
+        redirect,
+        replace,
+      });
     } catch {
       setIsSyncingCart(false);
     }
@@ -147,10 +135,9 @@ export default function OtpScreen() {
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex}>
-        {/* Top Bar: Back Button + Step Indicator */}
         <View style={[styles.topBar, { paddingHorizontal: spacing.lg, paddingTop: spacing.xs }]}>
           <Pressable
-            onPress={() => back()}
+            onPress={handleBack}
             hitSlop={8}
             style={[
               styles.iconCircle,
@@ -176,13 +163,11 @@ export default function OtpScreen() {
               { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.xxl },
             ]}
             keyboardShouldPersistTaps="handled">
-            {/* Centered Brand Identity */}
             <View style={[styles.brandBlock, { gap: spacing.sm }]}>
               <BrandAvatar size={84} />
               <BrandWordmark />
             </View>
 
-            {/* OTP Card */}
             <Card
               elevated
               padding="lg"
@@ -197,7 +182,7 @@ export default function OtpScreen() {
               <View style={{ gap: spacing.xs }}>
                 <View style={styles.cardHeaderRow}>
                   <ThemedText variant="h2">{APP_STRINGS.auth.otpTitle}</ThemedText>
-                  <Pressable onPress={() => back()} hitSlop={8}>
+                  <Pressable onPress={handleBack} hitSlop={8}>
                     <ThemedText variant="label" style={{ color: colors.brand.primary }}>
                       {APP_STRINGS.auth.changeEmailLink}
                     </ThemedText>
@@ -212,7 +197,6 @@ export default function OtpScreen() {
                 </ThemedText>
               </View>
 
-              {/* 6-digit OTP Boxes */}
               <Pressable
                 onPress={() => inputRef.current?.focus()}
                 style={[styles.otpWrapper, { gap: spacing.sm }]}>
@@ -295,25 +279,30 @@ export default function OtpScreen() {
                 )}
               </Pressable>
 
-              <View style={styles.resendRow}>
-                <ThemedText variant="small" color="muted">
-                  {APP_STRINGS.auth.didntReceiveCode}
-                </ThemedText>
-                <Pressable
-                  disabled={cooldown > 0 || isResending}
-                  onPress={handleResend}
-                  hitSlop={8}>
-                  <ThemedText
-                    variant="small"
-                    style={{
-                      color: colors.brand.primary,
-                      opacity: cooldown > 0 || isResending ? 0.75 : 1,
-                    }}>
-                    {cooldown > 0
-                      ? `${APP_STRINGS.auth.resendIn} (${formatCountdown(cooldown)})`
-                      : APP_STRINGS.auth.resendOtp}
+              <View style={{ gap: spacing.xxs }}>
+                <View style={styles.resendRow}>
+                  <ThemedText variant="small" color="muted">
+                    {APP_STRINGS.auth.didntReceiveCode}
                   </ThemedText>
-                </Pressable>
+                  <Pressable
+                    disabled={cooldown > 0 || isResending}
+                    onPress={handleResend}
+                    hitSlop={8}>
+                    <ThemedText
+                      variant="small"
+                      style={{
+                        color: colors.brand.primary,
+                        opacity: cooldown > 0 || isResending ? 0.75 : 1,
+                      }}>
+                      {cooldown > 0
+                        ? `${APP_STRINGS.auth.resendIn} (${formatCountdown(cooldown)})`
+                        : APP_STRINGS.auth.resendOtp}
+                    </ThemedText>
+                  </Pressable>
+                </View>
+                <ThemedText variant="small" color="muted">
+                  {APP_STRINGS.auth.resendInvalidatesHint}
+                </ThemedText>
               </View>
             </Card>
           </ScrollView>

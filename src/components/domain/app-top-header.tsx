@@ -25,10 +25,13 @@ import {
 import { useNotificationsInfinite } from "@/hooks/fetch-hooks/use-notifications";
 import { useSelectedAddress } from "@/hooks/use-selected-address";
 import { useTheme } from "@/hooks/use-theme";
+import type { DeliveryTimeInfo } from "@/types/api/otlobin";
 import { getArabicErrorMessage } from "@/utils/api-errors";
-import { formatPricePiasters } from "@/utils/formatters";
+import { formatEtaRange, formatPricePiasters } from "@/utils/formatters";
 
 interface AppTopHeaderProps {
+  /** Overrides delivery time info when already loaded by the parent feed (e.g. Home). */
+  deliveryTime?: DeliveryTimeInfo;
   /** Overrides `baseDeliveryMinutes` when already loaded by the parent feed (e.g. Home). */
   baseDeliveryMinutes?: number;
   /** Optional content rendered directly below the brand/bell row (e.g. search pill on Home). */
@@ -40,6 +43,7 @@ interface AppTopHeaderProps {
  * circular brand avatar, wordmark, backend delivery-time pill, address selector modal, and bell.
  */
 export function AppTopHeader({
+  deliveryTime,
   baseDeliveryMinutes,
   bottomSlot,
 }: AppTopHeaderProps) {
@@ -55,11 +59,32 @@ export function AppTopHeader({
   const [locationModalVisible, setLocationModalVisible] = useState(false);
 
   const { data: notifData } = useNotificationsInfinite();
-  const { data: appSettings } = useAppSettings();
   const { addresses: savedAddresses, selectedAddress } = useSelectedAddress();
+  const { data: appSettings } = useAppSettings(
+    selectedAddress
+      ? { lat: selectedAddress.lat, lng: selectedAddress.lng }
+      : undefined,
+  );
 
+  const resolvedDeliveryTime = deliveryTime ?? appSettings?.deliveryTime;
+  const resolvedMinMinutes =
+    resolvedDeliveryTime?.minMinutes ?? appSettings?.minMinutes;
+  const resolvedMaxMinutes =
+    resolvedDeliveryTime?.maxMinutes ?? appSettings?.maxMinutes;
   const resolvedMinutes =
-    baseDeliveryMinutes ?? appSettings?.baseDeliveryMinutes;
+    resolvedDeliveryTime?.baseDeliveryMinutes ??
+    baseDeliveryMinutes ??
+    appSettings?.baseDeliveryMinutes;
+
+  const deliveryTimeBadgeLabel =
+    typeof resolvedMinMinutes === "number" &&
+    typeof resolvedMaxMinutes === "number" &&
+    resolvedMinMinutes > 0 &&
+    resolvedMaxMinutes >= resolvedMinMinutes
+      ? formatEtaRange(resolvedMinMinutes, resolvedMaxMinutes)
+      : typeof resolvedMinutes === "number" && resolvedMinutes > 0
+        ? `${resolvedMinutes} ${APP_STRINGS.home.shortMinutesUnit}`
+        : null;
 
   const shouldFetchAreas =
     locationModalVisible || Boolean(selectedAddress || selectedAreaId);
@@ -132,7 +157,7 @@ export function AppTopHeader({
             <View style={[styles.brandMeta, { gap: spacing.xxs }]}>
               <View style={[styles.wordmarkLine, { gap: spacing.sm }]}>
                 <BrandWordmark />
-                {typeof resolvedMinutes === "number" && resolvedMinutes > 0 ? (
+                {deliveryTimeBadgeLabel ? (
                   <View
                     style={[
                       styles.deliveryBadge,
@@ -148,7 +173,7 @@ export function AppTopHeader({
                       variant="small"
                       style={{ color: colors.status.success }}
                     >
-                      {`${resolvedMinutes} ${APP_STRINGS.home.shortMinutesUnit}`}
+                      {deliveryTimeBadgeLabel}
                     </ThemedText>
                   </View>
                 ) : null}

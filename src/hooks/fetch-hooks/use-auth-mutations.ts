@@ -6,13 +6,31 @@ import type {
   AppleAuthPayload,
   AuthMessageResponse,
   CustomerAuthResponse,
+  CustomerLoginPayload,
   DeviceTokenPayload,
   GoogleAuthPayload,
   OtpSentResponse,
+  RegisterCustomerPayload,
   SendOtpPayload,
+  VerifyCustomerOtpResponse,
   VerifyOtpPayload,
 } from '@/types/api/otlobin';
 import { tokenStorage } from '@/utils/token-storage';
+
+export function useCustomerLogin() {
+  const { signIn } = useAuth();
+  return useMutation({
+    mutationFn: (payload: CustomerLoginPayload) =>
+      apiRequest<CustomerAuthResponse>('/api/v1/auth/customer/login', {
+        method: 'POST',
+        body: payload,
+        auth: false,
+      }),
+    onSuccess: async (data) => {
+      await signIn(data);
+    },
+  });
+}
 
 export function useSendOtp() {
   return useMutation({
@@ -29,7 +47,24 @@ export function useVerifyOtp() {
   const { signIn } = useAuth();
   return useMutation({
     mutationFn: (payload: VerifyOtpPayload) =>
-      apiRequest<CustomerAuthResponse>('/api/v1/auth/customer/verify-otp', {
+      apiRequest<VerifyCustomerOtpResponse>('/api/v1/auth/customer/verify-otp', {
+        method: 'POST',
+        body: payload,
+        auth: false,
+      }),
+    onSuccess: async (data) => {
+      if (!data.isNewUser) {
+        await signIn(data);
+      }
+    },
+  });
+}
+
+export function useRegisterCustomer() {
+  const { signIn } = useAuth();
+  return useMutation({
+    mutationFn: (payload: RegisterCustomerPayload) =>
+      apiRequest<CustomerAuthResponse>('/api/v1/auth/customer/register', {
         method: 'POST',
         body: payload,
         auth: false,

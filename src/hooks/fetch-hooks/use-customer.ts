@@ -40,9 +40,10 @@ export function useUpdateCustomerName() {
 export function useCloseAccount() {
   const { clearSession } = useAuth();
   return useMutation({
-    mutationFn: () =>
+    mutationFn: (password?: string) =>
       apiRequest<MessageResponse>('/api/v1/customer/me', {
         method: 'DELETE',
+        body: password !== undefined ? { password } : undefined,
       }),
     onSuccess: async () => {
       await clearSession();

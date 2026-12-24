@@ -41,6 +41,7 @@ import {
   useStoreProducts,
 } from "@/hooks/fetch-hooks/use-catalog";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useSelectedAddress } from "@/hooks/use-selected-address";
 import { useTheme } from "@/hooks/use-theme";
 import { API_BASE_URL } from "@/services/api/client";
 import { useAppStore } from "@/stores/app-store";
@@ -48,6 +49,7 @@ import { showToast } from "@/stores/feedback-store";
 import type { CatalogProduct, CatalogVariant } from "@/types/api/otlobin";
 import { getArabicErrorMessage } from "@/utils/api-errors";
 import {
+  formatDistanceMeters,
   formatPricePiasters,
   formatProductsCount,
   formatRating,
@@ -94,19 +96,33 @@ export default function StoreScreen() {
   const [subCategoryId, setSubCategoryId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
+  const { selectedAddress } = useSelectedAddress();
+
+  const storeCoords = useMemo(
+    () =>
+      selectedAddress
+        ? { lat: selectedAddress.lat, lng: selectedAddress.lng }
+        : undefined,
+    [selectedAddress],
+  );
 
   const {
     data: detailData,
     isLoading: loadingDetail,
     error: detailError,
     refetch: refetchDetail,
-  } = useStoreDetail(storeId);
+  } = useStoreDetail(storeId, storeCoords);
   const {
     data: productsData,
     isLoading: loadingProducts,
     error: productsError,
     refetch: refetchProducts,
-  } = useStoreProducts(storeId, { subCategoryId, search: debouncedSearch });
+  } = useStoreProducts(storeId, {
+    subCategoryId,
+    search: debouncedSearch,
+    lat: selectedAddress?.lat,
+    lng: selectedAddress?.lng,
+  });
 
   const store = detailData?.store;
   const subCategories = useMemo(
@@ -579,6 +595,11 @@ export default function StoreScreen() {
                 <ThemedText variant="small" color="muted">
                   {`(${store.ratingCount})`}
                 </ThemedText>
+                {formatDistanceMeters(store.distanceMeters) ? (
+                  <ThemedText variant="small" color="muted">
+                    {`• ${formatDistanceMeters(store.distanceMeters)}`}
+                  </ThemedText>
+                ) : null}
               </View>
             </Card>
           ) : null}

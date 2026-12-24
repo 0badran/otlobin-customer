@@ -30,13 +30,21 @@ const ERROR_CODE_MESSAGES_AR: Record<string, string> = {
   PHONE_TAKEN: 'رقم الهاتف مسجل لحساب آخر بالفعل.',
   PHONE_UNCHANGED: 'رقم الهاتف الجديد مطابق لرقمك الحالي.',
   EMAIL_TAKEN: 'البريد الإلكتروني مسجل بالفعل بطريقة تسجيل دخول أخرى.',
+  EMAIL_MISMATCH: 'البريد الإلكتروني لا يطابق البريد الذي تم التحقق منه.',
+  INVALID_REGISTRATION_TOKEN:
+    'انتهت صلاحية جلسة التسجيل. يرجى التحقق من بريدك الإلكتروني مجددًا.',
   INVALID_APPLE_TOKEN: 'رمز تسجيل الدخول من Apple غير صالح أو منتهي الصلاحية.',
   REFRESH_REVOKED: 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجددًا.',
+  TOKEN_REVOKED: 'تم تسجيل الدخول من جهاز آخر. يرجى تسجيل الدخول مجددًا.',
+  SESSION_INVALIDATED: 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجددًا.',
   OTP_NOT_FOUND: 'لم يتم العثور على رمز تحقق. اطلب رمزًا جديدًا.',
   OTP_EXPIRED: 'انتهت صلاحية رمز التحقق. اطلب رمزًا جديدًا.',
   OTP_LOCKED: 'تم إيقاف المحاولات مؤقتًا لكثرة الإدخالات الخاطئة. حاول لاحقًا.',
   INVALID_OTP: 'رمز التحقق غير صحيح.',
-  INVALID_CREDENTIALS: 'بيانات الدخول غير صحيحة.',
+  INVALID_CREDENTIALS: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+  PASSWORD_REQUIRED: 'يرجى إدخال كلمة المرور لتأكيد إغلاق الحساب.',
+  INVALID_PASSWORD: 'كلمة المرور غير صحيحة.',
+  RATE_LIMIT_EXCEEDED: 'تجاوزت الحد المسموح من المحاولات. يرجى الانتظار قليلاً ثم المحاولة مجددًا.',
   ROLE_MISMATCH: 'هذا الحساب غير مصرح له باستخدام تطبيق العملاء.',
   UNAUTHORIZED: 'انتهت جلستك. يرجى تسجيل الدخول مجددًا.',
   FORBIDDEN: 'ليس لديك صلاحية لتنفيذ هذا الإجراء.',
@@ -46,6 +54,38 @@ const ERROR_CODE_MESSAGES_AR: Record<string, string> = {
   INTERNAL_SERVER_ERROR: 'حدث خطأ غير متوقع في الخادم. حاول مرة أخرى.',
   ROUTE_NOT_FOUND: 'الخدمة المطلوبة غير متوفرة.',
 };
+
+const ARABIC_TEXT_REGEX = /[\u0600-\u06FF]/;
+
+function isArabicMessage(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && ARABIC_TEXT_REGEX.test(value);
+}
+
+export function getApiFieldErrors(error: unknown): Record<string, string> {
+  const details =
+    error instanceof ApiClientError
+      ? error.details
+      : error && typeof error === 'object' && 'error' in error
+        ? (error as ApiErrorBody).error?.details
+        : undefined;
+
+  if (!details || typeof details !== 'object' || !('fieldErrors' in details)) {
+    return {};
+  }
+
+  const rawFieldErrors = (details as { fieldErrors?: Record<string, unknown> }).fieldErrors;
+  if (!rawFieldErrors || typeof rawFieldErrors !== 'object') {
+    return {};
+  }
+
+  const result: Record<string, string> = {};
+  for (const [field, messages] of Object.entries(rawFieldErrors)) {
+    if (Array.isArray(messages) && typeof messages[0] === 'string' && messages[0].trim()) {
+      result[field] = messages[0].trim();
+    }
+  }
+  return result;
+}
 
 export class ApiClientError extends Error {
   readonly code: string;
@@ -61,12 +101,33 @@ export class ApiClientError extends Error {
   }
 }
 
-export function getArabicErrorMessage(error: unknown, fallback = 'حدث خطأ أثناء الاتصال بالخادم.'): string {
+export function getArabicErrorMessage(
+  error: unknown,
+  fallback = 'تعذر الاتصال بالخادم، يرجى التحقق من اتصال الإنترنت.'
+): string {
   if (error instanceof ApiClientError) {
+    if (error.code === 'VALIDATION_ERROR') {
+      const firstFieldError = Object.values(getApiFieldErrors(error))[0];
+      if (isArabicMessage(firstFieldError)) {
+        return firstFieldError;
+      }
+    }
+    if (isArabicMessage(error.message)) {
+      return error.message;
+    }
     return ERROR_CODE_MESSAGES_AR[error.code] ?? fallback;
   }
   if (error && typeof error === 'object' && 'error' in error) {
     const body = error as ApiErrorBody;
+    if (body.error?.code === 'VALIDATION_ERROR') {
+      const firstFieldError = Object.values(getApiFieldErrors(body))[0];
+      if (isArabicMessage(firstFieldError)) {
+        return firstFieldError;
+      }
+    }
+    if (isArabicMessage(body.error?.message)) {
+      return body.error.message;
+    }
     if (body.error?.code && ERROR_CODE_MESSAGES_AR[body.error.code]) {
       return ERROR_CODE_MESSAGES_AR[body.error.code];
     }

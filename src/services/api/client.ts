@@ -98,6 +98,12 @@ async function refreshAccessToken(): Promise<TokenPair | null> {
   return activeRefreshPromise;
 }
 
+const NON_REFRESHABLE_AUTH_CODES = new Set([
+  'REFRESH_REVOKED',
+  'TOKEN_REVOKED',
+  'SESSION_INVALIDATED',
+]);
+
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { method = 'GET', body, query, auth = true, isFormData = false } = options;
   const url = buildUrl(path, query);
@@ -133,12 +139,20 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   let response = await execute();
 
   if (response.status === 401 && auth) {
+    const initialErr = await parseErrorResponse(response);
+    if (NON_REFRESHABLE_AUTH_CODES.has(initialErr.code)) {
+      await tokenStorage.clearTokens();
+      onAuthExpiredListener?.();
+      throw initialErr;
+    }
+
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       response = await execute(refreshed.accessToken);
     } else {
+      await tokenStorage.clearTokens();
       onAuthExpiredListener?.();
-      throw new ApiClientError('UNAUTHORIZED', 401, 'Unauthorized');
+      throw initialErr;
     }
   }
 

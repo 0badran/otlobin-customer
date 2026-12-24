@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 
 import { AuthGateCard } from '@/components/domain/auth-gate-card';
 import { OrderStatusBadge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
@@ -12,15 +13,16 @@ import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS, DISPLAY_STATUS_LABELS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
-import { useOrdersInfinite } from '@/hooks/fetch-hooks/use-orders';
+import { useOrdersInfinite, useReorder } from '@/hooks/fetch-hooks/use-orders';
 import { useTheme } from '@/hooks/use-theme';
+import { showDialog, showToast } from '@/stores/feedback-store';
 import type { CustomerDisplayStatus } from '@/types/api/otlobin';
 import { getArabicErrorMessage } from '@/utils/api-errors';
 import { formatDateTimeArabic, formatPricePiasters } from '@/utils/formatters';
+import { isEndedCustomerOrderStatus } from '@/utils/order-tracking';
 
 const STATUS_FILTERS: (CustomerDisplayStatus | null)[] = [
   null,
-  'awaiting_stores',
   'action_required',
   'preparing_order',
   'out_for_delivery',
@@ -46,8 +48,40 @@ export default function OrdersScreen() {
     fetchNextPage,
     isFetchingNextPage,
   } = useOrdersInfinite(statusFilter);
+  const {
+    mutateAsync: reorder,
+    isPending: isReordering,
+    variables: reorderingOrderId,
+  } = useReorder();
 
   const orders = useMemo(() => data?.pages.flatMap((p) => p.orders) ?? [], [data]);
+
+  const handleReorder = async (orderId: number) => {
+    try {
+      const res = await reorder(orderId);
+      const summary =
+        res.skipped.length > 0
+          ? `تمت إضافة ${res.added.length} صنف للسلة. تم تخطي ${res.skipped.length} صنف:\n${res.skipped
+              .map((s) => `• ${s.productName}: ${s.message}`)
+              .join('\n')}`
+          : `تمت إضافة ${res.added.length} صنف إلى السلة.`;
+      showDialog({
+        title: APP_STRINGS.orders.reorder,
+        message: summary,
+        tone: res.skipped.length > 0 ? 'warning' : 'success',
+        actions: [
+          { label: APP_STRINGS.common.close, variant: 'outline' },
+          {
+            label: APP_STRINGS.tabs.cart,
+            variant: 'primary',
+            onPress: () => push('/view-cart'),
+          },
+        ],
+      });
+    } catch (err) {
+      showToast({ message: getArabicErrorMessage(err), tone: 'danger' });
+    }
+  };
 
   if (!isAuthenticated) {
     return (
@@ -135,9 +169,24 @@ export default function OrdersScreen() {
                     </ThemedText>
                   </View>
 
-                  <ThemedText variant="small" color="muted">
-                    {formatDateTimeArabic(item.createdAt)}
-                  </ThemedText>
+                  <View style={[styles.rowBetween, { gap: spacing.sm }]}>
+                    <ThemedText variant="small" color="muted" style={styles.flex}>
+                      {formatDateTimeArabic(item.createdAt)}
+                    </ThemedText>
+                    {isEndedCustomerOrderStatus(item.displayStatus) ? (
+                      <Button
+                        title={APP_STRINGS.orders.reorder}
+                        variant="outline"
+                        size="sm"
+                        loading={isReordering && reorderingOrderId === item.id}
+                        disabled={isReordering && reorderingOrderId !== item.id}
+                        onPress={(e) => {
+                          e.stopPropagation?.();
+                          void handleReorder(item.id);
+                        }}
+                      />
+                    ) : null}
+                  </View>
                 </Card>
               </Pressable>
             )}

@@ -7,7 +7,6 @@ import type {
   CheckoutPayload,
   CheckoutResponse,
   CustomerDisplayStatus,
-  ItemDecisionAction,
   OrderDetailResponse,
   OrderIssueResponse,
   OrderIssuesResponse,
@@ -18,7 +17,6 @@ import type {
   RateOrderPayload,
   RateOrderResponse,
   ReorderResponse,
-  SubstitutionDecisionResponse,
 } from '@/types/api/otlobin';
 
 export function useOrdersInfinite(status?: CustomerDisplayStatus | null) {
@@ -54,7 +52,8 @@ export function useOrderTracking(orderId: number) {
     queryKey: queryKeys.orderTracking(orderId),
     queryFn: () => apiRequest<OrderTrackingResponse>(`/api/v1/orders/${orderId}/tracking`),
     enabled: isAuthenticated && Number.isFinite(orderId) && orderId > 0,
-    refetchInterval: 15000,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 }
 
@@ -119,28 +118,10 @@ export function useConfirmOrderReceipt(orderId: number) {
   });
 }
 
-export function useDecideSubstitution(orderId: number) {
+export function useReorder() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ substitutionId, action }: { substitutionId: number; action: ItemDecisionAction }) =>
-      apiRequest<SubstitutionDecisionResponse>(
-        `/api/v1/orders/${orderId}/substitutions/${substitutionId}`,
-        {
-          method: 'POST',
-          body: { action },
-        }
-      ),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) });
-      void queryClient.invalidateQueries({ queryKey: ['orders'] });
-    },
-  });
-}
-
-export function useReorder(orderId: number) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () =>
+    mutationFn: (orderId: number) =>
       apiRequest<ReorderResponse>(`/api/v1/orders/${orderId}/reorder`, {
         method: 'POST',
       }),

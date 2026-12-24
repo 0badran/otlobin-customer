@@ -4,6 +4,11 @@ const numberFormatter = new Intl.NumberFormat('ar-EG', {
   maximumFractionDigits: 2,
 });
 
+const distanceKmFormatter = new Intl.NumberFormat('ar-EG', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 1,
+});
+
 const dateFormatter = new Intl.DateTimeFormat('ar-EG', {
   year: 'numeric',
   month: 'short',
@@ -14,6 +19,11 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ar-EG', {
   year: 'numeric',
   month: 'short',
   day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+const timeFormatter = new Intl.DateTimeFormat('ar-EG', {
   hour: '2-digit',
   minute: '2-digit',
 });
@@ -43,7 +53,24 @@ export function formatDistanceMeters(meters: number | null | undefined): string 
   if (meters < 1000) {
     return `${Math.round(meters)} م`;
   }
-  return `${numberFormatter.format(meters / 1000)} كم`;
+  return `${distanceKmFormatter.format(meters / 1000)} كم`;
+}
+
+/**
+ * Formats an ETA range in minutes into Arabic display text.
+ */
+export function formatEtaRange(min: number, max: number): string {
+  if (min === max) {
+    return `خلال ${numberFormatter.format(min)} دقيقة`;
+  }
+  return `خلال ${numberFormatter.format(min)} - ${numberFormatter.format(max)} دقيقة`;
+}
+
+export function formatTimeArabic(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return timeFormatter.format(date);
 }
 
 export function formatDateArabic(iso: string | null | undefined): string {

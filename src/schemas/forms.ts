@@ -5,26 +5,60 @@ import { APP_STRINGS } from '@/constants/strings';
 export const EGYPT_PHONE_REGEX = /^01[0125][0-9]{8}$/;
 
 export const loginSchema = z.object({
-  email: z.string().trim().email(APP_STRINGS.auth.invalidEmail),
+  email: z.string().trim().email(APP_STRINGS.auth.invalidEmail).max(160, APP_STRINGS.auth.invalidEmail),
 });
 export type LoginFormValues = z.infer<typeof loginSchema>;
+
+export const passwordLoginSchema = z.object({
+  email: z.string().trim().email(APP_STRINGS.auth.invalidEmail).max(160, APP_STRINGS.auth.invalidEmail),
+  password: z
+    .string()
+    .min(6, APP_STRINGS.auth.invalidPasswordLength)
+    .max(100, APP_STRINGS.auth.invalidPasswordLength),
+});
+export type PasswordLoginFormValues = z.infer<typeof passwordLoginSchema>;
 
 export const otpSchema = z.object({
   code: z
     .string()
     .trim()
     .regex(/^\d{6}$/, APP_STRINGS.auth.invalidOtp),
-  name: z.string(),
 });
 export type OtpFormValues = z.infer<typeof otpSchema>;
 
+export const completeRegistrationSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, APP_STRINGS.auth.invalidNameLength)
+      .max(120, APP_STRINGS.auth.invalidNameLength),
+    password: z
+      .string()
+      .min(6, APP_STRINGS.auth.invalidPasswordLength)
+      .max(100, APP_STRINGS.auth.invalidPasswordLength),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: APP_STRINGS.auth.passwordsMismatch,
+    path: ['confirmPassword'],
+  });
+export type CompleteRegistrationFormValues = z.infer<typeof completeRegistrationSchema>;
+
 export const addressFormSchema = z.object({
-  label: z.string().trim().min(1, APP_STRINGS.common.requiredField),
-  street: z.string().trim().min(1, APP_STRINGS.common.requiredField),
-  building: z.string(),
-  floor: z.string(),
-  apartment: z.string(),
-  landmark: z.string(),
+  label: z
+    .string()
+    .trim()
+    .min(1, APP_STRINGS.common.requiredField)
+    .max(60, 'الحد الأقصى لتسمية العنوان 60 حرفًا.'),
+  street: z
+    .string()
+    .trim()
+    .min(2, APP_STRINGS.addresses.streetMinError)
+    .max(255, 'الحد الأقصى للحي والشارع 255 حرفًا.'),
+  building: z.string().trim().max(60, 'الحد الأقصى 60 حرفًا.'),
+  floor: z.string().trim().max(20, 'الحد الأقصى 20 حرفًا.'),
+  apartment: z.string().trim().max(20, 'الحد الأقصى 20 حرفًا.'),
   phone: z.string().trim().regex(EGYPT_PHONE_REGEX, APP_STRINGS.auth.invalidPhone),
   secondaryPhone: z
     .string()

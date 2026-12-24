@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
+import { TrackingDriverCard } from "@/components/domain/order-tracking/tracking-driver-card";
 import { Badge, OrderStatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,18 +16,16 @@ import {
   ISSUE_STATUS_LABELS,
   ISSUE_TYPE_LABELS,
   STOP_STATUS_LABELS,
+  SUBSTITUTION_PREFERENCE_OPTIONS,
 } from "@/constants/strings";
 import {
   useCancelOrder,
-  useCancelOrderStop,
   useConfirmOrderReceipt,
-  useDecideSubstitution,
   useOrderDetail,
   useOrderIssues,
-  useReorder,
 } from "@/hooks/fetch-hooks/use-orders";
 import { useTheme } from "@/hooks/use-theme";
-import { showDialog, showToast } from "@/stores/feedback-store";
+import { showToast } from "@/stores/feedback-store";
 import { getArabicErrorMessage } from "@/utils/api-errors";
 import { formatDateTimeArabic, formatPricePiasters } from "@/utils/formatters";
 
@@ -44,13 +43,8 @@ export default function OrderDetailScreen() {
 
   const { mutateAsync: cancelOrder, isPending: isCancelling } =
     useCancelOrder(orderId);
-  const { mutateAsync: cancelStop, isPending: isCancellingStop } =
-    useCancelOrderStop(orderId);
   const { mutateAsync: confirmReceipt, isPending: isConfirming } =
     useConfirmOrderReceipt(orderId);
-  const { mutateAsync: decideSub, isPending: isDeciding } =
-    useDecideSubstitution(orderId);
-  const { mutateAsync: reorder, isPending: isReordering } = useReorder(orderId);
 
   if (isLoading) {
     return (
@@ -68,35 +62,16 @@ export default function OrderDetailScreen() {
     );
   }
 
-  const { order, pendingItemDecisions, stops } = data;
+  const { order, stops } = data;
   const issues = issuesData?.issues ?? [];
-
-  const handleReorder = async () => {
-    try {
-      const res = await reorder();
-      const summary =
-        res.skipped.length > 0
-          ? `تمت إضافة ${res.added.length} صنف للسلة. تم تخطي ${res.skipped.length} صنف:\n${res.skipped
-              .map((s) => `• ${s.productName}: ${s.message}`)
-              .join("\n")}`
-          : `تمت إضافة ${res.added.length} صنف إلى السلة.`;
-      showDialog({
-        title: APP_STRINGS.orders.reorder,
-        message: summary,
-        tone: res.skipped.length > 0 ? "warning" : "success",
-        actions: [
-          { label: APP_STRINGS.common.close, variant: "outline" },
-          {
-            label: APP_STRINGS.tabs.cart,
-            variant: "primary",
-            onPress: () => push("/view-cart"),
-          },
-        ],
-      });
-    } catch (err) {
-      showToast({ message: getArabicErrorMessage(err), tone: "danger" });
-    }
-  };
+  const substitutionLabel = SUBSTITUTION_PREFERENCE_OPTIONS.find(
+    (option) => option.value === order.substitutionPreference,
+  )?.label;
+  const isEndedOrder =
+    order.displayStatus === "delivered" ||
+    order.displayStatus === "cancelled" ||
+    order.displayStatus === "returning" ||
+    order.displayStatus === "returned";
 
   const handleCancelOrder = async () => {
     try {
@@ -105,32 +80,6 @@ export default function OrderDetailScreen() {
     } catch (err) {
       showToast({ message: getArabicErrorMessage(err), tone: "danger" });
     }
-  };
-
-  const handleCancelStop = (stopId: number, storeName: string) => {
-    showDialog({
-      title: APP_STRINGS.orders.cancelStop,
-      message: `هل تريد إلغاء طلب متجر "${storeName}"؟`,
-      tone: "danger",
-      dismissible: false,
-      actions: [
-        { label: APP_STRINGS.common.cancel, variant: "outline" },
-        {
-          label: APP_STRINGS.common.confirm,
-          variant: "danger",
-          onPress: async () => {
-            try {
-              await cancelStop(stopId);
-            } catch (err) {
-              showToast({
-                message: getArabicErrorMessage(err),
-                tone: "danger",
-              });
-            }
-          },
-        },
-      ],
-    });
   };
 
   return (
@@ -172,91 +121,23 @@ export default function OrderDetailScreen() {
           <ThemedText variant="caption" color="secondary">
             {`${order.addressSnapshot.label}: ${order.addressSnapshot.areaNameAr} — ${order.addressSnapshot.street}`}
           </ThemedText>
+          {substitutionLabel ? (
+            <ThemedText variant="caption" color="secondary">
+              {`${APP_STRINGS.checkout.substitutionSectionTitle}: ${substitutionLabel}`}
+            </ThemedText>
+          ) : null}
         </Card>
-
-        {/* Pending Substitution Decisions */}
-        {pendingItemDecisions.length > 0 ? (
-          <Card
-            style={{
-              backgroundColor: colors.status.warningSoft,
-              borderColor: colors.status.warning,
-              gap: spacing.md,
-            }}
-          >
-            <View style={{ gap: spacing.xxs }}>
-              <ThemedText variant="title" color="warning">
-                {APP_STRINGS.orders.pendingDecisionsTitle}
-              </ThemedText>
-              <ThemedText variant="caption" color="secondary">
-                {APP_STRINGS.orders.pendingDecisionsSubtitle}
-              </ThemedText>
-            </View>
-
-            {pendingItemDecisions.map((decision) => (
-              <Card
-                key={decision.substitutionId}
-                padding="md"
-                style={{ gap: spacing.sm }}
-              >
-                <ThemedText variant="subtitle">{decision.itemName}</ThemedText>
-                <ThemedText variant="small" color="muted">
-                  {`سعر الصنف الأصلي: ${formatPricePiasters(decision.originalUnitPricePiasters)}`}
-                </ThemedText>
-                {decision.substituteName ? (
-                  <ThemedText variant="bodyMedium" color="primary">
-                    {`${APP_STRINGS.orders.proposedSubstitute} ${decision.substituteName} (${formatPricePiasters(
-                      decision.substituteUnitPricePiasters,
-                    )})`}
-                  </ThemedText>
-                ) : (
-                  <ThemedText variant="caption" color="danger">
-                    {APP_STRINGS.orders.noSubstituteProposed}
-                  </ThemedText>
-                )}
-
-                <View style={[styles.actionsRow, { gap: spacing.sm }]}>
-                  {decision.options.includes("substitute") &&
-                  decision.substituteName ? (
-                    <Button
-                      title={APP_STRINGS.orders.acceptSubstitute}
-                      size="sm"
-                      loading={isDeciding}
-                      style={styles.flex}
-                      onPress={() =>
-                        void decideSub({
-                          substitutionId: decision.substitutionId,
-                          action: "substitute",
-                        })
-                      }
-                    />
-                  ) : null}
-                  <Button
-                    title={APP_STRINGS.orders.takeRefund}
-                    variant="outline"
-                    size="sm"
-                    loading={isDeciding}
-                    style={styles.flex}
-                    onPress={() =>
-                      void decideSub({
-                        substitutionId: decision.substitutionId,
-                        action: "refund",
-                      })
-                    }
-                  />
-                </View>
-              </Card>
-            ))}
-          </Card>
-        ) : null}
 
         {/* Primary Actions */}
         <View style={{ gap: spacing.sm }}>
-          <Button
-            title={APP_STRINGS.orders.trackOrder}
-            variant="secondary"
-            fullWidth
-            onPress={() => push(`/orders/${order.id}/tracking`)}
-          />
+          {!isEndedOrder ? (
+            <Button
+              title={APP_STRINGS.orders.trackOrder}
+              variant="primary"
+              fullWidth
+              onPress={() => push(`/orders/${order.id}/tracking`)}
+            />
+          ) : null}
 
           {order.displayStatus === "delivered" && !order.customerConfirmedAt ? (
             <Button
@@ -267,30 +148,14 @@ export default function OrderDetailScreen() {
             />
           ) : null}
 
-          <View style={[styles.actionsRow, { gap: spacing.sm }]}>
+          {order.displayStatus === "delivered" ? (
             <Button
-              title={APP_STRINGS.orders.reorder}
+              title={APP_STRINGS.orders.rateOrder}
               variant="outline"
-              loading={isReordering}
-              style={styles.flex}
-              onPress={handleReorder}
+              fullWidth
+              onPress={() => push(`/orders/${order.id}/rate`)}
             />
-            {order.displayStatus === "delivered" ? (
-              <Button
-                title={APP_STRINGS.orders.rateOrder}
-                variant="outline"
-                style={styles.flex}
-                onPress={() => push(`/orders/${order.id}/rate`)}
-              />
-            ) : null}
-          </View>
-
-          <Button
-            title={APP_STRINGS.orders.reportIssue}
-            variant="ghost"
-            fullWidth
-            onPress={() => push(`/orders/${order.id}/report-issue`)}
-          />
+          ) : null}
 
           {order.canSelfCancel ? (
             showCancelForm ? (
@@ -322,13 +187,24 @@ export default function OrderDetailScreen() {
             ) : (
               <Button
                 title={APP_STRINGS.orders.cancelOrder}
-                variant="danger"
+                variant="outline"
                 fullWidth
                 onPress={() => setShowCancelForm(true)}
               />
             )
           ) : null}
         </View>
+
+        {/* Driver Card (when assigned) */}
+        {data.driver ? (
+          <TrackingDriverCard
+            driver={{
+              name: data.driver.name,
+              phone: data.driver.phone,
+              lastPosition: null,
+            }}
+          />
+        ) : null}
 
         {/* Stops Breakdown */}
         {stops.map((stop) => (
@@ -340,15 +216,6 @@ export default function OrderDetailScreen() {
                   {`${stop.stopCode} • ${STOP_STATUS_LABELS[stop.status]}`}
                 </ThemedText>
               </View>
-              {stop.canCancel ? (
-                <Button
-                  title={APP_STRINGS.orders.cancelStop}
-                  variant="outline"
-                  size="sm"
-                  loading={isCancellingStop}
-                  onPress={() => handleCancelStop(stop.id, stop.storeName)}
-                />
-              ) : null}
             </View>
 
             {stop.items.map((item) => (
@@ -482,6 +349,13 @@ export default function OrderDetailScreen() {
             ))}
           </Card>
         ) : null}
+
+        <Button
+          title={APP_STRINGS.orders.reportIssue}
+          variant="ghost"
+          fullWidth
+          onPress={() => push(`/orders/${order.id}/report-issue`)}
+        />
       </ScrollView>
     </ThemedView>
   );

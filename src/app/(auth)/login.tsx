@@ -1,6 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
@@ -21,28 +23,105 @@ import { CloseButton } from '@/components/ui/close-button';
 import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
-import { useSendOtp } from '@/hooks/fetch-hooks/use-auth-mutations';
+import { useCustomerLogin, useSendOtp } from '@/hooks/fetch-hooks/use-auth-mutations';
 import { useTheme } from '@/hooks/use-theme';
-import { loginSchema, type LoginFormValues } from '@/schemas/forms';
+import {
+  loginSchema,
+  passwordLoginSchema,
+  type LoginFormValues,
+  type PasswordLoginFormValues,
+} from '@/schemas/forms';
+import { useAppStore } from '@/stores/app-store';
 import { showToast } from '@/stores/feedback-store';
-import { getArabicErrorMessage } from '@/utils/api-errors';
+import { ApiClientError, getArabicErrorMessage } from '@/utils/api-errors';
+import { syncGuestCartAndNavigate } from '@/utils/sync-guest-cart';
+
+type AuthMode = 'password' | 'otp';
 
 export default function LoginScreen() {
-  const { redirect } = useLocalSearchParams<{ redirect?: string }>();
-  const { push, dismiss, canDismiss } = useRouter();
+  const { redirect, prefillEmail, mode: initialMode } = useLocalSearchParams<{
+    redirect?: string;
+    prefillEmail?: string;
+    mode?: string;
+  }>();
+  const { push, replace, dismiss, canDismiss } = useRouter();
   const { colors, fontFamily, radius, spacing } = useTheme();
-  const { mutateAsync: sendOtp, isPending, error } = useSendOtp();
+  const queryClient = useQueryClient();
+
+  const guestCartItems = useAppStore((s) => s.guestCartItems);
+  const clearGuestCart = useAppStore((s) => s.clearGuestCart);
+
+  const [mode, setMode] = useState<AuthMode>(
+    initialMode === 'otp' ? 'otp' : 'password'
+  );
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSyncingCart, setIsSyncingCart] = useState(false);
 
   const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: '' },
+    mutateAsync: loginWithPassword,
+    isPending: isLoggingIn,
+    error: loginError,
+    reset: resetLoginError,
+  } = useCustomerLogin();
+  const {
+    mutateAsync: sendOtp,
+    isPending: isSendingOtp,
+    error: sendOtpError,
+    reset: resetSendOtpError,
+  } = useSendOtp();
+
+  const passwordForm = useForm<PasswordLoginFormValues>({
+    resolver: zodResolver(passwordLoginSchema),
+    defaultValues: { email: prefillEmail ?? '', password: '' },
   });
 
-  const onSubmit = async (values: LoginFormValues) => {
+  const otpForm = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: prefillEmail ?? '' },
+  });
+
+  useEffect(() => {
+    if (prefillEmail) {
+      passwordForm.setValue('email', prefillEmail);
+      otpForm.setValue('email', prefillEmail);
+    }
+  }, [otpForm, passwordForm, prefillEmail]);
+
+  const switchMode = (nextMode: AuthMode) => {
+    if (nextMode === mode) return;
+    if (nextMode === 'otp') {
+      const currentEmail = passwordForm.getValues('email');
+      if (currentEmail) otpForm.setValue('email', currentEmail);
+      resetSendOtpError();
+    } else {
+      const currentEmail = otpForm.getValues('email');
+      if (currentEmail) passwordForm.setValue('email', currentEmail);
+      resetLoginError();
+    }
+    setMode(nextMode);
+  };
+
+  const onPasswordSubmit = async (values: PasswordLoginFormValues) => {
+    try {
+      await loginWithPassword({
+        email: values.email,
+        password: values.password,
+        deviceLabel: `${Platform.OS}-customer`,
+      });
+      setIsSyncingCart(true);
+      await syncGuestCartAndNavigate({
+        guestCartItems,
+        clearGuestCart,
+        queryClient,
+        redirect,
+        replace,
+      });
+    } catch {
+      setIsSyncingCart(false);
+    }
+  };
+
+  const onOtpSubmit = async (values: LoginFormValues) => {
     try {
       const res = await sendOtp({ email: values.email });
       push({
@@ -54,7 +133,7 @@ export default function LoginScreen() {
         },
       });
     } catch {
-      // Handled via error state below
+      // Displayed inline below
     }
   };
 
@@ -70,12 +149,24 @@ export default function LoginScreen() {
     }
   };
 
-  const displayError = errors.email?.message ?? (error ? getArabicErrorMessage(error) : null);
+  const isInvalidCredentials =
+    loginError instanceof ApiClientError && loginError.code === 'INVALID_CREDENTIALS';
+
+  const passwordDisplayError =
+    passwordForm.formState.errors.password?.message ??
+    (loginError ? getArabicErrorMessage(loginError) : null);
+
+  const emailPasswordError = passwordForm.formState.errors.email?.message ?? null;
+
+  const otpDisplayError =
+    otpForm.formState.errors.email?.message ??
+    (sendOtpError ? getArabicErrorMessage(sendOtpError) : null);
+
+  const busy = isLoggingIn || isSyncingCart || isSendingOtp;
 
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex}>
-        {/* Subtle modal close button */}
         <View style={[styles.topBar, { paddingHorizontal: spacing.lg, paddingTop: spacing.xl }]}>
           <CloseButton onPress={handleClose} />
         </View>
@@ -86,7 +177,7 @@ export default function LoginScreen() {
           <ScrollView
             contentContainerStyle={[
               styles.scrollContent,
-              { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.xxl },
+              { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.xl },
             ]}
             keyboardShouldPersistTaps="handled">
             {/* Centered Brand Identity */}
@@ -108,79 +199,308 @@ export default function LoginScreen() {
                 },
               ]}>
               <View style={{ gap: spacing.xs }}>
-                <ThemedText variant="h2">{APP_STRINGS.auth.loginTitle}</ThemedText>
+                <ThemedText variant="h2">
+                  {mode === 'password'
+                    ? APP_STRINGS.auth.loginTitle
+                    : APP_STRINGS.auth.signupTitle}
+                </ThemedText>
                 <ThemedText variant="caption" color="secondary">
-                  {APP_STRINGS.auth.loginSubtitle}
+                  {mode === 'password'
+                    ? APP_STRINGS.auth.loginSubtitle
+                    : APP_STRINGS.auth.signupSubtitle}
                 </ThemedText>
               </View>
 
-              <View style={{ gap: spacing.xs }}>
-                <ThemedText variant="label">{APP_STRINGS.auth.emailLabel}</ThemedText>
-                <Controller
-                  control={control}
-                  name="email"
-                  render={({ field: { value, onChange, onBlur } }) => (
-                    <View
+              {/* Mode Switcher */}
+              <View
+                style={[
+                  styles.modeSwitch,
+                  {
+                    backgroundColor: colors.surface.sunken,
+                    borderRadius: radius.full,
+                    padding: spacing.xxs,
+                  },
+                ]}>
+                {(['password', 'otp'] as const).map((item) => {
+                  const active = mode === item;
+                  return (
+                    <Pressable
+                      key={item}
+                      onPress={() => switchMode(item)}
                       style={[
-                        styles.inputBox,
+                        styles.modeTab,
                         {
-                          backgroundColor: colors.surface.sunken,
-                          borderColor: displayError
-                            ? colors.status.danger
-                            : colors.border.subtle,
-                          borderRadius: radius.md,
-                          paddingHorizontal: spacing.md,
-                          gap: spacing.sm,
+                          backgroundColor: active
+                            ? colors.surface.raised
+                            : 'transparent',
+                          borderRadius: radius.full,
+                          paddingVertical: spacing.sm,
                         },
                       ]}>
-                      <Ionicons
-                        name="mail-outline"
-                        size={20}
-                        color={colors.brand.primary}
-                      />
-                      <TextInput
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        placeholder={APP_STRINGS.auth.emailPlaceholder}
-                        placeholderTextColor={colors.text.muted}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        returnKeyType="done"
-                        onSubmitEditing={() => void handleSubmit(onSubmit)()}
-                        style={[
-                          styles.input,
-                          {
-                            fontFamily: fontFamily.medium,
-                            color: colors.text.primary,
-                          },
-                        ]}
-                      />
-                    </View>
-                  )}
-                />
-                {displayError ? (
-                  <ThemedText variant="small" color="danger">
-                    {displayError}
-                  </ThemedText>
-                ) : null}
+                      <ThemedText
+                        variant="small"
+                        color={active ? 'primary' : 'secondary'}>
+                        {item === 'password'
+                          ? APP_STRINGS.auth.passwordTab
+                          : APP_STRINGS.auth.otpTab}
+                      </ThemedText>
+                    </Pressable>
+                  );
+                })}
               </View>
 
-              <Button
-                title={APP_STRINGS.auth.sendOtp}
-                loading={isPending}
-                fullWidth
-                size="lg"
-                rightIcon={
-                  <Ionicons
-                    name="arrow-back"
-                    size={18}
-                    color={colors.brand.onPrimary}
+              {mode === 'password' ? (
+                <View style={{ gap: spacing.md }}>
+                  {/* Email */}
+                  <View style={{ gap: spacing.xs }}>
+                    <ThemedText variant="label">{APP_STRINGS.auth.emailLabel}</ThemedText>
+                    <Controller
+                      control={passwordForm.control}
+                      name="email"
+                      render={({ field: { value, onChange, onBlur } }) => (
+                        <View
+                          style={[
+                            styles.inputBox,
+                            {
+                              backgroundColor: colors.surface.sunken,
+                              borderColor: emailPasswordError
+                                ? colors.status.danger
+                                : colors.border.subtle,
+                              borderRadius: radius.md,
+                              paddingHorizontal: spacing.md,
+                              gap: spacing.sm,
+                            },
+                          ]}>
+                          <Ionicons
+                            name="mail-outline"
+                            size={20}
+                            color={colors.brand.primary}
+                          />
+                          <TextInput
+                            value={value}
+                            onChangeText={onChange}
+                            onBlur={onBlur}
+                            placeholder={APP_STRINGS.auth.emailPlaceholder}
+                            placeholderTextColor={colors.text.muted}
+                            keyboardType="email-address"
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            returnKeyType="next"
+                            style={[
+                              styles.input,
+                              {
+                                fontFamily: fontFamily.medium,
+                                color: colors.text.primary,
+                              },
+                            ]}
+                          />
+                        </View>
+                      )}
+                    />
+                    {emailPasswordError ? (
+                      <ThemedText variant="small" color="danger">
+                        {emailPasswordError}
+                      </ThemedText>
+                    ) : null}
+                  </View>
+
+                  {/* Password */}
+                  <View style={{ gap: spacing.xs }}>
+                    <ThemedText variant="label">{APP_STRINGS.auth.passwordLabel}</ThemedText>
+                    <Controller
+                      control={passwordForm.control}
+                      name="password"
+                      render={({ field: { value, onChange, onBlur } }) => (
+                        <View
+                          style={[
+                            styles.inputBox,
+                            {
+                              backgroundColor: colors.surface.sunken,
+                              borderColor: passwordDisplayError
+                                ? colors.status.danger
+                                : colors.border.subtle,
+                              borderRadius: radius.md,
+                              paddingHorizontal: spacing.md,
+                              gap: spacing.sm,
+                            },
+                          ]}>
+                          <Ionicons
+                            name="lock-closed-outline"
+                            size={20}
+                            color={colors.brand.primary}
+                          />
+                          <TextInput
+                            value={value}
+                            onChangeText={onChange}
+                            onBlur={onBlur}
+                            placeholder={APP_STRINGS.auth.passwordPlaceholder}
+                            placeholderTextColor={colors.text.muted}
+                            secureTextEntry={!showPassword}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            returnKeyType="done"
+                            onSubmitEditing={() =>
+                              void passwordForm.handleSubmit(onPasswordSubmit)()
+                            }
+                            style={[
+                              styles.input,
+                              {
+                                fontFamily: fontFamily.medium,
+                                color: colors.text.primary,
+                              },
+                            ]}
+                          />
+                          <Pressable
+                            hitSlop={8}
+                            onPress={() => setShowPassword((prev) => !prev)}>
+                            <Ionicons
+                              name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                              size={20}
+                              color={colors.text.muted}
+                            />
+                          </Pressable>
+                        </View>
+                      )}
+                    />
+                    {passwordDisplayError ? (
+                      <ThemedText variant="small" color="danger">
+                        {passwordDisplayError}
+                      </ThemedText>
+                    ) : null}
+                    {isInvalidCredentials ? (
+                      <Pressable onPress={() => switchMode('otp')} hitSlop={4}>
+                        <ThemedText variant="small" color="muted">
+                          {APP_STRINGS.auth.invalidCredentialsHint}
+                        </ThemedText>
+                      </Pressable>
+                    ) : null}
+                  </View>
+
+                  <Button
+                    title={APP_STRINGS.auth.loginButton}
+                    loading={isLoggingIn || isSyncingCart}
+                    disabled={busy}
+                    fullWidth
+                    size="lg"
+                    rightIcon={
+                      <Ionicons
+                        name="arrow-back"
+                        size={18}
+                        color={colors.brand.onPrimary}
+                      />
+                    }
+                    onPress={() => void passwordForm.handleSubmit(onPasswordSubmit)()}
                   />
-                }
-                onPress={() => void handleSubmit(onSubmit)()}
-              />
+
+                  <Button
+                    title={APP_STRINGS.auth.loginWithOtpButton}
+                    variant="outline"
+                    size="md"
+                    fullWidth
+                    disabled={busy}
+                    onPress={() => switchMode('otp')}
+                  />
+
+                  <View style={[styles.switchPromptRow, { gap: spacing.xs }]}>
+                    <ThemedText variant="small" color="muted">
+                      {APP_STRINGS.auth.noAccountPrompt}
+                    </ThemedText>
+                    <Pressable onPress={() => switchMode('otp')} hitSlop={8}>
+                      <ThemedText
+                        variant="small"
+                        style={{ color: colors.brand.primary }}>
+                        {APP_STRINGS.auth.createAccountLink}
+                      </ThemedText>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <View style={{ gap: spacing.md }}>
+                  <View style={{ gap: spacing.xs }}>
+                    <ThemedText variant="label">{APP_STRINGS.auth.emailLabel}</ThemedText>
+                    <Controller
+                      control={otpForm.control}
+                      name="email"
+                      render={({ field: { value, onChange, onBlur } }) => (
+                        <View
+                          style={[
+                            styles.inputBox,
+                            {
+                              backgroundColor: colors.surface.sunken,
+                              borderColor: otpDisplayError
+                                ? colors.status.danger
+                                : colors.border.subtle,
+                              borderRadius: radius.md,
+                              paddingHorizontal: spacing.md,
+                              gap: spacing.sm,
+                            },
+                          ]}>
+                          <Ionicons
+                            name="mail-outline"
+                            size={20}
+                            color={colors.brand.primary}
+                          />
+                          <TextInput
+                            value={value}
+                            onChangeText={onChange}
+                            onBlur={onBlur}
+                            placeholder={APP_STRINGS.auth.emailPlaceholder}
+                            placeholderTextColor={colors.text.muted}
+                            keyboardType="email-address"
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            returnKeyType="done"
+                            onSubmitEditing={() =>
+                              void otpForm.handleSubmit(onOtpSubmit)()
+                            }
+                            style={[
+                              styles.input,
+                              {
+                                fontFamily: fontFamily.medium,
+                                color: colors.text.primary,
+                              },
+                            ]}
+                          />
+                        </View>
+                      )}
+                    />
+                    {otpDisplayError ? (
+                      <ThemedText variant="small" color="danger">
+                        {otpDisplayError}
+                      </ThemedText>
+                    ) : null}
+                  </View>
+
+                  <Button
+                    title={APP_STRINGS.auth.sendOtp}
+                    loading={isSendingOtp}
+                    disabled={busy}
+                    fullWidth
+                    size="lg"
+                    rightIcon={
+                      <Ionicons
+                        name="arrow-back"
+                        size={18}
+                        color={colors.brand.onPrimary}
+                      />
+                    }
+                    onPress={() => void otpForm.handleSubmit(onOtpSubmit)()}
+                  />
+
+                  <View style={[styles.switchPromptRow, { gap: spacing.xs }]}>
+                    <ThemedText variant="small" color="muted">
+                      {APP_STRINGS.auth.haveAccountPrompt}
+                    </ThemedText>
+                    <Pressable onPress={() => switchMode('password')} hitSlop={8}>
+                      <ThemedText
+                        variant="small"
+                        style={{ color: colors.brand.primary }}>
+                        {APP_STRINGS.auth.backToLoginLink}
+                      </ThemedText>
+                    </Pressable>
+                  </View>
+                </View>
+              )}
 
               <View style={[styles.dividerRow, { gap: spacing.sm }]}>
                 <View style={[styles.dividerLine, { backgroundColor: colors.border.subtle }]} />
@@ -275,6 +595,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderCurve: 'continuous',
   },
+  modeSwitch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  modeTab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -288,6 +617,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     textAlign: 'left',
     writingDirection: 'ltr',
+  },
+  switchPromptRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dividerRow: {
     flexDirection: 'row',

@@ -1,29 +1,84 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Stack, useLocalSearchParams } from 'expo-router';
-import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
-import { OrderStatusBadge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
+import { TrackingDriverCard } from '@/components/domain/order-tracking/tracking-driver-card';
+import { TrackingHeader } from '@/components/domain/order-tracking/tracking-header';
+import { TrackingHeroCard } from '@/components/domain/order-tracking/tracking-hero-card';
+import { TrackingTimelineCard } from '@/components/domain/order-tracking/tracking-timeline-card';
+import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/ui/states';
-import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
-import { APP_STRINGS, DISPLAY_STATUS_LABELS } from '@/constants/strings';
-import { useOrderTracking } from '@/hooks/fetch-hooks/use-orders';
+import { APP_STRINGS } from '@/constants/strings';
+import { useOrderDetail, useOrderTracking } from '@/hooks/fetch-hooks/use-orders';
+import { useOrderTrackingSocket } from '@/hooks/use-order-tracking-socket';
 import { useTheme } from '@/hooks/use-theme';
 import { getArabicErrorMessage } from '@/utils/api-errors';
-import { formatDateTimeArabic } from '@/utils/formatters';
+import {
+  buildTimelineTimeMap,
+  buildTrackingAddressLine,
+  buildTrackingHeroConfig,
+  buildTrackingStoreNamesLine,
+  buildTrackingTimelineSteps,
+  isEndedCustomerOrderStatus,
+} from '@/utils/order-tracking';
 
 export default function OrderTrackingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const orderId = Number(id);
-  const { colors, radius, spacing } = useTheme();
+  const { replace } = useRouter();
+  const { colors, spacing } = useTheme();
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
   const { data, isLoading, error, refetch } = useOrderTracking(orderId);
+  const { data: orderDetail, refetch: refetchDetail } = useOrderDetail(orderId);
+
+  const isEnded = data ? isEndedCustomerOrderStatus(data.order.displayStatus) : false;
+  useOrderTrackingSocket(orderId, Boolean(data) && !isEnded);
+
+  const handleRefresh = async () => {
+    setIsManualRefreshing(true);
+    try {
+      await Promise.all([refetch(), refetchDetail()]);
+    } finally {
+      setIsManualRefreshing(false);
+    }
+  };
+
+  const timeline = data?.timeline;
+  const addressSnapshot = orderDetail?.order.addressSnapshot;
+  const stops = orderDetail?.stops;
+
+  const timelineTimeByStatus = useMemo(
+    () => buildTimelineTimeMap(timeline),
+    [timeline]
+  );
+
+  const addressLine = useMemo(
+    () => buildTrackingAddressLine(addressSnapshot),
+    [addressSnapshot]
+  );
+
+  const storeNamesLine = useMemo(
+    () => buildTrackingStoreNamesLine(stops),
+    [stops]
+  );
+
+  const steps = useMemo(
+    () =>
+      buildTrackingTimelineSteps({
+        trackingData: data,
+        orderDetail,
+        storeNamesLine,
+        timelineTimeByStatus,
+      }),
+    [data, orderDetail, storeNamesLine, timelineTimeByStatus]
+  );
 
   if (isLoading) {
     return (
       <ThemedView style={styles.flex}>
+        <Stack.Screen options={{ headerShown: false }} />
         <LoadingState />
       </ThemedView>
     );
@@ -32,81 +87,54 @@ export default function OrderTrackingScreen() {
   if (error || !data) {
     return (
       <ThemedView style={styles.flex}>
+        <Stack.Screen options={{ headerShown: false }} />
         <ErrorState message={getArabicErrorMessage(error)} onRetry={refetch} />
       </ThemedView>
     );
   }
 
+  const { order, driver, trackingMetrics } = data;
+  const heroConfig = buildTrackingHeroConfig({
+    order,
+    trackingMetrics,
+    colors,
+  });
+
   return (
     <ThemedView style={styles.flex}>
-      <Stack.Screen options={{ title: APP_STRINGS.orders.trackingTitle }} />
+      <Stack.Screen options={{ headerShown: false }} />
 
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
-        <Card elevated style={{ gap: spacing.sm }}>
-          <View style={styles.rowBetween}>
-            <ThemedText variant="h2">{data.order.orderNumber}</ThemedText>
-            <OrderStatusBadge status={data.order.displayStatus} />
-          </View>
-          {data.order.estimatedDeliveryAt ? (
-            <ThemedText variant="caption" color="secondary">
-              {`التوصيل المتوقع: ${formatDateTimeArabic(data.order.estimatedDeliveryAt)}`}
-            </ThemedText>
-          ) : null}
-        </Card>
+      <TrackingHeader
+        orderNumber={order.orderNumber}
+        displayStatus={order.displayStatus}
+      />
 
-        <Card subtle style={{ gap: spacing.sm }}>
-          <ThemedText variant="subtitle">{APP_STRINGS.orders.driverTitle}</ThemedText>
-          {data.driver ? (
-            <>
-              <View style={[styles.row, { gap: spacing.sm }]}>
-                <Ionicons name="bicycle-outline" size={20} color={colors.brand.onPrimarySoft} />
-                <ThemedText variant="bodyMedium">{data.driver.name}</ThemedText>
-              </View>
-              {data.driver.lastPosition ? (
-                <ThemedText variant="small" color="secondary">
-                  {`${APP_STRINGS.orders.driverLocationUpdated} (${data.driver.lastPosition.lat.toFixed(
-                    5
-                  )}, ${data.driver.lastPosition.lng.toFixed(5)})`}
-                  {data.driver.lastPosition.updatedAt
-                    ? ` • ${formatDateTimeArabic(data.driver.lastPosition.updatedAt)}`
-                    : ''}
-                </ThemedText>
-              ) : null}
-            </>
-          ) : (
-            <ThemedText variant="caption" color="muted">
-              {APP_STRINGS.orders.noDriverYet}
-            </ThemedText>
-          )}
-        </Card>
+      <ScrollView
+        contentContainerStyle={{
+          padding: spacing.lg,
+          gap: spacing.lg,
+          paddingBottom: spacing.xxxl,
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isManualRefreshing}
+            onRefresh={() => void handleRefresh()}
+            tintColor={colors.brand.primary}
+          />
+        }>
+        <TrackingHeroCard config={heroConfig} addressLine={addressLine} />
 
-        <Card elevated style={{ gap: spacing.md }}>
-          <ThemedText variant="subtitle">{APP_STRINGS.orders.timelineTitle}</ThemedText>
-          {data.timeline.length === 0 ? (
-            <ThemedText variant="caption" color="muted">
-              {DISPLAY_STATUS_LABELS[data.order.displayStatus]}
-            </ThemedText>
-          ) : (
-            data.timeline.map((entry, idx) => (
-              <View key={`${entry.displayStatus}-${idx}`} style={[styles.row, { gap: spacing.md }]}>
-                <View
-                  style={[
-                    styles.dot,
-                    { backgroundColor: colors.brand.secondary, borderRadius: radius.full },
-                  ]}
-                />
-                <View style={{ flex: 1 }}>
-                  <ThemedText variant="bodyMedium">
-                    {DISPLAY_STATUS_LABELS[entry.displayStatus]}
-                  </ThemedText>
-                  <ThemedText variant="small" color="muted">
-                    {formatDateTimeArabic(entry.at)}
-                  </ThemedText>
-                </View>
-              </View>
-            ))
-          )}
-        </Card>
+        <TrackingTimelineCard steps={steps} />
+
+        <TrackingDriverCard driver={driver} />
+
+        <Button
+          title={APP_STRINGS.orders.backToShopping}
+          variant="primary"
+          size="lg"
+          fullWidth
+          onPress={() => replace('/(tabs)')}
+        />
       </ScrollView>
     </ThemedView>
   );
@@ -115,18 +143,5 @@ export default function OrderTrackingScreen() {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-  },
-  rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  dot: {
-    width: 10,
-    height: 10,
   },
 });

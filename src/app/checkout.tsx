@@ -36,7 +36,7 @@ export default function CheckoutScreen() {
   const { mutateAsync: checkout, isPending, error: checkoutError } = useCheckout();
 
   const [substitutionPreference, setSubstitutionPreference] =
-    useState<SubstitutionPreference>('ask');
+    useState<SubstitutionPreference>('refund');
   const [idempotencyKey] = useState(() => Crypto.randomUUID());
 
   const handlePlaceOrder = async () => {
@@ -50,7 +50,7 @@ export default function CheckoutScreen() {
       if (res.replayed) {
         showToast({ message: APP_STRINGS.checkout.orderReplayedNote, tone: 'info' });
       }
-      replace(`/orders/${res.order.id}`);
+      replace(`/orders/${res.order.id}/tracking`);
     } catch {
       // Displayed inline below
     }
