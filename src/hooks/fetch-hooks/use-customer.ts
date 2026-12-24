@@ -114,6 +114,21 @@ export function useUpdateAddress(addressId: number) {
   });
 }
 
+export function useSetDefaultAddress() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (addressId: number) =>
+      apiRequest<AddressResponse>(`/api/v1/customer/addresses/${addressId}`, {
+        method: 'PATCH',
+        body: { isDefault: true },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.addresses });
+      void queryClient.invalidateQueries({ queryKey: ['cart'] });
+    },
+  });
+}
+
 export function useDeleteAddress() {
   const queryClient = useQueryClient();
   return useMutation({

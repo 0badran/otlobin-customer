@@ -1,33 +1,33 @@
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { TrackingDriverCard } from "@/components/domain/order-tracking/tracking-driver-card";
-import { Badge, OrderStatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ErrorState, LoadingState } from "@/components/ui/states";
-import { SummaryRow } from "@/components/ui/summary-row";
-import { TextField } from "@/components/ui/text-field";
-import { ThemedText } from "@/components/ui/themed-text";
-import { ThemedView } from "@/components/ui/themed-view";
-import {
-  APP_STRINGS,
-  ISSUE_STATUS_LABELS,
-  ISSUE_TYPE_LABELS,
-  STOP_STATUS_LABELS,
-  SUBSTITUTION_PREFERENCE_OPTIONS,
-} from "@/constants/strings";
+import { OrderDetailActions } from '@/components/domain/order-detail/order-detail-actions';
+import { OrderDetailHeader } from '@/components/domain/order-detail/order-detail-header';
+import { OrderIssuesCard } from '@/components/domain/order-detail/order-issues-card';
+import { OrderMetaCard } from '@/components/domain/order-detail/order-meta-card';
+import { OrderReceiptRatingCard } from '@/components/domain/order-detail/order-receipt-rating-card';
+import { OrderStatusBanner } from '@/components/domain/order-detail/order-status-banner';
+import { OrderStopCard } from '@/components/domain/order-detail/order-stop-card';
+import { OrderSummaryCard } from '@/components/domain/order-detail/order-summary-card';
+import { TrackingDriverCard } from '@/components/domain/order-tracking/tracking-driver-card';
+import { SectionHeader } from '@/components/ui/section-header';
+import { ErrorState, LoadingState } from '@/components/ui/states';
+import { ThemedView } from '@/components/ui/themed-view';
+import { APP_STRINGS } from '@/constants/strings';
 import {
   useCancelOrder,
   useConfirmOrderReceipt,
   useOrderDetail,
   useOrderIssues,
-} from "@/hooks/fetch-hooks/use-orders";
-import { useTheme } from "@/hooks/use-theme";
-import { showToast } from "@/stores/feedback-store";
-import { getArabicErrorMessage } from "@/utils/api-errors";
-import { formatDateTimeArabic, formatPricePiasters } from "@/utils/formatters";
+  useReorder,
+} from '@/hooks/fetch-hooks/use-orders';
+import { useOrderTrackingSocket } from '@/hooks/use-order-tracking-socket';
+import { useTheme } from '@/hooks/use-theme';
+import { showDialog, showToast } from '@/stores/feedback-store';
+import { ApiClientError, getArabicErrorMessage } from '@/utils/api-errors';
+import { buildOrderStatusBannerConfig } from '@/utils/order-detail';
+import { isEndedCustomerOrderStatus } from '@/utils/order-tracking';
 
 export default function OrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -35,20 +35,37 @@ export default function OrderDetailScreen() {
   const { push } = useRouter();
   const { colors, spacing } = useTheme();
 
-  const [cancelReason, setCancelReason] = useState("");
+  const [cancelReason, setCancelReason] = useState('');
   const [showCancelForm, setShowCancelForm] = useState(false);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
   const { data, isLoading, error, refetch } = useOrderDetail(orderId);
-  const { data: issuesData } = useOrderIssues(orderId);
+  const { data: issuesData, refetch: refetchIssues } = useOrderIssues(orderId);
 
   const { mutateAsync: cancelOrder, isPending: isCancelling } =
     useCancelOrder(orderId);
   const { mutateAsync: confirmReceipt, isPending: isConfirming } =
     useConfirmOrderReceipt(orderId);
+  const { mutateAsync: reorder, isPending: isReordering } = useReorder();
+
+  const isEndedOrder = data
+    ? isEndedCustomerOrderStatus(data.order.displayStatus)
+    : false;
+  useOrderTrackingSocket(orderId, Boolean(data) && !isEndedOrder);
+
+  const handleRefresh = async () => {
+    setIsManualRefreshing(true);
+    try {
+      await Promise.all([refetch(), refetchIssues()]);
+    } finally {
+      setIsManualRefreshing(false);
+    }
+  };
 
   if (isLoading) {
     return (
       <ThemedView style={styles.flex}>
+        <Stack.Screen options={{ headerShown: false }} />
         <LoadingState />
       </ThemedView>
     );
@@ -57,6 +74,7 @@ export default function OrderDetailScreen() {
   if (error || !data) {
     return (
       <ThemedView style={styles.flex}>
+        <Stack.Screen options={{ headerShown: false }} />
         <ErrorState message={getArabicErrorMessage(error)} onRetry={refetch} />
       </ThemedView>
     );
@@ -64,30 +82,73 @@ export default function OrderDetailScreen() {
 
   const { order, stops } = data;
   const issues = issuesData?.issues ?? [];
-  const substitutionLabel = SUBSTITUTION_PREFERENCE_OPTIONS.find(
-    (option) => option.value === order.substitutionPreference,
-  )?.label;
-  const isEndedOrder =
-    order.displayStatus === "delivered" ||
-    order.displayStatus === "cancelled" ||
-    order.displayStatus === "returning" ||
-    order.displayStatus === "returned";
+  const statusBannerConfig = buildOrderStatusBannerConfig(order, colors);
 
   const handleCancelOrder = async () => {
     try {
       await cancelOrder(cancelReason);
       setShowCancelForm(false);
+      setCancelReason('');
+      showToast({
+        message: APP_STRINGS.orders.cancelOrderSuccess,
+        tone: 'success',
+      });
     } catch (err) {
-      showToast({ message: getArabicErrorMessage(err), tone: "danger" });
+      showToast({ message: getArabicErrorMessage(err), tone: 'danger' });
+      if (err instanceof ApiClientError && err.code === 'SELF_CANCEL_LOCKED') {
+        setShowCancelForm(false);
+        setCancelReason('');
+        void refetch();
+      }
+    }
+  };
+
+  const handleConfirmReceipt = async () => {
+    try {
+      await confirmReceipt();
+      showToast({
+        message: APP_STRINGS.orders.receiptConfirmedSuccess,
+        tone: 'success',
+      });
+    } catch (err) {
+      showToast({ message: getArabicErrorMessage(err), tone: 'danger' });
+    }
+  };
+
+  const handleReorder = async () => {
+    try {
+      const res = await reorder(order.id);
+      const summary =
+        res.skipped.length > 0
+          ? `تمت إضافة ${res.added.length} صنف للسلة. تم تخطي ${res.skipped.length} صنف:\n${res.skipped
+              .map((s) => `• ${s.productName}: ${s.message}`)
+              .join('\n')}`
+          : `تمت إضافة ${res.added.length} صنف إلى السلة.`;
+      showDialog({
+        title: APP_STRINGS.orders.reorder,
+        message: summary,
+        tone: res.skipped.length > 0 ? 'warning' : 'success',
+        actions: [
+          { label: APP_STRINGS.common.close, variant: 'outline' },
+          {
+            label: APP_STRINGS.tabs.cart,
+            variant: 'primary',
+            onPress: () => push('/view-cart'),
+          },
+        ],
+      });
+    } catch (err) {
+      showToast({ message: getArabicErrorMessage(err), tone: 'danger' });
     }
   };
 
   return (
     <ThemedView style={styles.flex}>
-      <Stack.Screen
-        options={{
-          title: `${APP_STRINGS.orders.orderNumberPrefix} ${order.orderNumber}`,
-        }}
+      <Stack.Screen options={{ headerShown: false }} />
+
+      <OrderDetailHeader
+        orderNumber={order.orderNumber}
+        displayStatus={order.displayStatus}
       />
 
       <ScrollView
@@ -96,107 +157,18 @@ export default function OrderDetailScreen() {
           gap: spacing.lg,
           paddingBottom: spacing.xxxl,
         }}
-      >
-        {/* Header Summary */}
-        <Card elevated style={{ gap: spacing.sm }}>
-          <View style={styles.rowBetween}>
-            <ThemedText variant="h2">{order.orderNumber}</ThemedText>
-            <OrderStatusBadge status={order.displayStatus} />
-          </View>
-          <ThemedText variant="caption" color="muted">
-            {formatDateTimeArabic(order.createdAt)}
-          </ThemedText>
-          {order.estimatedDeliveryAt ? (
-            <ThemedText variant="caption" color="secondary">
-              {`الوقت المتوقع للتوصيل: ${formatDateTimeArabic(order.estimatedDeliveryAt)}`}
-            </ThemedText>
-          ) : null}
-          {order.customerConfirmedAt ? (
-            <ThemedText variant="small" color="success">
-              {`${APP_STRINGS.orders.receiptConfirmed} ${formatDateTimeArabic(
-                order.customerConfirmedAt,
-              )}`}
-            </ThemedText>
-          ) : null}
-          <ThemedText variant="caption" color="secondary">
-            {`${order.addressSnapshot.label}: ${order.addressSnapshot.areaNameAr} — ${order.addressSnapshot.street}`}
-          </ThemedText>
-          {substitutionLabel ? (
-            <ThemedText variant="caption" color="secondary">
-              {`${APP_STRINGS.checkout.substitutionSectionTitle}: ${substitutionLabel}`}
-            </ThemedText>
-          ) : null}
-        </Card>
+        refreshControl={
+          <RefreshControl
+            refreshing={isManualRefreshing}
+            onRefresh={() => void handleRefresh()}
+            tintColor={colors.brand.primary}
+          />
+        }>
+        <OrderStatusBanner config={statusBannerConfig} />
 
-        {/* Primary Actions */}
-        <View style={{ gap: spacing.sm }}>
-          {!isEndedOrder ? (
-            <Button
-              title={APP_STRINGS.orders.trackOrder}
-              variant="primary"
-              fullWidth
-              onPress={() => push(`/orders/${order.id}/tracking`)}
-            />
-          ) : null}
+        <OrderMetaCard order={order} isEndedOrder={isEndedOrder} />
 
-          {order.displayStatus === "delivered" && !order.customerConfirmedAt ? (
-            <Button
-              title={APP_STRINGS.orders.confirmReceipt}
-              loading={isConfirming}
-              fullWidth
-              onPress={() => void confirmReceipt()}
-            />
-          ) : null}
-
-          {order.displayStatus === "delivered" ? (
-            <Button
-              title={APP_STRINGS.orders.rateOrder}
-              variant="outline"
-              fullWidth
-              onPress={() => push(`/orders/${order.id}/rate`)}
-            />
-          ) : null}
-
-          {order.canSelfCancel ? (
-            showCancelForm ? (
-              <Card style={{ gap: spacing.sm }}>
-                <TextField
-                  placeholder={APP_STRINGS.orders.cancelReasonPlaceholder}
-                  value={cancelReason}
-                  onChangeText={setCancelReason}
-                  maxLength={300}
-                />
-                <View style={[styles.actionsRow, { gap: spacing.sm }]}>
-                  <Button
-                    title={APP_STRINGS.common.confirm}
-                    variant="danger"
-                    size="sm"
-                    loading={isCancelling}
-                    style={styles.flex}
-                    onPress={handleCancelOrder}
-                  />
-                  <Button
-                    title={APP_STRINGS.common.back}
-                    variant="outline"
-                    size="sm"
-                    style={styles.flex}
-                    onPress={() => setShowCancelForm(false)}
-                  />
-                </View>
-              </Card>
-            ) : (
-              <Button
-                title={APP_STRINGS.orders.cancelOrder}
-                variant="outline"
-                fullWidth
-                onPress={() => setShowCancelForm(true)}
-              />
-            )
-          ) : null}
-        </View>
-
-        {/* Driver Card (when assigned) */}
-        {data.driver ? (
+        {!isEndedOrder && data.driver ? (
           <TrackingDriverCard
             driver={{
               name: data.driver.name,
@@ -206,155 +178,54 @@ export default function OrderDetailScreen() {
           />
         ) : null}
 
-        {/* Stops Breakdown */}
-        {stops.map((stop) => (
-          <Card key={stop.id} elevated style={{ gap: spacing.md }}>
-            <View style={styles.rowBetween}>
-              <View style={{ flex: 1, gap: spacing.xxs }}>
-                <ThemedText variant="subtitle">{stop.storeName}</ThemedText>
-                <ThemedText variant="small" color="muted">
-                  {`${stop.stopCode} • ${STOP_STATUS_LABELS[stop.status]}`}
-                </ThemedText>
-              </View>
-            </View>
+        <View style={{ gap: spacing.sm }}>
+          <SectionHeader
+            title={APP_STRINGS.orders.storesAndProductsTitle}
+            variant="subtitle"
+            actionLabel={!isEndedOrder ? APP_STRINGS.orders.liveTracking : undefined}
+            onAction={
+              !isEndedOrder ? () => push(`/orders/${order.id}/tracking`) : undefined
+            }
+          />
 
-            {stop.items.map((item) => (
-              <View
-                key={item.id}
-                style={[
-                  styles.rowBetween,
-                  {
-                    borderTopWidth: 1,
-                    borderTopColor: colors.border.subtle,
-                    paddingTop: spacing.sm,
-                    opacity: item.isRemovedByStore ? 0.55 : 1,
-                  },
-                ]}
-              >
-                <View style={{ flex: 1, gap: spacing.xxs }}>
-                  <ThemedText
-                    variant="bodyMedium"
-                    style={
-                      item.isRemovedByStore
-                        ? { textDecorationLine: "line-through" }
-                        : undefined
-                    }
-                  >
-                    {`${item.quantity} × ${item.productNameSnapshot}`}
-                  </ThemedText>
-                  <ThemedText variant="small" color="muted">
-                    {item.variantLabelSnapshot}
-                  </ThemedText>
-                  <View style={[styles.actionsRow, { gap: spacing.xs }]}>
-                    {item.isRemovedByStore ? (
-                      <Badge
-                        label={APP_STRINGS.orders.removedByStore}
-                        tone="danger"
-                      />
-                    ) : null}
-                    {item.isSubstituted ? (
-                      <Badge
-                        label={APP_STRINGS.orders.substitutedBadge}
-                        tone="info"
-                      />
-                    ) : null}
-                  </View>
-                </View>
-                <ThemedText variant="label">
-                  {formatPricePiasters(item.totalPricePiasters)}
-                </ThemedText>
-              </View>
+          <View style={{ gap: spacing.sm }}>
+            {stops.map((stop) => (
+              <OrderStopCard key={stop.id} stop={stop} />
             ))}
+          </View>
+        </View>
 
-            <View
-              style={[
-                styles.rowBetween,
-                {
-                  borderTopWidth: 1,
-                  borderTopColor: colors.border.subtle,
-                  paddingTop: spacing.sm,
-                },
-              ]}
-            >
-              <ThemedText variant="caption" color="muted">
-                {APP_STRINGS.cart.subtotal}
-              </ThemedText>
-              <ThemedText variant="label">
-                {formatPricePiasters(stop.subtotalPiasters)}
-              </ThemedText>
-            </View>
-          </Card>
-        ))}
+        <OrderSummaryCard order={order} />
 
-        {/* Financial Breakdown */}
-        <Card elevated style={{ gap: spacing.sm }}>
-          <SummaryRow
-            label={APP_STRINGS.cart.subtotal}
-            value={formatPricePiasters(order.subtotalPiasters)}
+        {order.displayStatus === 'delivered' ? (
+          <OrderReceiptRatingCard
+            customerConfirmedAt={order.customerConfirmedAt}
+            isConfirming={isConfirming}
+            onConfirmReceipt={() => void handleConfirmReceipt()}
+            onSelectRating={(rating) =>
+              push({
+                pathname: '/orders/[id]/rate',
+                params: { id: String(order.id), initialRating: String(rating) },
+              })
+            }
           />
-          <SummaryRow
-            label={APP_STRINGS.cart.deliveryFee}
-            value={formatPricePiasters(
-              order.baseDeliveryFeePiasters + order.extraStopsFeePiasters,
-            )}
-          />
-          {order.appliedDebtPiasters > 0 ? (
-            <SummaryRow
-              label={APP_STRINGS.cart.appliedDebt}
-              value={formatPricePiasters(order.appliedDebtPiasters)}
-              tone="warning"
-            />
-          ) : null}
-          <SummaryRow
-            label={APP_STRINGS.cart.totalDue}
-            value={formatPricePiasters(order.totalCustomerDuePiasters)}
-            emphasis
-          />
-        </Card>
-
-        {/* Order Issues */}
-        {issues.length > 0 ? (
-          <Card elevated style={{ gap: spacing.sm }}>
-            <ThemedText variant="subtitle">
-              {APP_STRINGS.orders.viewIssues}
-            </ThemedText>
-            {issues.map((issue) => (
-              <View
-                key={issue.id}
-                style={{
-                  borderTopWidth: 1,
-                  borderTopColor: colors.border.subtle,
-                  paddingTop: spacing.sm,
-                  gap: spacing.xs,
-                }}
-              >
-                <View style={styles.rowBetween}>
-                  <ThemedText variant="label">
-                    {ISSUE_TYPE_LABELS[issue.issueType]}
-                  </ThemedText>
-                  <Badge
-                    label={ISSUE_STATUS_LABELS[issue.status]}
-                    tone="info"
-                  />
-                </View>
-                <ThemedText variant="caption" color="secondary">
-                  {issue.description}
-                </ThemedText>
-                {issue.adminReply ? (
-                  <ThemedText variant="small" color="onPrimary">
-                    {`${APP_STRINGS.issues.adminReply} ${issue.adminReply}`}
-                  </ThemedText>
-                ) : null}
-              </View>
-            ))}
-          </Card>
         ) : null}
 
-        <Button
-          title={APP_STRINGS.orders.reportIssue}
-          variant="ghost"
-          fullWidth
-          onPress={() => push(`/orders/${order.id}/report-issue`)}
+        <OrderIssuesCard issues={issues} />
+
+        <OrderDetailActions
+          isEndedOrder={isEndedOrder}
+          canSelfCancel={order.canSelfCancel}
+          isReordering={isReordering}
+          isCancelling={isCancelling}
+          showCancelForm={showCancelForm}
+          cancelReason={cancelReason}
+          onReorder={() => void handleReorder()}
+          onReportIssue={() => push({ pathname: '/issues', params: { orderId: String(order.id) } })}
+          onOpenCancelForm={() => setShowCancelForm(true)}
+          onCloseCancelForm={() => setShowCancelForm(false)}
+          onCancelReasonChange={setCancelReason}
+          onConfirmCancel={() => void handleCancelOrder()}
         />
       </ScrollView>
     </ThemedView>
@@ -364,14 +235,5 @@ export default function OrderDetailScreen() {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-  },
-  rowBetween: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  actionsRow: {
-    flexDirection: "row",
-    alignItems: "center",
   },
 });

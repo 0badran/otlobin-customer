@@ -221,7 +221,7 @@ export function AppTopHeader({
                   name="location-outline"
                   size={14}
                   color={
-                    hasLocationLabel ? colors.text.muted : colors.brand.primary
+                    hasLocationLabel ? colors.brand.secondary : colors.brand.primary
                   }
                 />
                 <ThemedText
@@ -257,7 +257,7 @@ export function AppTopHeader({
             style={[
               styles.bellBtn,
               {
-                backgroundColor: colors.surface.raised,
+                backgroundColor: colors.surface.subtle,
                 borderColor: colors.border.default,
                 borderRadius: radius.full,
               },

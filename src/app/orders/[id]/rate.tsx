@@ -39,15 +39,26 @@ function StarSelector({
 }
 
 export default function RateOrderScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, initialRating } = useLocalSearchParams<{
+    id: string;
+    initialRating?: string;
+  }>();
   const orderId = Number(id);
   const { back } = useRouter();
   const { spacing } = useTheme();
 
+  const parsedInitialRating = (() => {
+    const num = Number(initialRating);
+    if (Number.isInteger(num) && num >= 1 && num <= 5) {
+      return num;
+    }
+    return 5;
+  })();
+
   const { data, isLoading, error, refetch } = useOrderDetail(orderId);
   const { mutateAsync: rateOrder, isPending, error: rateError } = useRateOrder(orderId);
 
-  const [driverRating, setDriverRating] = useState(5);
+  const [driverRating, setDriverRating] = useState(parsedInitialRating);
   const [driverComment, setDriverComment] = useState('');
   const [storeRatings, setStoreRatings] = useState<Record<number, number>>({});
 
@@ -74,7 +85,7 @@ export default function RateOrderScreen() {
         driverComment: driverComment.trim() || undefined,
         storeRatings: data.stops.map((stop) => ({
           orderStopId: stop.id,
-          rating: storeRatings[stop.id] ?? 5,
+          rating: storeRatings[stop.id] ?? parsedInitialRating,
         })),
       };
       const res = await rateOrder(payload);
@@ -110,7 +121,7 @@ export default function RateOrderScreen() {
             <View key={stop.id} style={{ gap: spacing.xs }}>
               <ThemedText variant="bodyMedium">{stop.storeName}</ThemedText>
               <StarSelector
-                value={storeRatings[stop.id] ?? 5}
+                value={storeRatings[stop.id] ?? parsedInitialRating}
                 onChange={(r) => setStoreRatings((prev) => ({ ...prev, [stop.id]: r }))}
               />
             </View>

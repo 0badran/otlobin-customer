@@ -1,34 +1,31 @@
 import { FlashList } from '@shopify/flash-list';
-import { Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AuthGateCard } from '@/components/domain/auth-gate-card';
-import { OrderStatusBadge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { OrderListCard } from '@/components/domain/order-list/order-list-card';
+import { OrdersHeader } from '@/components/domain/order-list/orders-header';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
-import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
-import { APP_STRINGS, DISPLAY_STATUS_LABELS } from '@/constants/strings';
+import { APP_STRINGS, ORDER_FILTER_LABELS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
+import { useCustomerMe } from '@/hooks/fetch-hooks/use-customer';
 import { useOrdersInfinite, useReorder } from '@/hooks/fetch-hooks/use-orders';
 import { useTheme } from '@/hooks/use-theme';
 import { showDialog, showToast } from '@/stores/feedback-store';
-import type { CustomerDisplayStatus } from '@/types/api/otlobin';
+import type {
+  CustomerOrderFilter,
+  CustomerOrderListItem,
+} from '@/types/api/otlobin';
 import { getArabicErrorMessage } from '@/utils/api-errors';
-import { formatDateTimeArabic, formatPricePiasters } from '@/utils/formatters';
-import { isEndedCustomerOrderStatus } from '@/utils/order-tracking';
+import { formatDateTimeArabic } from '@/utils/formatters';
 
-const STATUS_FILTERS: (CustomerDisplayStatus | null)[] = [
+const STATUS_FILTERS: (CustomerOrderFilter | null)[] = [
   null,
-  'action_required',
-  'preparing_order',
-  'out_for_delivery',
-  'delivered',
-  'returning',
-  'returned',
+  'active',
+  'completed',
   'cancelled',
 ];
 
@@ -36,8 +33,11 @@ export default function OrdersScreen() {
   const { push } = useRouter();
   const { colors, spacing } = useTheme();
   const { isAuthenticated } = useAuth();
-  const [statusFilter, setStatusFilter] = useState<CustomerDisplayStatus | null>(null);
+  const [statusFilter, setStatusFilter] = useState<CustomerOrderFilter | null>(
+    null
+  );
 
+  const { data: meData } = useCustomerMe();
   const {
     data,
     isLoading,
@@ -54,7 +54,28 @@ export default function OrdersScreen() {
     variables: reorderingOrderId,
   } = useReorder();
 
-  const orders = useMemo(() => data?.pages.flatMap((p) => p.orders) ?? [], [data]);
+  const orders = useMemo(
+    () => data?.pages.flatMap((p) => p.orders) ?? [],
+    [data]
+  );
+
+  const headerCount = useMemo(() => {
+    if (!isAuthenticated || isLoading || error) {
+      return null;
+    }
+    if (statusFilter === null) {
+      return meData?.customer.ordersCount ?? (!hasNextPage ? orders.length : null);
+    }
+    return !hasNextPage ? orders.length : null;
+  }, [
+    error,
+    hasNextPage,
+    isAuthenticated,
+    isLoading,
+    meData?.customer.ordersCount,
+    orders.length,
+    statusFilter,
+  ]);
 
   const handleReorder = async (orderId: number) => {
     try {
@@ -83,10 +104,38 @@ export default function OrdersScreen() {
     }
   };
 
+  const handleShowCancelReason = (order: CustomerOrderListItem) => {
+    const parts: string[] = [];
+    if (order.cancelReason?.trim()) {
+      parts.push(order.cancelReason.trim());
+    }
+    if (order.cancelledAt) {
+      parts.push(
+        `${APP_STRINGS.orders.cancelledAtPrefix} ${formatDateTimeArabic(
+          order.cancelledAt
+        )}`
+      );
+    }
+
+    showDialog({
+      title: APP_STRINGS.orders.cancelReasonDialogTitle,
+      message: parts.join('\n'),
+      tone: 'danger',
+      actions: [
+        { label: APP_STRINGS.common.close, variant: 'outline' },
+        {
+          label: APP_STRINGS.orders.detailsShort,
+          variant: 'primary',
+          onPress: () => push(`/orders/${order.id}`),
+        },
+      ],
+    });
+  };
+
   if (!isAuthenticated) {
     return (
       <ThemedView style={styles.flex}>
-        <Stack.Screen options={{ title: APP_STRINGS.orders.title }} />
+        <OrdersHeader count={null} />
         <AuthGateCard />
       </ThemedView>
     );
@@ -94,11 +143,11 @@ export default function OrdersScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <Stack.Screen options={{ title: APP_STRINGS.orders.title }} />
+      <OrdersHeader count={headerCount} />
 
       <View
         style={[
-          styles.header,
+          styles.filterBar,
           {
             backgroundColor: colors.surface.raised,
             borderBottomColor: colors.border.subtle,
@@ -113,10 +162,13 @@ export default function OrdersScreen() {
           {STATUS_FILTERS.map((status) => (
             <FilterChip
               key={status ?? 'all'}
-              label={status ? DISPLAY_STATUS_LABELS[status] : APP_STRINGS.common.all}
+              label={
+                status ? ORDER_FILTER_LABELS[status] : APP_STRINGS.common.all
+              }
               active={statusFilter === status}
               onPress={() => setStatusFilter(status)}
               inactiveSurface="default"
+              size="md"
             />
           ))}
         </ScrollView>
@@ -134,13 +186,18 @@ export default function OrdersScreen() {
             maintainVisibleContentPosition={{ disabled: true }}
             contentInsetAdjustmentBehavior="never"
             automaticallyAdjustContentInsets={false}
-            contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxxl + 40 }}
-            ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+            contentContainerStyle={{
+              padding: spacing.lg,
+              paddingBottom: spacing.xxxl + 40,
+            }}
+            ItemSeparatorComponent={() => (
+              <View style={{ height: spacing.md }} />
+            )}
             refreshControl={
               <RefreshControl
                 refreshing={isRefetching}
                 onRefresh={() => void refetch()}
-                tintColor={colors.brand.secondary}
+                tintColor={colors.brand.primary}
               />
             }
             onEndReached={() => {
@@ -150,45 +207,15 @@ export default function OrdersScreen() {
             }}
             onEndReachedThreshold={0.4}
             renderItem={({ item }) => (
-              <Pressable onPress={() => push(`/orders/${item.id}`)}>
-                <Card elevated style={{ gap: spacing.sm }}>
-                  <View style={styles.rowBetween}>
-                    <ThemedText variant="subtitle">{`${APP_STRINGS.orders.orderNumberPrefix} ${item.orderNumber}`}</ThemedText>
-                    <OrderStatusBadge status={item.displayStatus} />
-                  </View>
-
-                  <View style={styles.rowBetween}>
-                    <ThemedText variant="caption" color="muted">
-                      {item.stopsCount === 1
-                        ? APP_STRINGS.orders.singleStop
-                        : `${item.stopsCount} ${APP_STRINGS.orders.stopsCountSuffix}`}
-                      {` • ${item.addressSnapshot.areaNameAr}`}
-                    </ThemedText>
-                    <ThemedText variant="price">
-                      {formatPricePiasters(item.totalCustomerDuePiasters)}
-                    </ThemedText>
-                  </View>
-
-                  <View style={[styles.rowBetween, { gap: spacing.sm }]}>
-                    <ThemedText variant="small" color="muted" style={styles.flex}>
-                      {formatDateTimeArabic(item.createdAt)}
-                    </ThemedText>
-                    {isEndedCustomerOrderStatus(item.displayStatus) ? (
-                      <Button
-                        title={APP_STRINGS.orders.reorder}
-                        variant="outline"
-                        size="sm"
-                        loading={isReordering && reorderingOrderId === item.id}
-                        disabled={isReordering && reorderingOrderId !== item.id}
-                        onPress={(e) => {
-                          e.stopPropagation?.();
-                          void handleReorder(item.id);
-                        }}
-                      />
-                    ) : null}
-                  </View>
-                </Card>
-              </Pressable>
+              <OrderListCard
+                order={item}
+                isReordering={isReordering && reorderingOrderId === item.id}
+                isReorderDisabled={isReordering && reorderingOrderId !== item.id}
+                onPressDetails={() => push(`/orders/${item.id}`)}
+                onPressTrack={() => push(`/orders/${item.id}/tracking`)}
+                onPressReorder={() => void handleReorder(item.id)}
+                onPressCancelReason={() => handleShowCancelReason(item)}
+              />
             )}
             ListEmptyComponent={
               <EmptyState
@@ -208,12 +235,7 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  header: {
+  filterBar: {
     borderBottomWidth: 1,
-  },
-  rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
 });

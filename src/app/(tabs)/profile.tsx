@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -7,12 +6,20 @@ import {
   Modal,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppTopHeader } from '@/components/domain/app-top-header';
+import { ProfileActiveOrderBanner } from '@/components/domain/profile/profile-active-order-banner';
+import { ProfileAddressesSection } from '@/components/domain/profile/profile-addresses-section';
+import { ProfileDeliveryAreaCard } from '@/components/domain/profile/profile-delivery-area-card';
+import { ProfilePreviousOrdersSection } from '@/components/domain/profile/profile-previous-orders-section';
+import { ProfileUserCard } from '@/components/domain/profile/profile-user-card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorState, LoadingState } from '@/components/ui/states';
@@ -23,40 +30,73 @@ import { APP_STRINGS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
 import { useLogout } from '@/hooks/fetch-hooks/use-auth-mutations';
 import { useCloseAccount, useCustomerMe } from '@/hooks/fetch-hooks/use-customer';
+import { useOrdersInfinite } from '@/hooks/fetch-hooks/use-orders';
 import { useTheme } from '@/hooks/use-theme';
 import { showDialog, showToast } from '@/stores/feedback-store';
 import { getArabicErrorMessage } from '@/utils/api-errors';
-import { formatPricePiasters } from '@/utils/formatters';
 
-interface MenuItemProps {
+interface SettingsRowProps {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   danger?: boolean;
-  onPress: () => void;
+  iconColor?: string;
+  isLast?: boolean;
+  rightSlot?: React.ReactNode;
+  onPress?: () => void;
+  disabled?: boolean;
 }
 
-function ProfileMenuItem({ icon, title, danger, onPress }: MenuItemProps) {
+function SettingsRow({
+  icon,
+  title,
+  danger = false,
+  iconColor,
+  isLast = false,
+  rightSlot,
+  onPress,
+  disabled = false,
+}: SettingsRowProps) {
   const { colors, spacing } = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
+  const resolvedIconColor =
+    iconColor ?? (danger ? colors.status.danger : colors.text.secondary);
+
+  const content = (
+    <View
       style={[
         styles.menuItem,
-        {
+        !isLast && {
+          borderBottomWidth: 1,
           borderBottomColor: colors.border.subtle,
+        },
+        {
+          paddingHorizontal: spacing.lg,
           paddingVertical: spacing.md,
           gap: spacing.md,
         },
       ]}>
-      <Ionicons
-        name={icon}
-        size={20}
-        color={danger ? colors.status.danger : colors.brand.secondary}
-      />
+      <Ionicons name={icon} size={20} color={resolvedIconColor} />
       <ThemedText variant="bodyMedium" color={danger ? 'danger' : 'primary'} style={styles.flex1}>
         {title}
       </ThemedText>
-      <Ionicons name="chevron-back" size={18} color={colors.text.muted} />
+      {rightSlot ?? (
+        onPress ? <Ionicons name="chevron-back" size={18} color={colors.text.muted} /> : null
+      )}
+    </View>
+  );
+
+  if (!onPress) {
+    return content;
+  }
+
+  return (
+    <Pressable
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        backgroundColor: pressed ? colors.surface.subtle : 'transparent',
+        opacity: disabled ? 0.6 : 1,
+      })}>
+      {content}
     </Pressable>
   );
 }
@@ -65,7 +105,21 @@ export default function ProfileScreen() {
   const { push } = useRouter();
   const { colors, radius, shadows, spacing } = useTheme();
   const { isAuthenticated } = useAuth();
-  const { data, isLoading, error, refetch } = useCustomerMe();
+
+  const { data, isLoading, error, refetch, isRefetching } = useCustomerMe();
+  const {
+    data: activeOrdersData,
+    refetch: refetchActiveOrders,
+    isRefetching: isRefetchingActive,
+  } = useOrdersInfinite('active');
+  const {
+    data: completedOrdersData,
+    isLoading: isCompletedLoading,
+    error: completedError,
+    refetch: refetchCompleted,
+    isRefetching: isRefetchingCompleted,
+  } = useOrdersInfinite('completed');
+
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const {
     mutateAsync: closeAccount,
@@ -79,6 +133,15 @@ export default function ProfileScreen() {
   const [closeError, setCloseError] = useState<string | null>(null);
 
   const hasPassword = data?.customer.hasPassword ?? false;
+  const activeOrder = activeOrdersData?.pages[0]?.orders[0] ?? null;
+  const completedOrders = completedOrdersData?.pages[0]?.orders ?? [];
+  const refreshing = isRefetching || isRefetchingActive || isRefetchingCompleted;
+
+  const handleRefresh = () => {
+    void refetch();
+    void refetchActiveOrders();
+    void refetchCompleted();
+  };
 
   const handleLogout = () => {
     showDialog({
@@ -154,20 +217,19 @@ export default function ProfileScreen() {
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.surface.raised }]}>
-        <View
-          style={[
-            styles.header,
-            {
-              backgroundColor: colors.surface.raised,
-              borderBottomColor: colors.border.subtle,
-              padding: spacing.lg,
-            },
-          ]}>
-          <ThemedText variant="h2">{APP_STRINGS.profile.title}</ThemedText>
-        </View>
+        <AppTopHeader />
 
         <ThemedView style={styles.flex}>
           <ScrollView
+            refreshControl={
+              isAuthenticated ? (
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={handleRefresh}
+                  tintColor={colors.brand.secondary}
+                />
+              ) : undefined
+            }
             contentContainerStyle={{
               padding: spacing.lg,
               gap: spacing.lg,
@@ -187,120 +249,82 @@ export default function ProfileScreen() {
                   />
                 </Card>
 
-                <Card elevated padding="md">
-                  <ProfileMenuItem
-                    icon="help-circle-outline"
-                    title={APP_STRINGS.profile.supportAndTerms}
+                <ProfileDeliveryAreaCard />
+
+                <Card elevated padding="none" style={styles.overflowHidden}>
+                  <SettingsRow
+                    icon="headset-outline"
+                    title={APP_STRINGS.profile.helpAndSupport}
                     onPress={() => push('/support')}
+                    isLast
                   />
                 </Card>
               </>
             ) : isLoading ? (
               <LoadingState />
-            ) : error ? (
+            ) : error || !data ? (
               <ErrorState message={getArabicErrorMessage(error)} onRetry={refetch} />
             ) : (
               <>
-                <Card subtle style={{ gap: spacing.md }}>
-                  <View style={[styles.profileRow, { gap: spacing.md }]}>
-                    {data?.customer.avatarUrl ? (
-                      <Image
-                        source={{ uri: data.customer.avatarUrl }}
-                        style={[
-                          styles.avatar,
-                          {
-                            borderRadius: radius.full,
-                            backgroundColor: colors.surface.sunken,
-                          },
-                        ]}
-                        contentFit="cover"
-                      />
-                    ) : null}
-                    <View style={[styles.flex1, { gap: spacing.xxs }]}>
-                      <ThemedText variant="h2">{data?.customer.name}</ThemedText>
-                      <ThemedText variant="body" color="secondary">
-                        {data?.customer.email}
-                      </ThemedText>
-                      {data?.customer.phone ? (
-                        <ThemedText variant="small" color="muted">
-                          {data.customer.phone}
-                        </ThemedText>
-                      ) : null}
-                    </View>
-                  </View>
+                <ProfileUserCard
+                  customer={data.customer}
+                  onEdit={() => push('/profile/edit')}
+                />
 
-                  <View style={[styles.statsRow, { gap: spacing.md }]}>
-                    <Card padding="md" style={styles.flex1}>
-                      <ThemedText variant="small" color="muted">
-                        {APP_STRINGS.profile.ordersCountLabel}
-                      </ThemedText>
-                      <ThemedText variant="h2">{data?.customer.ordersCount ?? 0}</ThemedText>
-                    </Card>
-                    <Card padding="md" style={styles.flex1}>
-                      <ThemedText variant="small" color="muted">
-                        {APP_STRINGS.profile.unpaidDebtLabel}
-                      </ThemedText>
-                      <ThemedText
-                        variant="h2"
-                        color={(data?.customer.unpaidDebtPiasters ?? 0) > 0 ? 'warning' : 'primary'}>
-                        {formatPricePiasters(data?.customer.unpaidDebtPiasters ?? 0)}
-                      </ThemedText>
-                    </Card>
-                  </View>
-                </Card>
+                {activeOrder ? (
+                  <ProfileActiveOrderBanner
+                    order={activeOrder}
+                    onPress={() => push(`/orders/${activeOrder.id}/tracking`)}
+                  />
+                ) : null}
 
-                <Card elevated padding="md">
-                  <ProfileMenuItem
-                    icon="receipt-outline"
-                    title={APP_STRINGS.profile.myOrders}
-                    onPress={() => push('/orders')}
+                <ProfileDeliveryAreaCard />
+
+                <ProfileAddressesSection />
+
+                <ProfilePreviousOrdersSection
+                  orders={completedOrders}
+                  isLoading={isCompletedLoading}
+                  error={completedError}
+                  onRetry={refetchCompleted}
+                />
+
+                <Card elevated padding="none" style={styles.overflowHidden}>
+                  <SettingsRow
+                    icon="cash-outline"
+                    iconColor={colors.status.success}
+                    title={APP_STRINGS.profile.paymentMethodTitle}
+                    rightSlot={<Badge label={APP_STRINGS.profile.codOnlyPill} tone="success" />}
                   />
-                  <ProfileMenuItem
-                    icon="location-outline"
-                    title={APP_STRINGS.profile.addresses}
-                    onPress={() => push('/addresses')}
+                  <SettingsRow
+                    icon="headset-outline"
+                    title={APP_STRINGS.profile.helpAndSupport}
+                    onPress={() => push('/support')}
                   />
-                  <ProfileMenuItem
-                    icon="notifications-outline"
-                    title={APP_STRINGS.profile.notifications}
-                    onPress={() => push('/notifications')}
-                  />
-                  <ProfileMenuItem
+                  <SettingsRow
                     icon="chatbox-ellipses-outline"
                     title={APP_STRINGS.profile.issues}
                     onPress={() => push('/issues')}
                   />
-                  <ProfileMenuItem
-                    icon="person-outline"
-                    title={APP_STRINGS.profile.editProfile}
-                    onPress={() => push('/profile/edit')}
-                  />
-                  <ProfileMenuItem
+                  <SettingsRow
                     icon="mail-outline"
                     title={APP_STRINGS.profile.changeEmail}
                     onPress={() => push('/profile/change-email')}
                   />
-                  <ProfileMenuItem
-                    icon="help-circle-outline"
-                    title={APP_STRINGS.profile.supportAndTerms}
-                    onPress={() => push('/support')}
-                  />
-                </Card>
-
-                <Card elevated style={{ gap: spacing.sm }}>
-                  <Button
+                  <SettingsRow
+                    icon="log-out-outline"
                     title={APP_STRINGS.profile.logout}
-                    variant="danger"
-                    loading={isLoggingOut}
+                    disabled={isLoggingOut}
+                    rightSlot={<View />}
                     onPress={handleLogout}
-                    fullWidth
                   />
-                  <Button
-                    title={APP_STRINGS.profile.closeAccount}
-                    variant="outline"
-                    loading={isClosing}
+                  <SettingsRow
+                    icon="trash-outline"
+                    title={APP_STRINGS.profile.deleteAccount}
+                    danger
+                    disabled={isClosing}
+                    isLast
                     onPress={openCloseAccountFlow}
-                    fullWidth
                   />
                 </Card>
               </>
@@ -421,24 +445,12 @@ const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
-  header: {
-    borderBottomWidth: 1,
-  },
-  statsRow: {
-    flexDirection: 'row',
-  },
-  profileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  avatar: {
-    width: 52,
-    height: 52,
+  overflowHidden: {
+    overflow: 'hidden',
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 1,
   },
   modalRoot: {
     flex: 1,

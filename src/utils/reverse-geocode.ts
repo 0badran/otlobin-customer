@@ -1,10 +1,12 @@
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 
-import type { DeliveryAreaItem } from '@/types/api/otlobin';
+import type { DeliveryAreaItem, ReverseGeocodeResponse } from '@/types/api/otlobin';
 
 const PLUS_CODE_REGEX = /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,5}$/i;
+const POSTAL_CODE_REGEX = /^\d{4,6}$/;
 const IGNORED_NAMES = new Set(['unnamed road', 'طريق بدون اسم', 'طريق غير مسمى']);
+const IGNORED_COUNTRY_NAMES = new Set(['مصر', 'egypt']);
 
 export interface ParsedGeoAddress {
   shortLabel: string | null;
@@ -128,6 +130,46 @@ export function matchDeliveryAreaId(
   }
 
   return null;
+}
+
+export function extractAddressFromGeoReverse(
+  res: ReverseGeocodeResponse | null | undefined
+): ParsedGeoAddress | null {
+  if (!res || !res.resolved) return null;
+
+  const city = sanitizeGeoPart(res.city);
+  const rawParts = (res.addressText ?? '')
+    .split(/[،,]/)
+    .map((part) => sanitizeGeoPart(part))
+    .filter((part): part is string => {
+      if (!part) return false;
+      if (POSTAL_CODE_REGEX.test(part)) return false;
+      if (IGNORED_COUNTRY_NAMES.has(part.toLowerCase())) return false;
+      return true;
+    });
+
+  const cleanParts = uniqueStrings(rawParts);
+  const shortParts = uniqueStrings([cleanParts[0], cleanParts[1] ?? city]);
+  const shortLabel = shortParts.length > 0 ? shortParts.join('، ') : city;
+
+  const streetRaw =
+    cleanParts.length > 0
+      ? cleanParts.slice(0, 3).join('، ')
+      : city ?? sanitizeGeoPart(res.addressText);
+  const street = streetRaw ? streetRaw.slice(0, 255) : null;
+
+  const searchCandidates = uniqueStrings([city, ...cleanParts, res.governorate]);
+
+  if (!shortLabel && !street && searchCandidates.length === 0) {
+    return null;
+  }
+
+  return {
+    shortLabel,
+    street,
+    building: null,
+    searchCandidates,
+  };
 }
 
 export async function reverseGeocodeCoordinates(coords: {

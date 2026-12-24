@@ -4,6 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { MediaThumb } from '@/components/ui/media-thumb';
@@ -17,6 +18,7 @@ import { useCategories, useProductSearch } from '@/hooks/fetch-hooks/use-catalog
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useTheme } from '@/hooks/use-theme';
 import { getArabicErrorMessage } from '@/utils/api-errors';
+import { getSearchPriceDiscountLabel } from '@/utils/product-discount';
 
 export default function SearchScreen() {
   const { push } = useRouter();
@@ -101,42 +103,51 @@ export default function SearchScreen() {
             keyExtractor={(item) => `${item.storeId}-${item.productId}`}
             contentContainerStyle={{ padding: spacing.lg }}
             ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
-            renderItem={({ item }) => (
-              <Pressable onPress={() => push(`/product/${item.productId}`)}>
-                <Card elevated>
-                  <View style={[styles.resultRow, { gap: spacing.md }]}>
-                    <MediaThumb url={item.imageUrl} size={56} fallbackIconSize={22} />
-                    <View style={{ flex: 1, gap: spacing.xxs }}>
-                      <ThemedText variant="subtitle" numberOfLines={1}>
-                        {item.name}
-                      </ThemedText>
-                      <ThemedText variant="caption" color="muted" numberOfLines={1}>
-                        {`${item.variantLabel} • ${item.storeName}`}
-                      </ThemedText>
-                    </View>
-                    <View style={{ alignItems: 'flex-end', gap: spacing.xxs }}>
-                      {item.startingPricePiasters !== null ? (
-                        <>
-                          <ThemedText variant="small" color="muted">
-                            {APP_STRINGS.search.startsFrom}
-                          </ThemedText>
-                          <PriceTag
-                            pricePiasters={item.startingPricePiasters}
-                            originalPricePiasters={item.pricePiasters}
-                            layout="column"
-                            align="end"
-                          />
-                        </>
-                      ) : (
-                        <ThemedText variant="small" color="danger">
-                          {APP_STRINGS.search.unavailablePrice}
+            renderItem={({ item }) => {
+              const discountLabel = getSearchPriceDiscountLabel(
+                item.pricePiasters,
+                item.startingPricePiasters
+              );
+              return (
+                <Pressable onPress={() => push(`/product/${item.productId}`)}>
+                  <Card elevated>
+                    <View style={[styles.resultRow, { gap: spacing.md }]}>
+                      <MediaThumb url={item.imageUrl} size={56} fallbackIconSize={22} />
+                      <View style={{ flex: 1, gap: spacing.xxs }}>
+                        <ThemedText variant="subtitle" numberOfLines={1}>
+                          {item.name}
                         </ThemedText>
-                      )}
+                        <ThemedText variant="caption" color="muted" numberOfLines={1}>
+                          {`${item.variantLabel} • ${item.storeName}`}
+                        </ThemedText>
+                        {discountLabel ? (
+                          <Badge label={discountLabel} tone="secondary" />
+                        ) : null}
+                      </View>
+                      <View style={{ alignItems: 'flex-end', gap: spacing.xxs }}>
+                        {item.startingPricePiasters !== null ? (
+                          <>
+                            <ThemedText variant="small" color="muted">
+                              {APP_STRINGS.search.startsFrom}
+                            </ThemedText>
+                            <PriceTag
+                              pricePiasters={item.startingPricePiasters}
+                              originalPricePiasters={discountLabel ? item.pricePiasters : null}
+                              layout="row"
+                              align="end"
+                            />
+                          </>
+                        ) : (
+                          <ThemedText variant="small" color="danger">
+                            {APP_STRINGS.search.unavailablePrice}
+                          </ThemedText>
+                        )}
+                      </View>
                     </View>
-                  </View>
-                </Card>
-              </Pressable>
-            )}
+                  </Card>
+                </Pressable>
+              );
+            }}
             ListEmptyComponent={
               <EmptyState
                 icon="alert-circle-outline"

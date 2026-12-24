@@ -91,31 +91,6 @@ export default function HomeScreen() {
         <AppTopHeader
           deliveryTime={homeData?.deliveryTime}
           baseDeliveryMinutes={homeData?.deliveryTime?.baseDeliveryMinutes}
-          bottomSlot={
-            <Pressable
-              onPress={() => push("/search")}
-              style={[
-                styles.searchBar,
-                {
-                  backgroundColor: colors.surface.default,
-                  borderColor: colors.border.default,
-                  borderRadius: radius.full,
-                  paddingHorizontal: spacing.lg,
-                  paddingVertical: spacing.sm,
-                  gap: spacing.sm,
-                },
-              ]}
-            >
-              <Ionicons
-                name="search-outline"
-                size={19}
-                color={colors.text.muted}
-              />
-              <AnimatedSearchPlaceholder
-                items={APP_STRINGS.search.animatedPlaceholders}
-              />
-            </Pressable>
-          }
         />
 
         <ThemedView style={styles.flex}>
@@ -142,6 +117,34 @@ export default function HomeScreen() {
                 />
               }
             >
+              {/* Search Bar */}
+              <View style={{ paddingHorizontal: spacing.lg }}>
+                <Pressable
+                  onPress={() => push("/search")}
+                  style={[
+                    styles.searchBar,
+                    {
+                      backgroundColor: colors.surface.raised,
+                      borderColor: colors.border.default,
+                      borderRadius: radius.full,
+                      paddingHorizontal: spacing.lg,
+                      paddingVertical: spacing.sm,
+                      minHeight: 46,
+                      gap: spacing.sm,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="search-outline"
+                    size={19}
+                    color={colors.text.muted}
+                  />
+                  <AnimatedSearchPlaceholder
+                    items={APP_STRINGS.search.animatedPlaceholders}
+                  />
+                </Pressable>
+              </View>
+
               {/* Banners Carousel */}
               {banners.length > 0 ? (
                 <View style={{ paddingHorizontal: spacing.lg }}>

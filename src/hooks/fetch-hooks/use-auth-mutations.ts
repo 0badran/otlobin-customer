@@ -118,19 +118,6 @@ export function useRegisterDeviceToken() {
   });
 }
 
-export function useDeactivateDeviceToken() {
-  return useMutation({
-    mutationFn: async (token: string) => {
-      const res = await apiRequest<AuthMessageResponse>('/api/v1/auth/device-tokens', {
-        method: 'DELETE',
-        body: { token },
-      });
-      await tokenStorage.clearDeviceToken();
-      return res;
-    },
-  });
-}
-
 export function useLogout() {
   const { clearSession } = useAuth();
   return useMutation({

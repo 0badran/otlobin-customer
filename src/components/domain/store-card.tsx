@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useCalendars } from 'expo-localization';
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -9,7 +10,11 @@ import { ThemedText } from '@/components/ui/themed-text';
 import { APP_STRINGS } from '@/constants/strings';
 import { useTheme } from '@/hooks/use-theme';
 import type { StoreListItem } from '@/types/api/otlobin';
-import { formatDistanceMeters, formatRating } from '@/utils/formatters';
+import {
+  getStoreOfferLabel,
+  getStoreRatingDisplay,
+  getStoreScheduleLabel,
+} from '@/utils/store-card';
 
 interface StoreCardProps {
   store: StoreListItem;
@@ -18,8 +23,41 @@ interface StoreCardProps {
 
 export const StoreCard = memo(function StoreCard({ store, onPress }: StoreCardProps) {
   const { colors, spacing } = useTheme();
-  const distanceLabel = formatDistanceMeters(store.distanceMeters);
+  const [calendar] = useCalendars();
   const isClosed = !store.isOpen;
+
+  const ratingDisplay = getStoreRatingDisplay(store);
+  const scheduleLabel = getStoreScheduleLabel(store, calendar?.uses24hourClock);
+  const offerLabel = getStoreOfferLabel(store);
+
+  const metaItems: React.ReactNode[] = [];
+
+  if (ratingDisplay) {
+    metaItems.push(
+      <View key="rating" style={[styles.ratingRow, { gap: spacing.xxs }]}>
+        <Ionicons
+          name="star"
+          size={14}
+          color={isClosed ? colors.text.muted : colors.status.success}
+        />
+        <ThemedText variant="small" color={isClosed ? 'muted' : 'secondary'}>
+          {ratingDisplay.text}
+        </ThemedText>
+      </View>
+    );
+  }
+
+  if (scheduleLabel) {
+    metaItems.push(
+      <ThemedText key="schedule" variant="small" color="muted" numberOfLines={1}>
+        {scheduleLabel}
+      </ThemedText>
+    );
+  }
+
+  if (offerLabel) {
+    metaItems.push(<Badge key="offer" label={offerLabel} tone="secondary" />);
+  }
 
   return (
     <Pressable onPress={() => onPress(store.id)}>
@@ -47,24 +85,20 @@ export const StoreCard = memo(function StoreCard({ store, onPress }: StoreCardPr
               {`${store.categoryNameAr} • ${store.addressText}`}
             </ThemedText>
 
-            <View style={[styles.metaRow, { gap: spacing.sm }]}>
-              <View style={[styles.ratingRow, { gap: spacing.xxs }]}>
-                <Ionicons
-                  name="star"
-                  size={14}
-                  color={isClosed ? colors.text.muted : colors.status.success}
-                />
-                <ThemedText variant="small" color={isClosed ? 'muted' : 'secondary'}>
-                  {formatRating(store.ratingAvg)}
-                </ThemedText>
+            {metaItems.length > 0 ? (
+              <View style={[styles.metaRow, { gap: spacing.xs }]}>
+                {metaItems.map((item, idx) => (
+                  <React.Fragment key={idx}>
+                    {idx > 0 ? (
+                      <ThemedText variant="small" color="muted">
+                        •
+                      </ThemedText>
+                    ) : null}
+                    {item}
+                  </React.Fragment>
+                ))}
               </View>
-
-              {distanceLabel ? (
-                <ThemedText variant="small" color="muted">
-                  {distanceLabel}
-                </ThemedText>
-              ) : null}
-            </View>
+            ) : null}
           </View>
 
           <View style={styles.badgeWrap}>
@@ -96,6 +130,7 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
   },
   ratingRow: {
     flexDirection: 'row',

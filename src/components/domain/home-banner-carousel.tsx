@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   StyleSheet,
@@ -19,8 +19,14 @@ interface HomeBannerCarouselProps {
   autoPlayMs?: number;
 }
 
+const VIEWABILITY_CONFIG = {
+  itemVisiblePercentThreshold: 60,
+};
+
 /**
  * Pure visual banner carousel sourced from `GET /api/v1/customer/home` banners.
+ * Uses explicit LTR layout inside the pure-image viewport so paging offsets and
+ * dot indicators remain 100% consistent across iOS, Android, and Web in RTL apps.
  * Hides automatically when there are no active banners.
  */
 export function HomeBannerCarousel({
@@ -38,38 +44,80 @@ export function HomeBannerCarousel({
   );
 
   const listRef = useRef<FlatList<HomeBanner>>(null);
+  const activeIndexRef = useRef(0);
+  const bannersCountRef = useRef(sortedBanners.length);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
+    bannersCountRef.current = sortedBanners.length;
+  }, [sortedBanners.length]);
+
+  const setSafeActiveIndex = useCallback((nextIndex: number) => {
+    const count = bannersCountRef.current;
+    if (count === 0) return;
+    const clamped = Math.max(0, Math.min(nextIndex, count - 1));
+    activeIndexRef.current = clamped;
+    setActiveIndex(clamped);
+  }, []);
+
+  const handleViewableItemsChanged = useCallback<
+    NonNullable<React.ComponentProps<typeof FlatList<HomeBanner>>['onViewableItemsChanged']>
+  >(({ viewableItems }) => {
+    const firstVisible = viewableItems.find(
+      (token) => token.isViewable && typeof token.index === 'number'
+    );
+    if (firstVisible && typeof firstVisible.index === 'number') {
+      activeIndexRef.current = firstVisible.index;
+      setActiveIndex(firstVisible.index);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (sortedBanners.length === 0) return;
+    if (activeIndexRef.current >= sortedBanners.length) {
+      setSafeActiveIndex(0);
+      listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    }
+  }, [sortedBanners.length, setSafeActiveIndex]);
+
+  useEffect(() => {
     if (sortedBanners.length <= 1 || isDragging) return;
     const timer = setInterval(() => {
-      setActiveIndex((prev) => {
-        const next = (prev + 1) % sortedBanners.length;
-        listRef.current?.scrollToOffset({
-          offset: next * slideWidth,
-          animated: true,
-        });
-        return next;
+      const next = (activeIndexRef.current + 1) % sortedBanners.length;
+      activeIndexRef.current = next;
+      setActiveIndex(next);
+      listRef.current?.scrollToIndex({
+        index: next,
+        animated: true,
       });
     }, autoPlayMs);
     return () => clearInterval(timer);
-  }, [autoPlayMs, isDragging, slideWidth, sortedBanners.length]);
+  }, [autoPlayMs, isDragging, sortedBanners.length]);
+
+  const handleScrollEndDrag = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const velocityX = event.nativeEvent.velocity?.x ?? 0;
+    if (Math.abs(velocityX) < 0.05) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleMomentumScrollEnd = () => {
+    setIsDragging(false);
+  };
+
+  const handleScrollToIndexFailed = (info: { index: number }) => {
+    listRef.current?.scrollToOffset({
+      offset: info.index * slideWidth,
+      animated: true,
+    });
+  };
 
   if (sortedBanners.length === 0) {
     return null;
   }
 
   const safeActiveIndex = activeIndex < sortedBanners.length ? activeIndex : 0;
-
-  const handleMomentumScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const offsetX = Math.abs(event.nativeEvent.contentOffset.x);
-    const nextIndex = Math.round(offsetX / slideWidth);
-    if (nextIndex >= 0 && nextIndex < sortedBanners.length) {
-      setActiveIndex(nextIndex);
-    }
-    setIsDragging(false);
-  };
 
   return (
     <View
@@ -88,7 +136,11 @@ export function HomeBannerCarousel({
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onScrollBeginDrag={() => setIsDragging(true)}
+        onScrollEndDrag={handleScrollEndDrag}
         onMomentumScrollEnd={handleMomentumScrollEnd}
+        onScrollToIndexFailed={handleScrollToIndexFailed}
+        viewabilityConfig={VIEWABILITY_CONFIG}
+        onViewableItemsChanged={handleViewableItemsChanged}
         getItemLayout={(_, index) => ({
           length: slideWidth,
           offset: slideWidth * index,
@@ -142,6 +194,7 @@ const styles = StyleSheet.create({
   wrapper: {
     overflow: 'hidden',
     borderCurve: 'continuous',
+    direction: 'ltr',
   },
   image: {
     width: '100%',

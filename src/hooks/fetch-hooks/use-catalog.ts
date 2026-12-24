@@ -1,26 +1,26 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 
 import { queryKeys } from '@/hooks/fetch-hooks/query-keys';
 import { apiRequest } from '@/services/api/client';
 import type {
   AppSettingsResponse,
-  BannersResponse,
   CategoriesResponse,
   DeliveryAreasResponse,
-  FeaturedProductsResponse,
-  HealthResponse,
   HomeFeedResponse,
   ProductDetailResponse,
   ProductSearchResponse,
+  ReverseGeocodeResponse,
   StoreDetailResponse,
   StoreListResponse,
   StoreProductsResponse,
 } from '@/types/api/otlobin';
 
-export function useHealthCheck() {
-  return useQuery({
-    queryKey: queryKeys.health,
-    queryFn: () => apiRequest<HealthResponse>('/health', { auth: false }),
+export function useReverseGeocode() {
+  return useMutation({
+    mutationFn: (coords: { lat: number; lng: number }) =>
+      apiRequest<ReverseGeocodeResponse>('/api/v1/geo/reverse', {
+        query: { lat: coords.lat, lng: coords.lng },
+      }),
   });
 }
 
@@ -68,22 +68,6 @@ export function useHomeFeed(params?: {
         },
       }),
     placeholderData: keepPreviousData,
-  });
-}
-
-export function useBanners() {
-  return useQuery({
-    queryKey: queryKeys.banners,
-    queryFn: () => apiRequest<BannersResponse>('/api/v1/customer/banners', { auth: false }),
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
-export function useFeaturedProducts() {
-  return useQuery({
-    queryKey: queryKeys.featuredProducts,
-    queryFn: () =>
-      apiRequest<FeaturedProductsResponse>('/api/v1/customer/products/featured', { auth: false }),
   });
 }
 

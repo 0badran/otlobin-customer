@@ -38,12 +38,7 @@ export interface TrackingHeroConfig {
 }
 
 export function isEndedCustomerOrderStatus(status: CustomerDisplayStatus): boolean {
-  return (
-    status === 'delivered' ||
-    status === 'cancelled' ||
-    status === 'returning' ||
-    status === 'returned'
-  );
+  return status === 'delivered' || status === 'cancelled';
 }
 
 export function buildTimelineTimeMap(
@@ -147,11 +142,7 @@ export function buildTrackingTimelineSteps(params: {
         )}`
       : APP_STRINGS.orders.codPaymentPrefix;
 
-  if (
-    displayStatus === 'cancelled' ||
-    displayStatus === 'returning' ||
-    displayStatus === 'returned'
-  ) {
+  if (displayStatus === 'cancelled') {
     const result: TimelineStepItem[] = [
       {
         key: 'confirmed',
@@ -186,75 +177,28 @@ export function buildTrackingTimelineSteps(params: {
     }
 
     result.push({
-      key: displayStatus,
-      title: DISPLAY_STATUS_LABELS[displayStatus],
-      subtitles:
-        displayStatus === 'cancelled' && orderDetail?.order.cancelReason
-          ? [orderDetail.order.cancelReason]
-          : [],
-      state: displayStatus === 'returning' ? 'warning' : 'danger',
-      icon: displayStatus === 'cancelled' ? 'close-outline' : 'return-up-back-outline',
+      key: 'cancelled',
+      title: DISPLAY_STATUS_LABELS.cancelled,
+      subtitles: orderDetail?.order.cancelReason
+        ? [orderDetail.order.cancelReason]
+        : [],
+      state: 'danger',
+      icon: 'close-outline',
       timestamp:
-        timelineTimeByStatus.get(displayStatus) ??
+        timelineTimeByStatus.get('cancelled') ??
         formatTimeArabic(orderDetail?.order.cancelledAt),
     });
 
     return result;
   }
 
-  if (displayStatus === 'action_required') {
-    return [
-      {
-        key: 'confirmed',
-        title: APP_STRINGS.orders.orderConfirmedStep,
-        subtitles: [APP_STRINGS.orders.orderConfirmedSubtitle],
-        state: 'completed',
-        icon: 'checkmark',
-        timestamp: createdAtTime,
-      },
-      {
-        key: 'action_required',
-        title: DISPLAY_STATUS_LABELS.action_required,
-        subtitles: [APP_STRINGS.orders.actionRequiredHeadline],
-        state: 'warning',
-        icon: 'alert-outline',
-        timestamp: timelineTimeByStatus.get('action_required') ?? '',
-      },
-      {
-        key: 'preparing_order',
-        title: APP_STRINGS.orders.preparingStep,
-        subtitles: preparingSubtitles,
-        state: 'upcoming',
-        icon: 'storefront-outline',
-        timestamp: '',
-      },
-      {
-        key: 'out_for_delivery',
-        title: APP_STRINGS.orders.outForDeliveryStep,
-        subtitles: outForDeliverySubtitles,
-        state: 'upcoming',
-        icon: 'bicycle-outline',
-        timestamp: '',
-      },
-      {
-        key: 'delivered',
-        title: APP_STRINGS.orders.deliveredStep,
-        subtitles: [codSubtitle],
-        state: 'upcoming',
-        icon: 'home-outline',
-        timestamp: '',
-      },
-    ];
-  }
-
   const stageRank: Record<
     Extract<
       CustomerDisplayStatus,
-      'awaiting_stores' | 'preparing_order' | 'out_for_delivery' | 'delivered'
+      'preparing_order' | 'out_for_delivery' | 'delivered'
     >,
     number
   > = {
-    awaiting_stores: 1,
     preparing_order: 1,
     out_for_delivery: 2,
     delivered: 3,
@@ -267,8 +211,8 @@ export function buildTrackingTimelineSteps(params: {
       key: 'confirmed',
       title: APP_STRINGS.orders.orderConfirmedStep,
       subtitles: [APP_STRINGS.orders.orderConfirmedSubtitle],
-      state: currentRank === 0 ? 'active' : 'completed',
-      icon: currentRank === 0 ? 'receipt-outline' : 'checkmark',
+      state: 'completed',
+      icon: 'checkmark',
       timestamp: createdAtTime,
     },
     {
@@ -331,27 +275,9 @@ export function buildTrackingHeroConfig(params: {
     };
   }
 
-  if (displayStatus === 'returning' || displayStatus === 'returned') {
-    const palette = colors.orderStatus[displayStatus];
-    return {
-      bg: palette.bg,
-      accent: palette.text,
-      pillText: DISPLAY_STATUS_LABELS[displayStatus],
-      headline:
-        displayStatus === 'returning'
-          ? APP_STRINGS.orders.returningHeadline
-          : APP_STRINGS.orders.returnedHeadline,
-      icon: 'return-up-back-outline',
-      animateIcon: displayStatus === 'returning',
-    };
-  }
-
   const etaRange = trackingMetrics?.etaRangeMinutes ?? null;
 
-  let headline: string =
-    displayStatus === 'action_required'
-      ? APP_STRINGS.orders.actionRequiredHeadline
-      : APP_STRINGS.orders.preparingHeadline;
+  let headline: string = APP_STRINGS.orders.preparingHeadline;
 
   if (etaRange) {
     headline = `${APP_STRINGS.orders.arrivesPrefix} ${formatEtaRange(
@@ -373,9 +299,7 @@ export function buildTrackingHeroConfig(params: {
   const icon: keyof typeof Ionicons.glyphMap =
     displayStatus === 'out_for_delivery'
       ? 'bicycle-outline'
-      : displayStatus === 'action_required'
-        ? 'alert-circle-outline'
-        : 'storefront-outline';
+      : 'storefront-outline';
 
   return {
     bg: colors.brand.primarySoft,

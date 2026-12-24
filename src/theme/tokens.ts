@@ -60,16 +60,6 @@ export const colors = {
     infoSoft: palette.infoSoft,
   },
   orderStatus: {
-    awaiting_stores: {
-      bg: palette.orderPreparingBg,
-      text: palette.orderPreparingText,
-      border: palette.orderPreparingBorder,
-    },
-    action_required: {
-      bg: palette.orderActionBg,
-      text: palette.orderActionText,
-      border: palette.orderActionBorder,
-    },
     preparing_order: {
       bg: palette.orderPreparingBg,
       text: palette.orderPreparingText,
@@ -84,16 +74,6 @@ export const colors = {
       bg: palette.orderDeliveredBg,
       text: palette.orderDeliveredText,
       border: palette.orderDeliveredBorder,
-    },
-    returning: {
-      bg: palette.orderReturningBg,
-      text: palette.orderReturningText,
-      border: palette.orderReturningBorder,
-    },
-    returned: {
-      bg: palette.orderReturnedBg,
-      text: palette.orderReturnedText,
-      border: palette.orderReturnedBorder,
     },
     cancelled: {
       bg: palette.orderCancelledBg,

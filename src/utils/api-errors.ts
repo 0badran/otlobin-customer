@@ -18,7 +18,7 @@ const ERROR_CODE_MESSAGES_AR: Record<string, string> = {
   ACCOUNT_INACTIVE: 'هذا الحساب مغلق أو غير نشط.',
   COD_BLOCKED: 'خدمة الدفع عند الاستلام موقوفة مؤقتًا على حسابك بسبب مديونية مستحقة.',
   CANNOT_CANCEL: 'لا يمكن إلغاء الطلب في هذه المرحلة.',
-  SELF_CANCEL_LOCKED: 'انتهى وقت الإلغاء الذاتي للطلب بعد بدء تجهيزه أو استلامه.',
+  SELF_CANCEL_LOCKED: 'لا يمكن إلغاء الطلب بعد تأكيد المتجر وبداية التجهيز.',
   GOODS_ALREADY_PICKED_UP: 'استلم المندوب الطلب من المتجر ولا يمكن الإلغاء الآن.',
   STOP_ALREADY_DROPPED: 'تم إلغاء جزء هذا المتجر مسبقًا.',
   ORDER_NOT_DELIVERED: 'لا يمكن إتمام هذا الإجراء قبل تسليم الطلب.',

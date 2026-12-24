@@ -16,11 +16,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AnimatedSplashOverlay } from '@/components/ui/animated-splash-overlay';
 import { FeedbackHost } from '@/components/ui/feedback-host';
-import { HeaderBackButton } from '@/components/ui/header-back-button';
+import { AppScreenHeader } from '@/components/ui/app-screen-header';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
 import { usePushRegistration } from '@/hooks/use-push-registration';
 import { useTheme } from '@/hooks/use-theme';
-import { colors, fontFamily } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -86,17 +86,8 @@ function AppNavigator() {
       {isAppReady ? (
         <Stack
           screenOptions={{
-            headerBackVisible: false,
-            headerLeft: () => <HeaderBackButton />,
-            headerTintColor: currentTheme.colors.text.primary,
-            headerStyle: { backgroundColor: currentTheme.colors.surface.raised },
-            headerTitleStyle: {
-              fontFamily: fontFamily.semibold,
-              fontSize: 17,
-              color: currentTheme.colors.text.primary,
-            },
+            header: (props) => <AppScreenHeader {...props} />,
             contentStyle: { backgroundColor: currentTheme.colors.surface.default },
-            headerShadowVisible: false,
           }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="(auth)" options={{ headerShown: false, presentation: 'modal' }} />
@@ -105,16 +96,15 @@ function AppNavigator() {
           <Stack.Screen name="store/[id]" options={{ title: 'المتجر' }} />
           <Stack.Screen name="product/[id]" options={{ title: 'تفاصيل المنتج' }} />
           <Stack.Screen name="checkout" options={{ title: 'إتمام الطلب' }} />
-          <Stack.Screen name="orders/index" options={{ title: 'طلباتي' }} />
+          <Stack.Screen name="orders/index" options={{ headerShown: false }} />
           <Stack.Screen name="orders/[id]/index" options={{ title: 'تفاصيل الطلب' }} />
           <Stack.Screen name="orders/[id]/tracking" options={{ title: 'تتبع الطلب' }} />
           <Stack.Screen name="orders/[id]/rate" options={{ title: 'تقييم الطلب' }} />
-          <Stack.Screen name="orders/[id]/report-issue" options={{ title: 'الإبلاغ عن مشكلة' }} />
           <Stack.Screen name="addresses/index" options={{ title: 'عناويني' }} />
           <Stack.Screen name="addresses/form" options={{ title: 'بيانات العنوان' }} />
           <Stack.Screen name="profile/edit" options={{ title: 'تعديل الاسم' }} />
           <Stack.Screen name="profile/change-email" options={{ title: 'تغيير البريد الإلكتروني' }} />
-          <Stack.Screen name="issues/index" options={{ title: 'بلاغاتي' }} />
+          <Stack.Screen name="issues/index" options={{ title: 'المساعدة والشكاوى' }} />
           <Stack.Screen name="notifications" options={{ title: 'الإشعارات' }} />
           <Stack.Screen name="support" options={{ title: 'الدعم والشروط' }} />
         </Stack>

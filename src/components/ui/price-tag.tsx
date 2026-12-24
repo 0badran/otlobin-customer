@@ -57,6 +57,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'baseline',
+    flexWrap: 'wrap',
     flexShrink: 1,
   },
   column: {

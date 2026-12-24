@@ -29,7 +29,7 @@ import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
-import { useDeliveryAreas } from '@/hooks/fetch-hooks/use-catalog';
+import { useDeliveryAreas, useReverseGeocode } from '@/hooks/fetch-hooks/use-catalog';
 import {
   useAddresses,
   useCreateAddress,
@@ -41,6 +41,7 @@ import { showToast } from '@/stores/feedback-store';
 import type { CreateAddressPayload } from '@/types/api/otlobin';
 import { getArabicErrorMessage } from '@/utils/api-errors';
 import {
+  extractAddressFromGeoReverse,
   matchDeliveryAreaId,
   reverseGeocodeCoordinates,
 } from '@/utils/reverse-geocode';
@@ -76,6 +77,7 @@ export default function AddressFormScreen() {
     isPending: isUpdating,
     error: updateError,
   } = useUpdateAddress(addressId);
+  const { mutateAsync: reverseGeocodeApi } = useReverseGeocode();
 
   const existing = isEditing
     ? addressesData?.addresses.find((a) => a.id === addressId)
@@ -129,7 +131,13 @@ export default function AddressFormScreen() {
     const reqId = ++geocodeSeqRef.current;
     setResolvingAddress(true);
     try {
-      const parsed = await reverseGeocodeCoordinates(coords);
+      const apiRes = await reverseGeocodeApi({
+        lat: coords.latitude,
+        lng: coords.longitude,
+      }).catch(() => null);
+      const parsed =
+        extractAddressFromGeoReverse(apiRes) ??
+        (await reverseGeocodeCoordinates(coords));
       if (reqId !== geocodeSeqRef.current || !parsed) return;
 
       if (parsed.shortLabel) {

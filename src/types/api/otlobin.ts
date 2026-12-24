@@ -10,14 +10,14 @@ export type UnitType = 'piece' | 'kg' | 'gram' | 'pack' | 'amount_pack';
 export type DiscountType = 'none' | 'percentage' | 'fixed';
 
 export type CustomerDisplayStatus =
-  | 'awaiting_stores'
-  | 'action_required'
   | 'preparing_order'
   | 'out_for_delivery'
   | 'delivered'
-  | 'returning'
-  | 'returned'
   | 'cancelled';
+
+export type CustomerTimelineStatus = CustomerDisplayStatus;
+
+export type CustomerOrderFilter = 'active' | 'completed' | 'cancelled';
 
 export type StopStatus =
   | 'awaiting_store'
@@ -110,6 +110,12 @@ export interface StoreListItem {
   categoryId: number;
   categoryNameAr: string;
   isOpen: boolean;
+  closesAt?: string | null;
+  opensAt?: string | null;
+  opensInDays?: number | null;
+  hasOffers?: boolean;
+  maxDiscountPercent?: number | null;
+  isNew?: boolean;
   ratingAvg: number;
   ratingCount: number;
   distanceMeters: number | null;
@@ -199,6 +205,12 @@ export interface StoreDetail {
   phone: string;
   addressText: string;
   isOpen: boolean;
+  closesAt?: string | null;
+  opensAt?: string | null;
+  opensInDays?: number | null;
+  hasOffers?: boolean;
+  maxDiscountPercent?: number | null;
+  isNew?: boolean;
   estimatedDeliveryMinutes: number;
   ratingAvg: number;
   ratingCount: number;
@@ -215,6 +227,12 @@ export interface StoreSummaryForProducts {
   name: string;
   logoUrl: string | null;
   isOpen: boolean;
+  closesAt?: string | null;
+  opensAt?: string | null;
+  opensInDays?: number | null;
+  hasOffers?: boolean;
+  maxDiscountPercent?: number | null;
+  isNew?: boolean;
   ratingAvg: number;
   ratingCount: number;
   distanceMeters?: number | null;
@@ -526,8 +544,13 @@ export interface CheckoutResponse {
   replayed: boolean;
 }
 
+export interface CustomerOrderListItem extends CustomerOrder {
+  storeNames: string[];
+  itemsCount: number;
+}
+
 export interface OrderListResponse {
-  orders: CustomerOrder[];
+  orders: CustomerOrderListItem[];
   nextCursor: number | null;
 }
 
@@ -553,7 +576,6 @@ export interface CustomerOrderItem {
 export interface OrderDetailStop extends CustomerStop {
   storeName: string;
   categoryId: number;
-  canCancel: boolean;
   items: CustomerOrderItem[];
 }
 
@@ -571,7 +593,7 @@ export interface OrderDetailResponse {
 }
 
 export interface TrackingTimelineEntry {
-  displayStatus: CustomerDisplayStatus;
+  displayStatus: CustomerTimelineStatus;
   at: string;
 }
 
@@ -623,6 +645,15 @@ export interface DriverLocationUpdatedEvent {
   durationSeconds: number | null;
   etaRangeMinutes: TrackingEtaRange | null;
   updatedAt: string;
+}
+
+export interface OrderItemDecisionResolvedEvent {
+  parentOrderId: number;
+  orderNumber: string;
+  itemName: string;
+  outcome: 'substituted' | 'refunded';
+  chargedUnitPricePiasters: number;
+  quantity: number;
 }
 
 export interface ReorderAddedLine {
@@ -741,6 +772,15 @@ export interface ApiErrorBody {
 export interface HealthResponse {
   status: string;
   brand: string;
+}
+
+export interface ReverseGeocodeResponse {
+  lat: number;
+  lng: number;
+  resolved: boolean;
+  governorate: GovernorateCode | null;
+  city: string | null;
+  addressText: string | null;
 }
 
 // ---------------------------------------------------------------------------------------------

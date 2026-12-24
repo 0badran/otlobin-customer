@@ -2,11 +2,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { io, type Socket } from 'socket.io-client';
 
+import { APP_STRINGS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/hooks/fetch-hooks/query-keys';
 import { API_BASE_URL } from '@/services/api/client';
+import { showToast } from '@/stores/feedback-store';
 import type {
   DriverLocationUpdatedEvent,
+  OrderItemDecisionResolvedEvent,
   OrderTrackingResponse,
 } from '@/types/api/otlobin';
 import { tokenStorage } from '@/utils/token-storage';
@@ -83,6 +86,27 @@ export function useOrderTrackingSocket(orderId: number, enabled: boolean) {
           }
         );
       });
+
+      socket.on(
+        'order:item_decision_resolved',
+        (event: OrderItemDecisionResolvedEvent) => {
+          if (!event || event.parentOrderId !== orderId) {
+            return;
+          }
+
+          void queryClient.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) });
+          void queryClient.invalidateQueries({ queryKey: ['orders'] });
+
+          const prefix =
+            event.outcome === 'substituted'
+              ? APP_STRINGS.orders.itemSubstitutedToast
+              : APP_STRINGS.orders.itemRefundedToast;
+          showToast({
+            message: `${prefix} ${event.itemName}`,
+            tone: 'info',
+          });
+        }
+      );
 
       const handleOrderEnded = () => {
         void queryClient.invalidateQueries({ queryKey: queryKeys.orderTracking(orderId) });

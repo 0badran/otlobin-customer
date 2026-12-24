@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { useCalendars } from 'expo-localization';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -48,6 +49,7 @@ import { useAppStore } from '@/stores/app-store';
 import { showToast } from '@/stores/feedback-store';
 import { getArabicErrorMessage } from '@/utils/api-errors';
 import { formatPricePiasters, resolveImageUrl } from '@/utils/formatters';
+import { getDiscountEndsLabel, getProductDiscountLabel } from '@/utils/product-discount';
 
 const HERO_HEIGHT = 270;
 const FOOTER_CONTROL_HEIGHT = 52;
@@ -61,6 +63,7 @@ export default function ProductDetailScreen() {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const { colors, radius, spacing } = useTheme();
+  const [calendar] = useCalendars();
   const { isAuthenticated } = useAuth();
   const { activeAddressId } = useSelectedAddress();
 
@@ -311,6 +314,13 @@ export default function ProductDetailScreen() {
   const selectedDiscounted =
     selectedVariant !== null &&
     selectedVariant.pricePiasters > selectedVariant.finalPricePiasters;
+  const selectedDiscountLabel = selectedVariant
+    ? getProductDiscountLabel(selectedVariant)
+    : null;
+  const selectedDiscountEndsLabel =
+    selectedVariant && selectedDiscountLabel
+      ? getDiscountEndsLabel(selectedVariant.discountEndsAt, calendar?.uses24hourClock)
+      : null;
   const ctaPricePiasters = selectedVariant
     ? selectedVariant.finalPricePiasters * (isInCart ? inCartQty : 1)
     : null;
@@ -350,6 +360,12 @@ export default function ProductDetailScreen() {
               style={{ height: 220 }}
             />
           )}
+
+          {selectedDiscountLabel ? (
+            <View style={[styles.heroDiscountOverlay, { top: spacing.md, start: spacing.lg }]}>
+              <Badge label={selectedDiscountLabel} tone="secondary" />
+            </View>
+          ) : null}
 
           {resolvedImages.length > 1 ? (
             <View style={[styles.dotsRow, { bottom: 38, gap: spacing.xs }]}>
@@ -406,12 +422,20 @@ export default function ProductDetailScreen() {
                 </ThemedText>
               </Pressable>
 
-              <Badge
-                label={
-                  store.isOpen ? APP_STRINGS.home.openShort : APP_STRINGS.home.closedCurrently
-                }
-                tone={store.isOpen ? 'success' : 'neutral'}
-              />
+              <View style={[styles.metaRow, { gap: spacing.xs }]}>
+                {store.estimatedDeliveryMinutes > 0 ? (
+                  <Badge
+                    label={`${store.estimatedDeliveryMinutes} ${APP_STRINGS.home.shortMinutesUnit}`}
+                    tone="info"
+                  />
+                ) : null}
+                <Badge
+                  label={
+                    store.isOpen ? APP_STRINGS.home.openShort : APP_STRINGS.home.closedCurrently
+                  }
+                  tone={store.isOpen ? 'success' : 'neutral'}
+                />
+              </View>
             </View>
 
             <View style={[styles.infoMainRow, { gap: spacing.md }]}>
@@ -430,12 +454,25 @@ export default function ProductDetailScreen() {
                   originalPricePiasters={
                     selectedDiscounted ? selectedVariant.pricePiasters : null
                   }
-                  layout="column"
+                  layout="row"
                   variant="subtitle"
                   align="end"
                 />
               ) : null}
             </View>
+
+            {selectedDiscountLabel || selectedDiscountEndsLabel ? (
+              <View style={[styles.discountMetaRow, { gap: spacing.sm }]}>
+                {selectedDiscountLabel ? (
+                  <Badge label={selectedDiscountLabel} tone="secondary" />
+                ) : null}
+                {selectedDiscountEndsLabel ? (
+                  <ThemedText variant="small" color="danger">
+                    {selectedDiscountEndsLabel}
+                  </ThemedText>
+                ) : null}
+              </View>
+            ) : null}
 
             {!product.isAvailable ? (
               <Badge label={APP_STRINGS.product.unavailableProduct} tone="danger" />
@@ -443,7 +480,7 @@ export default function ProductDetailScreen() {
           </Card>
 
           {/* About Product Card */}
-          {product.description || product.maxQtyPerOrder ? (
+          {product.description || product.maxQtyPerOrder || product.barcode ? (
             <Card
               elevated
               padding="lg"
@@ -458,7 +495,7 @@ export default function ProductDetailScreen() {
                 </ThemedText>
               ) : null}
 
-              {product.maxQtyPerOrder ? (
+              {product.maxQtyPerOrder || product.barcode ? (
                 <View
                   style={[
                     styles.metaDivider,
@@ -466,11 +503,19 @@ export default function ProductDetailScreen() {
                       borderTopColor: colors.border.subtle,
                       paddingTop: spacing.sm,
                       marginTop: spacing.xxs,
+                      gap: spacing.xs,
                     },
                   ]}>
-                  <ThemedText variant="small" color="muted">
-                    {`${APP_STRINGS.product.maxQtyHint} ${product.maxQtyPerOrder}`}
-                  </ThemedText>
+                  {product.maxQtyPerOrder ? (
+                    <ThemedText variant="small" color="muted">
+                      {`${APP_STRINGS.product.maxQtyHint} ${product.maxQtyPerOrder}`}
+                    </ThemedText>
+                  ) : null}
+                  {product.barcode ? (
+                    <ThemedText variant="small" color="muted">
+                      {`${APP_STRINGS.product.barcodeLabel} ${product.barcode}`}
+                    </ThemedText>
+                  ) : null}
                 </View>
               ) : null}
             </Card>
@@ -486,6 +531,10 @@ export default function ProductDetailScreen() {
               {product.variants.map((variant) => {
                 const selected = variant.id === selectedVariant?.id;
                 const discounted = variant.finalPricePiasters < variant.pricePiasters;
+                const variantDiscountLabel = getProductDiscountLabel(variant);
+                const variantDiscountEndsLabel = variantDiscountLabel
+                  ? getDiscountEndsLabel(variant.discountEndsAt, calendar?.uses24hourClock, true)
+                  : null;
                 return (
                   <Pressable
                     key={variant.id}
@@ -503,18 +552,28 @@ export default function ProductDetailScreen() {
                         opacity: variant.isAvailable ? 1 : 0.5,
                       },
                     ]}>
-                    <View style={{ gap: spacing.xxs }}>
-                      <ThemedText variant="bodyMedium">{variant.label}</ThemedText>
+                    <View style={[styles.flex, { gap: spacing.xxs }]}>
+                      <View style={[styles.discountMetaRow, { gap: spacing.xs }]}>
+                        <ThemedText variant="bodyMedium">{variant.label}</ThemedText>
+                        {variantDiscountLabel ? (
+                          <Badge label={variantDiscountLabel} tone="secondary" />
+                        ) : null}
+                      </View>
                       <ThemedText variant="small" color="muted">
                         {UNIT_TYPE_LABELS[variant.unitType]}
                         {!variant.isAvailable ? ` • ${APP_STRINGS.store.unavailableBadge}` : ''}
                       </ThemedText>
+                      {variantDiscountEndsLabel ? (
+                        <ThemedText variant="small" color="danger">
+                          {variantDiscountEndsLabel}
+                        </ThemedText>
+                      ) : null}
                     </View>
 
                     <PriceTag
                       pricePiasters={variant.finalPricePiasters}
                       originalPricePiasters={discounted ? variant.pricePiasters : null}
-                      layout="column"
+                      layout="row"
                       align="end"
                     />
                   </Pressable>
@@ -611,6 +670,18 @@ const styles = StyleSheet.create({
   },
   dot: {
     height: 6,
+  },
+  heroDiscountOverlay: {
+    position: 'absolute',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  discountMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
   },
   rowBetween: {
     flexDirection: 'row',

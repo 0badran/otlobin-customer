@@ -6,7 +6,7 @@ import { apiRequest } from '@/services/api/client';
 import type {
   CheckoutPayload,
   CheckoutResponse,
-  CustomerDisplayStatus,
+  CustomerOrderFilter,
   OrderDetailResponse,
   OrderIssueResponse,
   OrderIssuesResponse,
@@ -19,7 +19,7 @@ import type {
   ReorderResponse,
 } from '@/types/api/otlobin';
 
-export function useOrdersInfinite(status?: CustomerDisplayStatus | null) {
+export function useOrdersInfinite(status?: CustomerOrderFilter | null) {
   const { isAuthenticated } = useAuth();
   return useInfiniteQuery({
     queryKey: queryKeys.orders(status),
@@ -28,7 +28,7 @@ export function useOrdersInfinite(status?: CustomerDisplayStatus | null) {
       apiRequest<OrderListResponse>('/api/v1/orders', {
         query: {
           cursor: pageParam,
-          limit: 20,
+          limit: 30,
           status: status ?? undefined,
         },
       }),
@@ -80,21 +80,6 @@ export function useCancelOrder(orderId: number) {
       apiRequest<OrderResponse>(`/api/v1/orders/${orderId}/cancel`, {
         method: 'POST',
         body: reason?.trim() ? { reason: reason.trim() } : {},
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orderTracking(orderId) });
-      void queryClient.invalidateQueries({ queryKey: ['orders'] });
-    },
-  });
-}
-
-export function useCancelOrderStop(orderId: number) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (stopId: number) =>
-      apiRequest<OrderResponse>(`/api/v1/orders/${orderId}/stops/${stopId}/cancel`, {
-        method: 'POST',
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) });

@@ -7,8 +7,10 @@ import { Card } from '@/components/ui/card';
 import { MediaThumb } from '@/components/ui/media-thumb';
 import { PriceTag } from '@/components/ui/price-tag';
 import { ThemedText } from '@/components/ui/themed-text';
+import { APP_STRINGS } from '@/constants/strings';
 import { useTheme } from '@/hooks/use-theme';
 import type { FeaturedProductItem } from '@/types/api/otlobin';
+import { getDiscountEndsSoonLabel, getProductDiscountLabel } from '@/utils/product-discount';
 
 interface FeaturedProductCardProps {
   item: FeaturedProductItem;
@@ -27,6 +29,16 @@ export const FeaturedProductCard = memo(function FeaturedProductCard({
   const { colors, radius, spacing } = useTheme();
   const hasDiscount =
     item.discountType !== 'none' && item.pricePiasters > item.startingPricePiasters;
+  const discountLabel = getProductDiscountLabel({
+    pricePiasters: item.pricePiasters,
+    finalPricePiasters: item.startingPricePiasters,
+    discountType: item.discountType,
+    discountValue: item.discountValue,
+    discountEndsAt: item.discountEndsAt,
+  });
+  const discountEndsLabel = discountLabel
+    ? getDiscountEndsSoonLabel(item.discountEndsAt)
+    : null;
 
   return (
     <Pressable style={styles.flex} onPress={() => onPressProduct(item.productId)}>
@@ -35,6 +47,16 @@ export const FeaturedProductCard = memo(function FeaturedProductCard({
           {item.featuredLabel ? (
             <View style={[styles.labelOverlay, { top: spacing.xs, start: spacing.xs }]}>
               <Badge label={item.featuredLabel} tone="secondary" />
+            </View>
+          ) : null}
+          {discountLabel ? (
+            <View style={[styles.labelOverlay, { top: spacing.xs, end: spacing.xs }]}>
+              <Badge label={discountLabel} tone="secondary" />
+            </View>
+          ) : null}
+          {!item.isOpen ? (
+            <View style={[styles.labelOverlay, { bottom: spacing.xs, start: spacing.xs }]}>
+              <Badge label={APP_STRINGS.home.closedCurrently} tone="neutral" />
             </View>
           ) : null}
         </MediaThumb>
@@ -46,6 +68,11 @@ export const FeaturedProductCard = memo(function FeaturedProductCard({
           <ThemedText variant="small" color="muted" numberOfLines={1}>
             {`${item.variantLabel} • ${item.storeName}`}
           </ThemedText>
+          {discountEndsLabel ? (
+            <ThemedText variant="small" color="danger" numberOfLines={1}>
+              {discountEndsLabel}
+            </ThemedText>
+          ) : null}
         </View>
 
         <View style={styles.footerRow}>
@@ -53,7 +80,7 @@ export const FeaturedProductCard = memo(function FeaturedProductCard({
             <PriceTag
               pricePiasters={item.startingPricePiasters}
               originalPricePiasters={hasDiscount ? item.pricePiasters : null}
-              layout="column"
+              layout="row"
             />
           </View>
 

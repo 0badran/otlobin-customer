@@ -1,4 +1,4 @@
-import type { CustomerDisplayStatus } from '@/types/api/otlobin';
+import type { CustomerOrderFilter } from '@/types/api/otlobin';
 
 export const queryKeys = {
   health: ['health'] as const,
@@ -34,7 +34,7 @@ export const queryKeys = {
   addresses: ['customer', 'addresses'] as const,
   customerIssues: ['customer', 'issues'] as const,
   cart: (addressId?: number | null) => ['cart', addressId ?? null] as const,
-  orders: (status?: CustomerDisplayStatus | null) => ['orders', status ?? 'all'] as const,
+  orders: (status?: CustomerOrderFilter | null) => ['orders', status ?? 'all'] as const,
   orderDetail: (orderId: number) => ['order', orderId] as const,
   orderTracking: (orderId: number) => ['order', orderId, 'tracking'] as const,
   orderIssues: (orderId: number) => ['order', orderId, 'issues'] as const,

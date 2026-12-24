@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
+import { useCalendars } from "expo-localization";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -49,12 +50,19 @@ import { showToast } from "@/stores/feedback-store";
 import type { CatalogProduct, CatalogVariant } from "@/types/api/otlobin";
 import { getArabicErrorMessage } from "@/utils/api-errors";
 import {
-  formatDistanceMeters,
   formatPricePiasters,
   formatProductsCount,
-  formatRating,
   resolveImageUrl,
 } from "@/utils/formatters";
+import {
+  getDiscountEndsSoonLabel,
+  getProductDiscountLabel,
+} from "@/utils/product-discount";
+import {
+  getStoreOfferLabel,
+  getStoreRatingDisplay,
+  getStoreScheduleLabel,
+} from "@/utils/store-card";
 
 interface ProductSection {
   key: string;
@@ -79,6 +87,7 @@ export default function StoreScreen() {
   const storeId = Number(id);
   const { push } = useRouter();
   const { colors, radius, spacing } = useTheme();
+  const [calendar] = useCalendars();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const { isAuthenticated, selectedAddressId } = useAuth();
@@ -397,6 +406,13 @@ export default function StoreScreen() {
       item.variants.find((v) => v.isAvailable) ?? item.variants[0];
     const hasDiscount =
       liveVariant && liveVariant.finalPricePiasters < liveVariant.pricePiasters;
+    const discountLabel = liveVariant
+      ? getProductDiscountLabel(liveVariant)
+      : null;
+    const discountEndsLabel =
+      liveVariant && discountLabel
+        ? getDiscountEndsSoonLabel(liveVariant.discountEndsAt)
+        : null;
     const cartEntry = liveVariant
       ? cartVariantMap.get(liveVariant.id)
       : undefined;
@@ -450,6 +466,15 @@ export default function StoreScreen() {
                   tone="danger"
                 />
               </View>
+            ) : discountLabel ? (
+              <View
+                style={[
+                  styles.unavailOverlay,
+                  { top: spacing.xs, start: spacing.xs },
+                ]}
+              >
+                <Badge label={discountLabel} tone="secondary" />
+              </View>
             ) : null}
           </View>
 
@@ -462,6 +487,16 @@ export default function StoreScreen() {
                 {subtitleParts}
               </ThemedText>
             ) : null}
+            {discountEndsLabel ? (
+              <ThemedText variant="small" color="danger" numberOfLines={1}>
+                {discountEndsLabel}
+              </ThemedText>
+            ) : null}
+            {item.maxQtyPerOrder ? (
+              <ThemedText variant="small" color="muted" numberOfLines={1}>
+                {`${APP_STRINGS.product.maxQtyHint} ${item.maxQtyPerOrder}`}
+              </ThemedText>
+            ) : null}
           </View>
 
           {liveVariant ? (
@@ -470,7 +505,7 @@ export default function StoreScreen() {
                 <PriceTag
                   pricePiasters={liveVariant.finalPricePiasters}
                   originalPricePiasters={hasDiscount ? liveVariant.pricePiasters : null}
-                  layout="column"
+                  layout="row"
                 />
               </View>
 
@@ -576,31 +611,75 @@ export default function StoreScreen() {
                 {`${store.categoryNameAr} • ${store.addressText}`}
               </ThemedText>
 
-              <View
-                style={[
-                  styles.ratingRow,
-                  { gap: spacing.xs, marginTop: spacing.xxs },
-                ]}
-              >
-                <Ionicons
-                  name="star"
-                  size={15}
-                  color={
-                    store.isOpen ? colors.status.success : colors.text.muted
-                  }
-                />
-                <ThemedText variant="label" color="secondary">
-                  {formatRating(store.ratingAvg)}
-                </ThemedText>
-                <ThemedText variant="small" color="muted">
-                  {`(${store.ratingCount})`}
-                </ThemedText>
-                {formatDistanceMeters(store.distanceMeters) ? (
-                  <ThemedText variant="small" color="muted">
-                    {`• ${formatDistanceMeters(store.distanceMeters)}`}
-                  </ThemedText>
-                ) : null}
-              </View>
+              {(() => {
+                const ratingDisplay = getStoreRatingDisplay(store);
+                const scheduleLabel = getStoreScheduleLabel(
+                  store,
+                  calendar?.uses24hourClock
+                );
+                const offerLabel = getStoreOfferLabel(store);
+                const metaItems: React.ReactNode[] = [];
+
+                if (ratingDisplay) {
+                  metaItems.push(
+                    <View
+                      key="rating"
+                      style={[styles.ratingRow, { gap: spacing.xxs }]}
+                    >
+                      <Ionicons
+                        name="star"
+                        size={15}
+                        color={
+                          store.isOpen ? colors.status.success : colors.text.muted
+                        }
+                      />
+                      <ThemedText variant="label" color="secondary">
+                        {ratingDisplay.text}
+                      </ThemedText>
+                    </View>
+                  );
+                }
+
+                if (scheduleLabel) {
+                  metaItems.push(
+                    <ThemedText key="schedule" variant="small" color="muted">
+                      {scheduleLabel}
+                    </ThemedText>
+                  );
+                }
+
+                if (offerLabel) {
+                  metaItems.push(
+                    <Badge key="offer" label={offerLabel} tone="secondary" />
+                  );
+                }
+
+                if (metaItems.length === 0) return null;
+
+                return (
+                  <View
+                    style={[
+                      styles.ratingRow,
+                      {
+                        gap: spacing.xs,
+                        marginTop: spacing.xxs,
+                        flexWrap: "wrap",
+                      },
+                    ]}
+                  >
+                    {metaItems.map((item, idx) => (
+                      <React.Fragment key={idx}>
+                        {idx > 0 ? (
+                          <ThemedText variant="small" color="muted">
+                            •
+                          </ThemedText>
+                        ) : null}
+                        {item}
+                      </React.Fragment>
+                    ))}
+                  </View>
+                );
+              })()}
             </Card>
           ) : null}
 
