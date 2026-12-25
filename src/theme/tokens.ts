@@ -183,7 +183,16 @@ export const shadows = {
 } as const;
 
 export const layout = {
-  maxContentWidth: 800,
+  breakpoints: {
+    tablet: 600,
+    tabletLg: 840,
+    desktop: 1080,
+  },
+  maxContentWidth: 1080,
+  maxReadingWidth: 720,
+  maxFormWidth: 560,
+  maxAuthWidth: 480,
+  maxModalWidth: 520,
   bottomTabInset: Platform.select({ ios: 50, android: 72, default: 60 }),
   hitSlop: { top: 8, bottom: 8, left: 8, right: 8 },
 } as const;

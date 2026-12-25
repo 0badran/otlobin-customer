@@ -23,6 +23,7 @@ import {
   useDeliveryAreas,
 } from "@/hooks/fetch-hooks/use-catalog";
 import { useNotificationsInfinite } from "@/hooks/fetch-hooks/use-notifications";
+import { useResponsive } from "@/hooks/use-responsive";
 import { useSelectedAddress } from "@/hooks/use-selected-address";
 import { useTheme } from "@/hooks/use-theme";
 import type { DeliveryTimeInfo } from "@/types/api/otlobin";
@@ -48,7 +49,8 @@ export function AppTopHeader({
   bottomSlot,
 }: AppTopHeaderProps) {
   const { push } = useRouter();
-  const { colors, radius, spacing } = useTheme();
+  const { colors, layout, radius, spacing } = useTheme();
+  const { isTablet, horizontalPadding } = useResponsive();
   const {
     isAuthenticated,
     selectedAreaId,
@@ -144,13 +146,21 @@ export function AppTopHeader({
           {
             backgroundColor: colors.surface.raised,
             borderBottomColor: colors.border.subtle,
-            paddingHorizontal: spacing.lg,
+            paddingHorizontal: horizontalPadding,
             paddingTop: spacing.sm,
             paddingBottom: spacing.md,
-            gap: spacing.md,
           },
         ]}
       >
+        <View
+          style={[
+            styles.headerInner,
+            {
+              maxWidth: layout.maxContentWidth,
+              gap: spacing.md,
+            },
+          ]}
+        >
         <View style={[styles.topBar, { gap: spacing.sm }]}>
           <View style={[styles.brandCluster, { gap: spacing.sm }]}>
             <BrandAvatar size={52} />
@@ -280,16 +290,22 @@ export function AppTopHeader({
         </View>
 
         {bottomSlot}
+        </View>
       </View>
 
       {/* Address / Delivery Area Selector Modal */}
       <Modal
         visible={locationModalVisible}
         transparent
-        animationType="slide"
+        animationType={isTablet ? "fade" : "slide"}
         onRequestClose={() => setLocationModalVisible(false)}
       >
-        <View style={styles.modalBackdrop}>
+        <View
+          style={[
+            styles.modalBackdrop,
+            isTablet ? styles.modalBackdropTablet : null,
+          ]}
+        >
           <View
             style={[
               styles.modalSheet,
@@ -297,7 +313,11 @@ export function AppTopHeader({
                 backgroundColor: colors.surface.raised,
                 borderTopLeftRadius: radius.xl,
                 borderTopRightRadius: radius.xl,
-                padding: spacing.lg,
+                borderBottomLeftRadius: isTablet ? radius.xl : 0,
+                borderBottomRightRadius: isTablet ? radius.xl : 0,
+                maxWidth: isTablet ? layout.maxModalWidth : undefined,
+                width: "100%",
+                padding: isTablet ? spacing.xl : spacing.lg,
                 gap: spacing.md,
               },
             ]}
@@ -553,6 +573,10 @@ const styles = StyleSheet.create({
   topHeader: {
     borderBottomWidth: 1,
   },
+  headerInner: {
+    width: "100%",
+    alignSelf: "center",
+  },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -602,6 +626,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "rgba(24, 24, 27, 0.45)",
     justifyContent: "flex-end",
+  },
+  modalBackdropTablet: {
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
   },
   modalSheet: {
     borderCurve: "continuous",

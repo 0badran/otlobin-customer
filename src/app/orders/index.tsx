@@ -7,12 +7,14 @@ import { AuthGateCard } from '@/components/domain/auth-gate-card';
 import { OrderListCard } from '@/components/domain/order-list/order-list-card';
 import { OrdersHeader } from '@/components/domain/order-list/orders-header';
 import { FilterChip } from '@/components/ui/filter-chip';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS, ORDER_FILTER_LABELS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
 import { useCustomerMe } from '@/hooks/fetch-hooks/use-customer';
 import { useOrdersInfinite, useReorder } from '@/hooks/fetch-hooks/use-orders';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { showDialog, showToast } from '@/stores/feedback-store';
 import type {
@@ -31,7 +33,11 @@ const STATUS_FILTERS: (CustomerOrderFilter | null)[] = [
 
 export default function OrdersScreen() {
   const { push } = useRouter();
-  const { colors, spacing } = useTheme();
+  const { colors, layout, spacing } = useTheme();
+  const { width, horizontalPadding, ordersColumns } = useResponsive();
+  const sideMargin = Math.max(0, (width - layout.maxContentWidth) / 2);
+  const effectivePaddingX = sideMargin + horizontalPadding;
+  const gridGap = ordersColumns > 1 ? spacing.md / 2 : 0;
   const { isAuthenticated } = useAuth();
   const [statusFilter, setStatusFilter] = useState<CustomerOrderFilter | null>(
     null
@@ -151,10 +157,11 @@ export default function OrdersScreen() {
           {
             backgroundColor: colors.surface.raised,
             borderBottomColor: colors.border.subtle,
-            paddingHorizontal: spacing.lg,
+            paddingHorizontal: horizontalPadding,
             paddingVertical: spacing.md,
           },
         ]}>
+        <ResponsiveContainer variant="wide">
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -172,6 +179,7 @@ export default function OrdersScreen() {
             />
           ))}
         </ScrollView>
+        </ResponsiveContainer>
       </View>
 
       <ThemedView style={styles.flex}>
@@ -181,13 +189,16 @@ export default function OrdersScreen() {
           <ErrorState message={getArabicErrorMessage(error)} onRetry={refetch} />
         ) : (
           <FlashList
+            key={`orders-cols-${ordersColumns}`}
             data={orders}
+            numColumns={ordersColumns}
             keyExtractor={(item) => String(item.id)}
             maintainVisibleContentPosition={{ disabled: true }}
             contentInsetAdjustmentBehavior="never"
             automaticallyAdjustContentInsets={false}
             contentContainerStyle={{
-              padding: spacing.lg,
+              paddingHorizontal: effectivePaddingX - gridGap,
+              paddingVertical: spacing.lg,
               paddingBottom: spacing.xxxl + 40,
             }}
             ItemSeparatorComponent={() => (
@@ -207,15 +218,17 @@ export default function OrdersScreen() {
             }}
             onEndReachedThreshold={0.4}
             renderItem={({ item }) => (
-              <OrderListCard
-                order={item}
-                isReordering={isReordering && reorderingOrderId === item.id}
-                isReorderDisabled={isReordering && reorderingOrderId !== item.id}
-                onPressDetails={() => push(`/orders/${item.id}`)}
-                onPressTrack={() => push(`/orders/${item.id}/tracking`)}
-                onPressReorder={() => void handleReorder(item.id)}
-                onPressCancelReason={() => handleShowCancelReason(item)}
-              />
+              <View style={ordersColumns > 1 ? { flex: 1, paddingHorizontal: gridGap } : undefined}>
+                <OrderListCard
+                  order={item}
+                  isReordering={isReordering && reorderingOrderId === item.id}
+                  isReorderDisabled={isReordering && reorderingOrderId !== item.id}
+                  onPressDetails={() => push(`/orders/${item.id}`)}
+                  onPressTrack={() => push(`/orders/${item.id}/tracking`)}
+                  onPressReorder={() => void handleReorder(item.id)}
+                  onPressCancelReason={() => handleShowCancelReason(item)}
+                />
+              </View>
             )}
             ListEmptyComponent={
               <EmptyState

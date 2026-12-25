@@ -8,6 +8,7 @@ import { AuthGateCard } from '@/components/domain/auth-gate-card';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { NoticeBanner } from '@/components/ui/notice-banner';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { SectionHeader } from '@/components/ui/section-header';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { SummaryRow } from '@/components/ui/summary-row';
@@ -17,6 +18,7 @@ import { APP_STRINGS, SUBSTITUTION_PREFERENCE_OPTIONS } from '@/constants/string
 import { useAuth } from '@/contexts/auth-context';
 import { useCart } from '@/hooks/fetch-hooks/use-cart';
 import { useCheckout } from '@/hooks/fetch-hooks/use-orders';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useSelectedAddress } from '@/hooks/use-selected-address';
 import { useTheme } from '@/hooks/use-theme';
 import { showToast } from '@/stores/feedback-store';
@@ -27,6 +29,7 @@ import { formatPricePiasters } from '@/utils/formatters';
 export default function CheckoutScreen() {
   const { push, replace } = useRouter();
   const { colors, radius, spacing } = useTheme();
+  const { horizontalPadding, isLargeTablet } = useResponsive();
   const { isAuthenticated, setSelectedAddressId } = useAuth();
   const { addresses, selectedAddress: activeAddress, activeAddressId, isLoading: loadingAddresses } =
     useSelectedAddress();
@@ -99,7 +102,16 @@ export default function CheckoutScreen() {
     <ThemedView style={styles.flex}>
       <Stack.Screen options={{ title: APP_STRINGS.checkout.title }} />
 
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl }}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: horizontalPadding,
+          paddingVertical: spacing.lg,
+          paddingBottom: spacing.xxxl,
+        }}>
+        <ResponsiveContainer
+          variant={isLargeTablet ? 'wide' : 'reading'}
+          style={isLargeTablet ? [styles.splitRow, { gap: spacing.xl }] : { gap: spacing.lg }}>
+        <View style={[isLargeTablet ? styles.splitMain : null, { gap: spacing.lg }]}>
         {/* Address Selection */}
         <View style={{ gap: spacing.sm }}>
           <SectionHeader
@@ -187,6 +199,9 @@ export default function CheckoutScreen() {
         </View>
 
         {/* Payment Method (COD Only) */}
+        </View>
+
+        <View style={[isLargeTablet ? styles.splitSide : null, { gap: spacing.lg }]}>
         <Card subtle style={{ gap: spacing.xs }}>
           <ThemedText variant="subtitle">{APP_STRINGS.checkout.paymentMethodTitle}</ThemedText>
           <ThemedText variant="bodyMedium" color="onPrimarySoft">
@@ -226,26 +241,44 @@ export default function CheckoutScreen() {
         {checkoutError ? (
           <NoticeBanner tone="danger" message={getArabicErrorMessage(checkoutError)} />
         ) : null}
+
+        {isLargeTablet ? (
+          <Button
+            title={APP_STRINGS.checkout.placeOrder}
+            disabled={!activeAddress || cart.hasUnavailableItems}
+            loading={isPending}
+            fullWidth
+            size="lg"
+            onPress={handlePlaceOrder}
+          />
+        ) : null}
+        </View>
+        </ResponsiveContainer>
       </ScrollView>
 
-      <View
-        style={[
-          styles.footer,
-          {
-            backgroundColor: colors.surface.raised,
-            borderTopColor: colors.border.default,
-            padding: spacing.lg,
-          },
-        ]}>
-        <Button
-          title={APP_STRINGS.checkout.placeOrder}
-          disabled={!activeAddress || cart.hasUnavailableItems}
-          loading={isPending}
-          fullWidth
-          size="lg"
-          onPress={handlePlaceOrder}
-        />
-      </View>
+      {!isLargeTablet ? (
+        <View
+          style={[
+            styles.footer,
+            {
+              backgroundColor: colors.surface.raised,
+              borderTopColor: colors.border.default,
+              paddingHorizontal: horizontalPadding,
+              paddingVertical: spacing.lg,
+            },
+          ]}>
+          <ResponsiveContainer variant="reading">
+            <Button
+              title={APP_STRINGS.checkout.placeOrder}
+              disabled={!activeAddress || cart.hasUnavailableItems}
+              loading={isPending}
+              fullWidth
+              size="lg"
+              onPress={handlePlaceOrder}
+            />
+          </ResponsiveContainer>
+        </View>
+      ) : null}
     </ThemedView>
   );
 }
@@ -262,5 +295,16 @@ const styles = StyleSheet.create({
   },
   footer: {
     borderTopWidth: 1,
+  },
+  splitRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  splitMain: {
+    flex: 1.35,
+  },
+  splitSide: {
+    flex: 1,
+    maxWidth: 380,
   },
 });

@@ -155,6 +155,7 @@ export interface FeaturedProductItem {
   imageUrl: string | null;
   variantId: number;
   variantLabel: string;
+  variantCount: number;
   unitType: UnitType;
   pricePiasters: number;
   startingPricePiasters: number;
@@ -286,6 +287,7 @@ export interface ProductSearchResult {
   categoryId: number;
   imageUrl: string | null;
   variantLabel: string;
+  variantCount: number;
   pricePiasters: number;
   startingPricePiasters: number | null;
 }
@@ -423,6 +425,7 @@ export interface CartItem {
   barcode: string | null;
   productName: string;
   variantLabel: string;
+  variantCount: number;
   unitType: UnitType;
   quantity: number;
   notes: string | null;
@@ -563,6 +566,7 @@ export interface CustomerOrderItem {
   barcodeSnapshot: string | null;
   productNameSnapshot: string;
   variantLabelSnapshot: string;
+  variantCount: number | null;
   unitTypeSnapshot: UnitType;
   quantity: number;
   notes: string | null;

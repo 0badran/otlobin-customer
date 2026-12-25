@@ -25,6 +25,7 @@ import { FilterChip } from '@/components/ui/filter-chip';
 import { FormTextField } from '@/components/ui/form-text-field';
 import { HeaderBackButton } from '@/components/ui/header-back-button';
 import { NoticeBanner } from '@/components/ui/notice-banner';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
@@ -35,6 +36,7 @@ import {
   useCreateAddress,
   useUpdateAddress,
 } from '@/hooks/fetch-hooks/use-customer';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { addressFormSchema, type AddressFormValues } from '@/schemas/forms';
 import { showToast } from '@/stores/feedback-store';
@@ -56,6 +58,7 @@ export default function AddressFormScreen() {
 
   const { back } = useRouter();
   const { colors, radius, spacing } = useTheme();
+  const { horizontalPadding } = useResponsive();
   const { selectedAreaId, setSelectedAddressId } = useAuth();
 
   const {
@@ -258,24 +261,27 @@ export default function AddressFormScreen() {
             {
               backgroundColor: colors.surface.raised,
               borderBottomColor: colors.border.subtle,
-              paddingHorizontal: spacing.lg,
+              paddingHorizontal: horizontalPadding,
               paddingVertical: spacing.md,
-              gap: spacing.md,
             },
           ]}>
-          <HeaderBackButton />
-          <View style={[styles.headerText, { gap: spacing.xxs }]}>
-            <ThemedText variant="h2">
-              {isEditing
-                ? APP_STRINGS.addresses.editTitle
-                : APP_STRINGS.addresses.addTitle}
-            </ThemedText>
-            <ThemedText variant="caption" color="secondary">
-              {isEditing
-                ? APP_STRINGS.addresses.editSubtitle
-                : APP_STRINGS.addresses.addSubtitle}
-            </ThemedText>
-          </View>
+          <ResponsiveContainer
+            variant="form"
+            style={[styles.headerInner, { gap: spacing.md }]}>
+            <HeaderBackButton />
+            <View style={[styles.headerText, { gap: spacing.xxs }]}>
+              <ThemedText variant="h2">
+                {isEditing
+                  ? APP_STRINGS.addresses.editTitle
+                  : APP_STRINGS.addresses.addTitle}
+              </ThemedText>
+              <ThemedText variant="caption" color="secondary">
+                {isEditing
+                  ? APP_STRINGS.addresses.editSubtitle
+                  : APP_STRINGS.addresses.addSubtitle}
+              </ThemedText>
+            </View>
+          </ResponsiveContainer>
         </View>
 
         <KeyboardAvoidingView
@@ -283,11 +289,12 @@ export default function AddressFormScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
             contentContainerStyle={{
-              padding: spacing.lg,
-              gap: spacing.lg,
+              paddingHorizontal: horizontalPadding,
+              paddingVertical: spacing.lg,
               paddingBottom: spacing.xxl,
             }}
             keyboardShouldPersistTaps="handled">
+            <ResponsiveContainer variant="form" style={{ gap: spacing.lg }}>
             {/* Card 1: Map Location Picker */}
             <AddressMapCard
               latitude={parsedLat}
@@ -503,6 +510,7 @@ export default function AddressFormScreen() {
                 message={getArabicErrorMessage(activeError)}
               />
             ) : null}
+            </ResponsiveContainer>
           </ScrollView>
 
           {/* Sticky Bottom Action Footer */}
@@ -512,28 +520,30 @@ export default function AddressFormScreen() {
               {
                 backgroundColor: colors.surface.raised,
                 borderTopColor: colors.border.default,
-                paddingHorizontal: spacing.lg,
+                paddingHorizontal: horizontalPadding,
                 paddingVertical: spacing.md,
               },
             ]}>
-            <Button
-              title={
-                isEditing
-                  ? APP_STRINGS.addresses.saveChangesBtn
-                  : APP_STRINGS.addresses.saveAddressBtn
-              }
-              loading={isCreating || isUpdating}
-              fullWidth
-              size="lg"
-              leftIcon={
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={20}
-                  color={colors.brand.onPrimary}
-                />
-              }
-              onPress={() => void handleSubmit(onSubmit)()}
-            />
+            <ResponsiveContainer variant="form">
+              <Button
+                title={
+                  isEditing
+                    ? APP_STRINGS.addresses.saveChangesBtn
+                    : APP_STRINGS.addresses.saveAddressBtn
+                }
+                loading={isCreating || isUpdating}
+                fullWidth
+                size="lg"
+                leftIcon={
+                  <Ionicons
+                    name="checkmark-circle-outline"
+                    size={20}
+                    color={colors.brand.onPrimary}
+                  />
+                }
+                onPress={() => void handleSubmit(onSubmit)()}
+              />
+            </ResponsiveContainer>
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -546,9 +556,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
+    borderBottomWidth: 1,
+  },
+  headerInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 1,
   },
   headerText: {
     flex: 1,

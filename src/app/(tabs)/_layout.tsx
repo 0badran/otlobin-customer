@@ -30,6 +30,7 @@ export default function TabsLayout() {
 
   return (
     <NativeTabs
+      sidebarAdaptable
       backgroundColor={colors.surface.raised}
       indicatorColor={colors.brand.primarySoft}
       badgeBackgroundColor={colors.brand.primary}

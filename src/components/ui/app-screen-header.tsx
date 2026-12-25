@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeaderBackButton } from '@/components/ui/header-back-button';
 import { ThemedText } from '@/components/ui/themed-text';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 
 type AppScreenHeaderProps = Parameters<
@@ -17,7 +18,8 @@ type AppScreenHeaderProps = Parameters<
 >[0];
 
 export function AppScreenHeader({ options, route, back }: AppScreenHeaderProps) {
-  const { colors, spacing } = useTheme();
+  const { colors, layout, spacing } = useTheme();
+  const { horizontalPadding } = useResponsive();
   const insets = useSafeAreaInsets();
   const canGoBack = Boolean(back);
 
@@ -29,11 +31,15 @@ export function AppScreenHeader({ options, route, back }: AppScreenHeaderProps) 
           backgroundColor: colors.surface.raised,
           borderBottomColor: colors.border.subtle,
           paddingTop: Math.max(insets.top, spacing.sm),
-          paddingHorizontal: spacing.lg,
+          paddingHorizontal: horizontalPadding,
           paddingBottom: spacing.md,
         },
       ]}>
-      <View style={[styles.row, { gap: spacing.md }]}>
+      <View
+        style={[
+          styles.row,
+          { maxWidth: layout.maxContentWidth, gap: spacing.md },
+        ]}>
         <View style={[styles.startGroup, { gap: spacing.md }]}>
           {options.headerLeft
             ? options.headerLeft({ canGoBack, tintColor: colors.text.primary })
@@ -58,6 +64,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   row: {
+    width: '100%',
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

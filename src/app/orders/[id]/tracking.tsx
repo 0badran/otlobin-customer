@@ -1,17 +1,19 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { TrackingDriverCard } from '@/components/domain/order-tracking/tracking-driver-card';
 import { TrackingHeader } from '@/components/domain/order-tracking/tracking-header';
 import { TrackingHeroCard } from '@/components/domain/order-tracking/tracking-hero-card';
 import { TrackingTimelineCard } from '@/components/domain/order-tracking/tracking-timeline-card';
 import { Button } from '@/components/ui/button';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
 import { useOrderDetail, useOrderTracking } from '@/hooks/fetch-hooks/use-orders';
 import { useOrderTrackingSocket } from '@/hooks/use-order-tracking-socket';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { getArabicErrorMessage } from '@/utils/api-errors';
 import {
@@ -28,6 +30,7 @@ export default function OrderTrackingScreen() {
   const orderId = Number(id);
   const { replace } = useRouter();
   const { colors, spacing } = useTheme();
+  const { horizontalPadding, isLargeTablet } = useResponsive();
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
   const { data, isLoading, error, refetch } = useOrderTracking(orderId);
@@ -111,8 +114,8 @@ export default function OrderTrackingScreen() {
 
       <ScrollView
         contentContainerStyle={{
-          padding: spacing.lg,
-          gap: spacing.lg,
+          paddingHorizontal: horizontalPadding,
+          paddingVertical: spacing.lg,
           paddingBottom: spacing.xxxl,
         }}
         refreshControl={
@@ -122,19 +125,39 @@ export default function OrderTrackingScreen() {
             tintColor={colors.brand.primary}
           />
         }>
-        <TrackingHeroCard config={heroConfig} addressLine={addressLine} />
+        <ResponsiveContainer
+          variant={isLargeTablet ? 'wide' : 'reading'}
+          style={isLargeTablet ? [styles.splitRow, { gap: spacing.xl }] : { gap: spacing.lg }}>
+          <View style={[isLargeTablet ? styles.splitCol : null, { gap: spacing.lg }]}>
+            <TrackingHeroCard config={heroConfig} addressLine={addressLine} />
 
-        <TrackingTimelineCard steps={steps} />
+            <TrackingDriverCard driver={driver} />
 
-        <TrackingDriverCard driver={driver} />
+            {isLargeTablet ? (
+              <Button
+                title={APP_STRINGS.orders.backToShopping}
+                variant="primary"
+                size="lg"
+                fullWidth
+                onPress={() => replace('/(tabs)')}
+              />
+            ) : null}
+          </View>
 
-        <Button
-          title={APP_STRINGS.orders.backToShopping}
-          variant="primary"
-          size="lg"
-          fullWidth
-          onPress={() => replace('/(tabs)')}
-        />
+          <View style={[isLargeTablet ? styles.splitCol : null, { gap: spacing.lg }]}>
+            <TrackingTimelineCard steps={steps} />
+
+            {!isLargeTablet ? (
+              <Button
+                title={APP_STRINGS.orders.backToShopping}
+                variant="primary"
+                size="lg"
+                fullWidth
+                onPress={() => replace('/(tabs)')}
+              />
+            ) : null}
+          </View>
+        </ResponsiveContainer>
       </ScrollView>
     </ThemedView>
   );
@@ -142,6 +165,13 @@ export default function OrderTrackingScreen() {
 
 const styles = StyleSheet.create({
   flex: {
+    flex: 1,
+  },
+  splitRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  splitCol: {
     flex: 1,
   },
 });

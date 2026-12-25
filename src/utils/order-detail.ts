@@ -8,6 +8,7 @@ import type {
   StopStatus,
 } from '@/types/api/otlobin';
 import { formatDateTimeArabic } from '@/utils/formatters';
+import { getVariantDisplayLabel } from '@/utils/variant-label';
 
 export interface OrderStatusBannerConfig {
   bg: string;
@@ -60,7 +61,11 @@ export function formatDeliveryFeeWithStopsLabel(stopsCount: number): string {
 }
 
 export function formatOrderItemLabel(item: CustomerOrderItem): string {
-  const variant = item.variantLabelSnapshot?.trim();
+  const variant = getVariantDisplayLabel(
+    item.variantLabelSnapshot,
+    item.productNameSnapshot,
+    item.variantCount
+  );
   if (variant) {
     return `${item.quantity} × ${item.productNameSnapshot} (${variant})`;
   }

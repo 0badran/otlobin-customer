@@ -4,11 +4,11 @@ import {
   FlatList,
   StyleSheet,
   View,
-  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
 
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { API_BASE_URL } from '@/services/api/client';
 import type { HomeBanner } from '@/types/api/otlobin';
@@ -34,9 +34,9 @@ export function HomeBannerCarousel({
   autoPlayMs = 4000,
 }: HomeBannerCarouselProps) {
   const { colors, radius, spacing } = useTheme();
-  const { width: windowWidth } = useWindowDimensions();
-  const slideWidth = Math.max(windowWidth - spacing.lg * 2, 240);
-  const slideHeight = Math.round(slideWidth * 0.46);
+  const { contentWidth, horizontalPadding, isTablet } = useResponsive();
+  const slideWidth = Math.max(contentWidth - horizontalPadding * 2, 240);
+  const slideHeight = Math.min(Math.round(slideWidth * 0.46), isTablet ? 280 : 240);
 
   const sortedBanners = useMemo(
     () => [...banners].sort((a, b) => a.sortOrder - b.sortOrder),

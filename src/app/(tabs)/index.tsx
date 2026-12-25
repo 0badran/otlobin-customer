@@ -15,6 +15,7 @@ import { HomeBannerCarousel } from "@/components/domain/home-banner-carousel";
 import { StoreCard } from "@/components/domain/store-card";
 import { AnimatedSearchPlaceholder } from "@/components/ui/animated-search-placeholder";
 import { MediaThumb } from "@/components/ui/media-thumb";
+import { ResponsiveContainer } from "@/components/ui/responsive-container";
 import { SectionHeader } from "@/components/ui/section-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { ThemedText } from "@/components/ui/themed-text";
@@ -23,22 +24,15 @@ import { APP_STRINGS } from "@/constants/strings";
 import { useAuth } from "@/contexts/auth-context";
 import { useHomeFeed } from "@/hooks/fetch-hooks/use-catalog";
 import { useNotificationsInfinite } from "@/hooks/fetch-hooks/use-notifications";
+import { chunkItems, useResponsive } from "@/hooks/use-responsive";
 import { useSelectedAddress } from "@/hooks/use-selected-address";
 import { useTheme } from "@/hooks/use-theme";
-import type { FeaturedProductItem } from "@/types/api/otlobin";
 import { getArabicErrorMessage } from "@/utils/api-errors";
-
-function chunkPairs(items: FeaturedProductItem[]): FeaturedProductItem[][] {
-  const rows: FeaturedProductItem[][] = [];
-  for (let i = 0; i < items.length; i += 2) {
-    rows.push(items.slice(i, i + 2));
-  }
-  return rows;
-}
 
 export default function HomeScreen() {
   const { push } = useRouter();
   const { colors, radius, spacing } = useTheme();
+  const { horizontalPadding, productColumns, storeColumns } = useResponsive();
   const { isAuthenticated } = useAuth();
   const { selectedAddress } = useSelectedAddress();
   const { refetch: refetchNotifs } = useNotificationsInfinite();
@@ -69,10 +63,17 @@ export default function HomeScreen() {
       ),
     [homeData?.categories],
   );
-  const nearbyStores = homeData?.nearbyStores ?? [];
+  const nearbyStores = useMemo(
+    () => homeData?.nearbyStores ?? [],
+    [homeData?.nearbyStores],
+  );
+  const storeRows = useMemo(
+    () => chunkItems(nearbyStores, storeColumns),
+    [nearbyStores, storeColumns],
+  );
   const featuredRows = useMemo(
-    () => chunkPairs(homeData?.featuredProducts ?? []),
-    [homeData?.featuredProducts],
+    () => chunkItems(homeData?.featuredProducts ?? [], productColumns),
+    [homeData?.featuredProducts, productColumns],
   );
 
   const handleRefresh = () => {
@@ -107,7 +108,6 @@ export default function HomeScreen() {
               contentContainerStyle={{
                 paddingTop: spacing.md,
                 paddingBottom: spacing.xxxl + 40,
-                gap: spacing.xl,
               }}
               refreshControl={
                 <RefreshControl
@@ -117,8 +117,9 @@ export default function HomeScreen() {
                 />
               }
             >
+              <ResponsiveContainer variant="wide" style={{ gap: spacing.xl }}>
               {/* Search Bar */}
-              <View style={{ paddingHorizontal: spacing.lg }}>
+              <View style={{ paddingHorizontal: horizontalPadding }}>
                 <Pressable
                   onPress={() => push("/search")}
                   style={[
@@ -147,7 +148,7 @@ export default function HomeScreen() {
 
               {/* Banners Carousel */}
               {banners.length > 0 ? (
-                <View style={{ paddingHorizontal: spacing.lg }}>
+                <View style={{ paddingHorizontal: horizontalPadding }}>
                   <HomeBannerCarousel banners={banners} />
                 </View>
               ) : null}
@@ -158,7 +159,7 @@ export default function HomeScreen() {
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={{
-                    paddingHorizontal: spacing.lg,
+                    paddingHorizontal: horizontalPadding,
                     gap: spacing.md,
                   }}
                 >
@@ -195,7 +196,7 @@ export default function HomeScreen() {
               ) : null}
 
               {/* Nearby Stores Section */}
-              <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
+              <View style={{ paddingHorizontal: horizontalPadding, gap: spacing.md }}>
                 <SectionHeader
                   title={APP_STRINGS.home.nearbyStoresTitle}
                   actionLabel={APP_STRINGS.home.viewStoresAction}
@@ -210,21 +211,32 @@ export default function HomeScreen() {
                   />
                 ) : (
                   <View style={{ gap: spacing.md }}>
-                    {nearbyStores.map((store) => (
-                      <StoreCard
-                        key={store.id}
-                        store={store}
-                        onPress={(id) => push(`/store/${id}`)}
-                      />
+                    {storeRows.map((row, rowIndex) => (
+                      <View
+                        key={`store-row-${rowIndex}`}
+                        style={[styles.gridRow, { gap: spacing.md }]}
+                      >
+                        {row.map((store) => (
+                          <View key={store.id} style={styles.flex}>
+                            <StoreCard
+                              store={store}
+                              onPress={(id) => push(`/store/${id}`)}
+                            />
+                          </View>
+                        ))}
+                        {Array.from({ length: storeColumns - row.length }).map((_, i) => (
+                          <View key={`store-pad-${rowIndex}-${i}`} style={styles.flex} />
+                        ))}
+                      </View>
                     ))}
                   </View>
                 )}
               </View>
 
-              {/* Featured Products 2-Column Section */}
+              {/* Featured Products Responsive Grid Section */}
               {featuredRows.length > 0 ? (
                 <View
-                  style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}
+                  style={{ paddingHorizontal: horizontalPadding, gap: spacing.md }}
                 >
                   <SectionHeader
                     title={APP_STRINGS.home.featuredProductsTitle}
@@ -250,12 +262,15 @@ export default function HomeScreen() {
                             }
                           />
                         ))}
-                        {row.length === 1 ? <View style={styles.flex} /> : null}
+                        {Array.from({ length: productColumns - row.length }).map((_, i) => (
+                          <View key={`featured-pad-${rowIndex}-${i}`} style={styles.flex} />
+                        ))}
                       </View>
                     ))}
                   </View>
                 </View>
               ) : null}
+              </ResponsiveContainer>
             </ScrollView>
           )}
         </ThemedView>

@@ -19,12 +19,14 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { FormTextField } from '@/components/ui/form-text-field';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS, ISSUE_STATUS_LABELS, ISSUE_TYPE_LABELS } from '@/constants/strings';
 import { useCustomerIssues } from '@/hooks/fetch-hooks/use-customer';
 import { useCreateOrderIssue, useOrderDetail } from '@/hooks/fetch-hooks/use-orders';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { reportIssueSchema, type ReportIssueFormValues } from '@/schemas/forms';
 import { showToast } from '@/stores/feedback-store';
@@ -54,6 +56,7 @@ export default function IssuesScreen() {
 
   const { push } = useRouter();
   const { colors, radius, spacing } = useTheme();
+  const { horizontalPadding } = useResponsive();
 
   const {
     data: orderData,
@@ -164,8 +167,8 @@ export default function IssuesScreen() {
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
-            padding: spacing.lg,
-            gap: spacing.xl,
+            paddingHorizontal: horizontalPadding,
+            paddingVertical: spacing.lg,
             paddingBottom: spacing.xxxl,
           }}
           refreshControl={
@@ -178,6 +181,7 @@ export default function IssuesScreen() {
               tintColor={colors.brand.secondary}
             />
           }>
+          <ResponsiveContainer variant="reading" style={{ gap: spacing.xl }}>
           {hasOrderContext ? (
             isOrderLoading ? (
               <Card elevated>
@@ -346,6 +350,7 @@ export default function IssuesScreen() {
               </View>
             )}
           </View>
+          </ResponsiveContainer>
         </ScrollView>
       </KeyboardAvoidingView>
     </ThemedView>

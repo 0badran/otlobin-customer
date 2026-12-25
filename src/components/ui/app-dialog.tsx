@@ -13,6 +13,7 @@ import Animated, {
 import { Button } from '@/components/ui/button';
 import { ThemedText } from '@/components/ui/themed-text';
 import { APP_STRINGS } from '@/constants/strings';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import {
   useFeedbackStore,
@@ -58,6 +59,7 @@ function getToneVisuals(
 
 export function AppDialog() {
   const { colors, radius, shadows, spacing } = useTheme();
+  const { isTablet } = useResponsive();
   const reducedMotion = useReducedMotion();
   const current = useFeedbackStore((s) => s.dialogQueue[0] ?? null);
   const dismissDialog = useFeedbackStore((s) => s.dismissDialog);
@@ -157,6 +159,7 @@ export function AppDialog() {
               backgroundColor: colors.surface.raised,
               borderColor: colors.border.subtle,
               borderRadius: radius.xl,
+              maxWidth: isTablet ? 420 : 360,
               padding: spacing.xl,
               gap: spacing.lg,
               boxShadow: shadows.lg,

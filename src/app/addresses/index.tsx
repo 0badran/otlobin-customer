@@ -5,12 +5,14 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
 import { useAddresses, useDeleteAddress } from '@/hooks/fetch-hooks/use-customer';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { showDialog } from '@/stores/feedback-store';
 import { getArabicErrorMessage } from '@/utils/api-errors';
@@ -18,6 +20,7 @@ import { getArabicErrorMessage } from '@/utils/api-errors';
 export default function AddressesScreen() {
   const { push } = useRouter();
   const { colors, spacing } = useTheme();
+  const { horizontalPadding } = useResponsive();
   const { selectedAddressId, setSelectedAddressId } = useAuth();
 
   const { data, isLoading, error, refetch } = useAddresses();
@@ -60,7 +63,8 @@ export default function AddressesScreen() {
         />
       ) : (
         <>
-          <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingVertical: spacing.lg }}>
+            <ResponsiveContainer variant="reading" style={{ gap: spacing.md }}>
             {addresses.map((addr) => {
               const isSelected = addr.id === selectedAddressId;
               return (
@@ -134,6 +138,7 @@ export default function AddressesScreen() {
                 </Pressable>
               );
             })}
+            </ResponsiveContainer>
           </ScrollView>
 
           <View
@@ -142,15 +147,18 @@ export default function AddressesScreen() {
               {
                 backgroundColor: colors.surface.raised,
                 borderTopColor: colors.border.default,
-                padding: spacing.lg,
+                paddingHorizontal: horizontalPadding,
+                paddingVertical: spacing.lg,
               },
             ]}>
-            <Button
-              title={APP_STRINGS.addresses.addTitle}
-              fullWidth
-              size="lg"
-              onPress={() => push('/addresses/form')}
-            />
+            <ResponsiveContainer variant="reading">
+              <Button
+                title={APP_STRINGS.addresses.addTitle}
+                fullWidth
+                size="lg"
+                onPress={() => push('/addresses/form')}
+              />
+            </ResponsiveContainer>
           </View>
         </>
       )}

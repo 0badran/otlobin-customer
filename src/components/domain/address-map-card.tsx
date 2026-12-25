@@ -18,8 +18,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CloseButton } from '@/components/ui/close-button';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { ThemedText } from '@/components/ui/themed-text';
 import { APP_STRINGS } from '@/constants/strings';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 
 const DEFAULT_DELTA = 0.004;
@@ -54,6 +56,7 @@ export function AddressMapCard({
   onUseCurrentLocation,
 }: AddressMapCardProps) {
   const { colors, radius, shadows, spacing } = useTheme();
+  const { horizontalPadding, isTablet } = useResponsive();
   const previewMapRef = useRef<MapView>(null);
   const pickerMapRef = useRef<MapView>(null);
 
@@ -157,7 +160,10 @@ export function AddressMapCard({
           accessibilityLabel={APP_STRINGS.addresses.mapCardSubtitle}
           style={[
             styles.previewWrapper,
-            { backgroundColor: colors.surface.sunken },
+            {
+              height: isTablet ? 260 : 185,
+              backgroundColor: colors.surface.sunken,
+            },
           ]}>
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <MapView
@@ -492,10 +498,11 @@ export function AddressMapCard({
               {
                 backgroundColor: colors.surface.raised,
                 borderTopColor: colors.border.default,
-                padding: spacing.lg,
-                gap: spacing.md,
+                paddingHorizontal: horizontalPadding,
+                paddingVertical: spacing.lg,
               },
             ]}>
+            <ResponsiveContainer variant="form" style={{ gap: spacing.md }}>
             <View style={[styles.coordsRow, { gap: spacing.xs }]}>
               <Ionicons
                 name="location-outline"
@@ -519,6 +526,7 @@ export function AddressMapCard({
               }
               onPress={handleConfirmLocation}
             />
+            </ResponsiveContainer>
           </View>
         </SafeAreaView>
       </Modal>

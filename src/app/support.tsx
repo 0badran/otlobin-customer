@@ -5,17 +5,20 @@ import React from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
 import { useAppSettings } from '@/hooks/fetch-hooks/use-catalog';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { getArabicErrorMessage } from '@/utils/api-errors';
 import { formatPricePiasters } from '@/utils/formatters';
 
 export default function SupportScreen() {
   const { colors, spacing } = useTheme();
+  const { horizontalPadding } = useResponsive();
   const { data, isLoading, error, refetch } = useAppSettings();
 
   if (isLoading) {
@@ -38,7 +41,8 @@ export default function SupportScreen() {
     <ThemedView style={styles.flex}>
       <Stack.Screen options={{ title: APP_STRINGS.support.title }} />
 
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingVertical: spacing.lg }}>
+        <ResponsiveContainer variant="reading" style={{ gap: spacing.md }}>
         <Card elevated style={{ gap: spacing.xs }}>
           <ThemedText variant="small" color="muted">
             {APP_STRINGS.support.minOrderLabel}
@@ -107,6 +111,7 @@ export default function SupportScreen() {
             </Card>
           </Pressable>
         ) : null}
+        </ResponsiveContainer>
       </ScrollView>
     </ThemedView>
   );

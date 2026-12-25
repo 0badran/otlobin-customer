@@ -22,6 +22,7 @@ import { ProfileUserCard } from '@/components/domain/profile/profile-user-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { ThemedText } from '@/components/ui/themed-text';
@@ -31,6 +32,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useLogout } from '@/hooks/fetch-hooks/use-auth-mutations';
 import { useCloseAccount, useCustomerMe } from '@/hooks/fetch-hooks/use-customer';
 import { useOrdersInfinite } from '@/hooks/fetch-hooks/use-orders';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { showDialog, showToast } from '@/stores/feedback-store';
 import { getArabicErrorMessage } from '@/utils/api-errors';
@@ -104,6 +106,7 @@ function SettingsRow({
 export default function ProfileScreen() {
   const { push } = useRouter();
   const { colors, radius, shadows, spacing } = useTheme();
+  const { horizontalPadding, isLargeTablet } = useResponsive();
   const { isAuthenticated } = useAuth();
 
   const { data, isLoading, error, refetch, isRefetching } = useCustomerMe();
@@ -231,10 +234,13 @@ export default function ProfileScreen() {
               ) : undefined
             }
             contentContainerStyle={{
-              padding: spacing.lg,
-              gap: spacing.lg,
+              paddingHorizontal: horizontalPadding,
+              paddingVertical: spacing.lg,
               paddingBottom: spacing.xxxl + 40,
             }}>
+            <ResponsiveContainer
+              variant={isLargeTablet ? 'wide' : 'reading'}
+              style={{ gap: spacing.lg }}>
             {!isAuthenticated ? (
               <>
                 <Card elevated style={{ gap: spacing.md }}>
@@ -265,7 +271,8 @@ export default function ProfileScreen() {
             ) : error || !data ? (
               <ErrorState message={getArabicErrorMessage(error)} onRetry={refetch} />
             ) : (
-              <>
+              <View style={isLargeTablet ? [styles.splitRow, { gap: spacing.xl }] : { gap: spacing.lg }}>
+                <View style={[isLargeTablet ? styles.splitCol : null, { gap: spacing.lg }]}>
                 <ProfileUserCard
                   customer={data.customer}
                   onEdit={() => push('/profile/edit')}
@@ -278,6 +285,49 @@ export default function ProfileScreen() {
                   />
                 ) : null}
 
+                {isLargeTablet ? (
+                  <Card elevated padding="none" style={styles.overflowHidden}>
+                    <SettingsRow
+                      icon="cash-outline"
+                      iconColor={colors.status.success}
+                      title={APP_STRINGS.profile.paymentMethodTitle}
+                      rightSlot={<Badge label={APP_STRINGS.profile.codOnlyPill} tone="success" />}
+                    />
+                    <SettingsRow
+                      icon="headset-outline"
+                      title={APP_STRINGS.profile.helpAndSupport}
+                      onPress={() => push('/support')}
+                    />
+                    <SettingsRow
+                      icon="chatbox-ellipses-outline"
+                      title={APP_STRINGS.profile.issues}
+                      onPress={() => push('/issues')}
+                    />
+                    <SettingsRow
+                      icon="mail-outline"
+                      title={APP_STRINGS.profile.changeEmail}
+                      onPress={() => push('/profile/change-email')}
+                    />
+                    <SettingsRow
+                      icon="log-out-outline"
+                      title={APP_STRINGS.profile.logout}
+                      disabled={isLoggingOut}
+                      rightSlot={<View />}
+                      onPress={handleLogout}
+                    />
+                    <SettingsRow
+                      icon="trash-outline"
+                      title={APP_STRINGS.profile.deleteAccount}
+                      danger
+                      disabled={isClosing}
+                      isLast
+                      onPress={openCloseAccountFlow}
+                    />
+                  </Card>
+                ) : null}
+                </View>
+
+                <View style={[isLargeTablet ? styles.splitCol : null, { gap: spacing.lg }]}>
                 <ProfileDeliveryAreaCard />
 
                 <ProfileAddressesSection />
@@ -289,46 +339,50 @@ export default function ProfileScreen() {
                   onRetry={refetchCompleted}
                 />
 
-                <Card elevated padding="none" style={styles.overflowHidden}>
-                  <SettingsRow
-                    icon="cash-outline"
-                    iconColor={colors.status.success}
-                    title={APP_STRINGS.profile.paymentMethodTitle}
-                    rightSlot={<Badge label={APP_STRINGS.profile.codOnlyPill} tone="success" />}
-                  />
-                  <SettingsRow
-                    icon="headset-outline"
-                    title={APP_STRINGS.profile.helpAndSupport}
-                    onPress={() => push('/support')}
-                  />
-                  <SettingsRow
-                    icon="chatbox-ellipses-outline"
-                    title={APP_STRINGS.profile.issues}
-                    onPress={() => push('/issues')}
-                  />
-                  <SettingsRow
-                    icon="mail-outline"
-                    title={APP_STRINGS.profile.changeEmail}
-                    onPress={() => push('/profile/change-email')}
-                  />
-                  <SettingsRow
-                    icon="log-out-outline"
-                    title={APP_STRINGS.profile.logout}
-                    disabled={isLoggingOut}
-                    rightSlot={<View />}
-                    onPress={handleLogout}
-                  />
-                  <SettingsRow
-                    icon="trash-outline"
-                    title={APP_STRINGS.profile.deleteAccount}
-                    danger
-                    disabled={isClosing}
-                    isLast
-                    onPress={openCloseAccountFlow}
-                  />
-                </Card>
-              </>
+                {!isLargeTablet ? (
+                  <Card elevated padding="none" style={styles.overflowHidden}>
+                    <SettingsRow
+                      icon="cash-outline"
+                      iconColor={colors.status.success}
+                      title={APP_STRINGS.profile.paymentMethodTitle}
+                      rightSlot={<Badge label={APP_STRINGS.profile.codOnlyPill} tone="success" />}
+                    />
+                    <SettingsRow
+                      icon="headset-outline"
+                      title={APP_STRINGS.profile.helpAndSupport}
+                      onPress={() => push('/support')}
+                    />
+                    <SettingsRow
+                      icon="chatbox-ellipses-outline"
+                      title={APP_STRINGS.profile.issues}
+                      onPress={() => push('/issues')}
+                    />
+                    <SettingsRow
+                      icon="mail-outline"
+                      title={APP_STRINGS.profile.changeEmail}
+                      onPress={() => push('/profile/change-email')}
+                    />
+                    <SettingsRow
+                      icon="log-out-outline"
+                      title={APP_STRINGS.profile.logout}
+                      disabled={isLoggingOut}
+                      rightSlot={<View />}
+                      onPress={handleLogout}
+                    />
+                    <SettingsRow
+                      icon="trash-outline"
+                      title={APP_STRINGS.profile.deleteAccount}
+                      danger
+                      disabled={isClosing}
+                      isLast
+                      onPress={openCloseAccountFlow}
+                    />
+                  </Card>
+                ) : null}
+                </View>
+              </View>
             )}
+            </ResponsiveContainer>
           </ScrollView>
         </ThemedView>
       </SafeAreaView>
@@ -451,6 +505,13 @@ const styles = StyleSheet.create({
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  splitRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  splitCol: {
+    flex: 1,
   },
   modalRoot: {
     flex: 1,

@@ -11,6 +11,7 @@ import { OrderStatusBanner } from '@/components/domain/order-detail/order-status
 import { OrderStopCard } from '@/components/domain/order-detail/order-stop-card';
 import { OrderSummaryCard } from '@/components/domain/order-detail/order-summary-card';
 import { TrackingDriverCard } from '@/components/domain/order-tracking/tracking-driver-card';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { SectionHeader } from '@/components/ui/section-header';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { ThemedView } from '@/components/ui/themed-view';
@@ -23,6 +24,7 @@ import {
   useReorder,
 } from '@/hooks/fetch-hooks/use-orders';
 import { useOrderTrackingSocket } from '@/hooks/use-order-tracking-socket';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { showDialog, showToast } from '@/stores/feedback-store';
 import { ApiClientError, getArabicErrorMessage } from '@/utils/api-errors';
@@ -34,6 +36,7 @@ export default function OrderDetailScreen() {
   const orderId = Number(id);
   const { push } = useRouter();
   const { colors, spacing } = useTheme();
+  const { horizontalPadding, isLargeTablet } = useResponsive();
 
   const [cancelReason, setCancelReason] = useState('');
   const [showCancelForm, setShowCancelForm] = useState(false);
@@ -153,8 +156,8 @@ export default function OrderDetailScreen() {
 
       <ScrollView
         contentContainerStyle={{
-          padding: spacing.lg,
-          gap: spacing.lg,
+          paddingHorizontal: horizontalPadding,
+          paddingVertical: spacing.lg,
           paddingBottom: spacing.xxxl,
         }}
         refreshControl={
@@ -164,6 +167,10 @@ export default function OrderDetailScreen() {
             tintColor={colors.brand.primary}
           />
         }>
+        <ResponsiveContainer
+          variant={isLargeTablet ? 'wide' : 'reading'}
+          style={isLargeTablet ? [styles.splitRow, { gap: spacing.xl }] : { gap: spacing.lg }}>
+        <View style={[isLargeTablet ? styles.splitMain : null, { gap: spacing.lg }]}>
         <OrderStatusBanner config={statusBannerConfig} />
 
         <OrderMetaCard order={order} isEndedOrder={isEndedOrder} />
@@ -194,7 +201,9 @@ export default function OrderDetailScreen() {
             ))}
           </View>
         </View>
+        </View>
 
+        <View style={[isLargeTablet ? styles.splitSide : null, { gap: spacing.lg }]}>
         <OrderSummaryCard order={order} />
 
         {order.displayStatus === 'delivered' ? (
@@ -227,6 +236,8 @@ export default function OrderDetailScreen() {
           onCancelReasonChange={setCancelReason}
           onConfirmCancel={() => void handleCancelOrder()}
         />
+        </View>
+        </ResponsiveContainer>
       </ScrollView>
     </ThemedView>
   );
@@ -235,5 +246,16 @@ export default function OrderDetailScreen() {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  splitRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  splitMain: {
+    flex: 1.25,
+  },
+  splitSide: {
+    flex: 1,
+    maxWidth: 420,
   },
 });

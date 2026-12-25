@@ -8,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   View,
-  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -30,10 +29,11 @@ import { MediaThumb } from '@/components/ui/media-thumb';
 import { NoticeBanner } from '@/components/ui/notice-banner';
 import { PriceTag } from '@/components/ui/price-tag';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
-import { APP_STRINGS, UNIT_TYPE_LABELS } from '@/constants/strings';
+import { APP_STRINGS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
 import {
   useAddCartItem,
@@ -42,6 +42,7 @@ import {
   useUpdateCartItem,
 } from '@/hooks/fetch-hooks/use-cart';
 import { useProductDetail } from '@/hooks/fetch-hooks/use-catalog';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useSelectedAddress } from '@/hooks/use-selected-address';
 import { useTheme } from '@/hooks/use-theme';
 import { API_BASE_URL } from '@/services/api/client';
@@ -50,6 +51,7 @@ import { showToast } from '@/stores/feedback-store';
 import { getArabicErrorMessage } from '@/utils/api-errors';
 import { formatPricePiasters, resolveImageUrl } from '@/utils/formatters';
 import { getDiscountEndsLabel, getProductDiscountLabel } from '@/utils/product-discount';
+import { getStartingVariant, getVariantDisplayLabel } from '@/utils/variant-label';
 
 const HERO_HEIGHT = 270;
 const FOOTER_CONTROL_HEIGHT = 52;
@@ -59,10 +61,13 @@ export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const productId = Number(id);
   const { push } = useRouter();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth, horizontalPadding, isLargeTablet, isTablet } = useResponsive();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
-  const { colors, radius, spacing } = useTheme();
+  const { colors, layout, radius, spacing } = useTheme();
+  const [heroContainerWidth, setHeroContainerWidth] = useState(0);
+  const heroWidth = heroContainerWidth > 0 ? heroContainerWidth : Math.min(screenWidth, layout.maxReadingWidth);
+  const heroHeight = isLargeTablet ? 400 : isTablet ? 340 : HERO_HEIGHT;
   const [calendar] = useCalendars();
   const { isAuthenticated } = useAuth();
   const { activeAddressId } = useSelectedAddress();
@@ -89,8 +94,8 @@ export default function ProductDetailScreen() {
     if (!product?.variants.length) return null;
     return (
       product.variants.find((v) => v.id === selectedVariantId) ??
-      product.variants.find((v) => v.isAvailable) ??
-      product.variants[0]
+      getStartingVariant(product.variants) ??
+      null
     );
   }, [product, selectedVariantId]);
 
@@ -167,7 +172,7 @@ export default function ProductDetailScreen() {
 
   const handleHeroScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = event.nativeEvent.contentOffset.x;
-    const nextIndex = Math.round(offsetX / Math.max(1, screenWidth));
+    const nextIndex = Math.round(offsetX / Math.max(1, heroWidth));
     if (nextIndex !== activeImageIndex) {
       setActiveImageIndex(nextIndex);
     }
@@ -189,6 +194,7 @@ export default function ProductDetailScreen() {
         productId: product.id,
         productName: product.name,
         variantLabel: selectedVariant.label,
+        variantCount: product.variants.length,
         unitType: selectedVariant.unitType,
         storeId: store.id,
         storeName: store.name,
@@ -311,18 +317,23 @@ export default function ProductDetailScreen() {
   const resolvedImages = product.images
     .map((raw) => resolveImageUrl(raw, API_BASE_URL))
     .filter((uri): uri is string => Boolean(uri));
-  const selectedDiscounted =
-    selectedVariant !== null &&
-    selectedVariant.pricePiasters > selectedVariant.finalPricePiasters;
   const selectedDiscountLabel = selectedVariant
     ? getProductDiscountLabel(selectedVariant)
     : null;
+  const selectedDiscounted = Boolean(selectedDiscountLabel);
   const selectedDiscountEndsLabel =
     selectedVariant && selectedDiscountLabel
       ? getDiscountEndsLabel(selectedVariant.discountEndsAt, calendar?.uses24hourClock)
       : null;
   const ctaPricePiasters = selectedVariant
     ? selectedVariant.finalPricePiasters * (isInCart ? inCartQty : 1)
+    : null;
+  const productSubtitle = selectedVariant
+    ? getVariantDisplayLabel(
+        selectedVariant.label,
+        product.name,
+        product.variants.length
+      )
     : null;
 
   return (
@@ -331,21 +342,44 @@ export default function ProductDetailScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: spacing.xxl }}>
-        {/* Full-bleed Hero Image */}
-        <View style={styles.heroWrap}>
+        contentContainerStyle={{
+          paddingTop: isLargeTablet ? spacing.xl : 0,
+          paddingBottom: spacing.xxl,
+        }}>
+        <ResponsiveContainer
+          variant={isLargeTablet ? 'wide' : 'reading'}
+          style={
+            isLargeTablet
+              ? [styles.tabletSplitRow, { paddingHorizontal: horizontalPadding, gap: spacing.xl }]
+              : undefined
+          }>
+        {/* Hero Image */}
+        <View
+          onLayout={(e) => {
+            const nextWidth = e.nativeEvent.layout.width;
+            if (nextWidth > 0 && Math.abs(nextWidth - heroContainerWidth) > 1) {
+              setHeroContainerWidth(nextWidth);
+            }
+          }}
+          style={[
+            styles.heroWrap,
+            isLargeTablet ? styles.heroTabletCol : null,
+            isLargeTablet
+              ? { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.surface.sunken }
+              : null,
+          ]}>
           {resolvedImages.length > 0 ? (
             <ScrollView
               horizontal
               pagingEnabled
               showsHorizontalScrollIndicator={false}
               onMomentumScrollEnd={handleHeroScroll}
-              style={{ backgroundColor: colors.surface.sunken, height: HERO_HEIGHT }}>
+              style={{ backgroundColor: colors.surface.sunken, height: heroHeight }}>
               {resolvedImages.map((uri, index) => (
                 <Image
                   key={`${uri}-${index}`}
                   source={{ uri }}
-                  style={{ width: screenWidth, height: HERO_HEIGHT }}
+                  style={{ width: heroWidth, height: heroHeight }}
                   contentFit="cover"
                   transition={150}
                 />
@@ -354,10 +388,10 @@ export default function ProductDetailScreen() {
           ) : (
             <MediaThumb
               url={null}
-              borderRadius={0}
+              borderRadius={isLargeTablet ? radius.xl : 0}
               fallbackIcon="basket-outline"
               fallbackIconSize={52}
-              style={{ height: 220 }}
+              style={{ height: isLargeTablet ? heroHeight : 220 }}
             />
           )}
 
@@ -368,7 +402,11 @@ export default function ProductDetailScreen() {
           ) : null}
 
           {resolvedImages.length > 1 ? (
-            <View style={[styles.dotsRow, { bottom: 38, gap: spacing.xs }]}>
+            <View
+              style={[
+                styles.dotsRow,
+                { bottom: isLargeTablet ? spacing.md : 38, gap: spacing.xs },
+              ]}>
               {resolvedImages.map((_, idx) => {
                 const active = idx === activeImageIndex;
                 return (
@@ -393,11 +431,14 @@ export default function ProductDetailScreen() {
         </View>
 
         <View
-          style={{
-            paddingHorizontal: spacing.lg,
-            marginTop: -28,
-            gap: spacing.md,
-          }}>
+          style={[
+            isLargeTablet ? styles.detailsTabletCol : null,
+            {
+              paddingHorizontal: isLargeTablet ? 0 : horizontalPadding,
+              marginTop: isLargeTablet ? 0 : -28,
+              gap: spacing.md,
+            },
+          ]}>
           {/* Overlapping Product & Store Card */}
           <Card
             elevated
@@ -441,9 +482,9 @@ export default function ProductDetailScreen() {
             <View style={[styles.infoMainRow, { gap: spacing.md }]}>
               <View style={[styles.flex, { gap: spacing.xxs }]}>
                 <ThemedText variant="h2">{product.name}</ThemedText>
-                {selectedVariant ? (
+                {productSubtitle ? (
                   <ThemedText variant="caption" color="muted">
-                    {`${selectedVariant.label} • ${UNIT_TYPE_LABELS[selectedVariant.unitType]}`}
+                    {productSubtitle}
                   </ThemedText>
                 ) : null}
               </View>
@@ -530,8 +571,8 @@ export default function ProductDetailScreen() {
               <ThemedText variant="subtitle">{APP_STRINGS.product.variantsTitle}</ThemedText>
               {product.variants.map((variant) => {
                 const selected = variant.id === selectedVariant?.id;
-                const discounted = variant.finalPricePiasters < variant.pricePiasters;
                 const variantDiscountLabel = getProductDiscountLabel(variant);
+                const discounted = Boolean(variantDiscountLabel);
                 const variantDiscountEndsLabel = variantDiscountLabel
                   ? getDiscountEndsLabel(variant.discountEndsAt, calendar?.uses24hourClock, true)
                   : null;
@@ -559,10 +600,11 @@ export default function ProductDetailScreen() {
                           <Badge label={variantDiscountLabel} tone="secondary" />
                         ) : null}
                       </View>
-                      <ThemedText variant="small" color="muted">
-                        {UNIT_TYPE_LABELS[variant.unitType]}
-                        {!variant.isAvailable ? ` • ${APP_STRINGS.store.unavailableBadge}` : ''}
-                      </ThemedText>
+                      {!variant.isAvailable ? (
+                        <ThemedText variant="small" color="muted">
+                          {APP_STRINGS.store.unavailableBadge}
+                        </ThemedText>
+                      ) : null}
                       {variantDiscountEndsLabel ? (
                         <ThemedText variant="small" color="danger">
                           {variantDiscountEndsLabel}
@@ -584,6 +626,7 @@ export default function ProductDetailScreen() {
 
           {submitError ? <NoticeBanner tone="danger" message={submitError} /> : null}
         </View>
+        </ResponsiveContainer>
       </ScrollView>
 
       {/* Bottom Sticky Cart Bar */}
@@ -593,11 +636,12 @@ export default function ProductDetailScreen() {
           {
             backgroundColor: colors.surface.raised,
             borderTopColor: colors.border.subtle,
-            paddingHorizontal: spacing.lg,
+            paddingHorizontal: horizontalPadding,
             paddingTop: spacing.md,
             paddingBottom: Math.max(insets.bottom, spacing.md),
           },
         ]}>
+        <ResponsiveContainer variant={isLargeTablet ? 'wide' : 'reading'}>
         <View style={styles.footerRow}>
           <Animated.View
             pointerEvents={isInCart ? 'auto' : 'none'}
@@ -648,6 +692,7 @@ export default function ProductDetailScreen() {
             />
           </View>
         </View>
+        </ResponsiveContainer>
       </View>
     </ThemedView>
   );
@@ -659,6 +704,16 @@ const styles = StyleSheet.create({
   },
   heroWrap: {
     position: 'relative',
+  },
+  tabletSplitRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  heroTabletCol: {
+    flex: 1,
+  },
+  detailsTabletCol: {
+    flex: 1.15,
   },
   dotsRow: {
     position: 'absolute',

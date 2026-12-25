@@ -5,12 +5,14 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
 import { useOrderDetail, useRateOrder } from '@/hooks/fetch-hooks/use-orders';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { showToast } from '@/stores/feedback-store';
 import { getArabicErrorMessage } from '@/utils/api-errors';
@@ -46,6 +48,7 @@ export default function RateOrderScreen() {
   const orderId = Number(id);
   const { back } = useRouter();
   const { spacing } = useTheme();
+  const { horizontalPadding } = useResponsive();
 
   const parsedInitialRating = (() => {
     const num = Number(initialRating);
@@ -103,7 +106,8 @@ export default function RateOrderScreen() {
     <ThemedView style={styles.flex}>
       <Stack.Screen options={{ title: APP_STRINGS.orders.rateTitle }} />
 
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingVertical: spacing.lg }}>
+        <ResponsiveContainer variant="form" style={{ gap: spacing.lg }}>
         <Card elevated style={{ gap: spacing.md }}>
           <ThemedText variant="subtitle">{APP_STRINGS.orders.driverRatingLabel}</ThemedText>
           <StarSelector value={driverRating} onChange={setDriverRating} />
@@ -141,6 +145,7 @@ export default function RateOrderScreen() {
           size="lg"
           onPress={handleSubmit}
         />
+        </ResponsiveContainer>
       </ScrollView>
     </ThemedView>
   );

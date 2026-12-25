@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from '
 
 import { Card } from '@/components/ui/card';
 import { FilterChip } from '@/components/ui/filter-chip';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
@@ -15,6 +16,7 @@ import {
   useMarkNotificationRead,
   useNotificationsInfinite,
 } from '@/hooks/fetch-hooks/use-notifications';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import type { ThemeColors } from '@/theme/tokens';
 import { getArabicErrorMessage } from '@/utils/api-errors';
@@ -103,7 +105,10 @@ function getNotificationVisuals(type: string, colors: ThemeColors): Notification
 }
 
 export default function NotificationsScreen() {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, layout, radius, spacing } = useTheme();
+  const { width, horizontalPadding } = useResponsive();
+  const sideMargin = Math.max(0, (width - layout.maxReadingWidth) / 2);
+  const effectivePaddingX = sideMargin + horizontalPadding;
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
   const {
@@ -167,11 +172,12 @@ export default function NotificationsScreen() {
         <ErrorState message={getArabicErrorMessage(error)} onRetry={refetch} />
       ) : (
         <View style={styles.flex}>
+          <ResponsiveContainer variant="reading">
           <View
             style={[
               styles.filterRow,
               {
-                paddingHorizontal: spacing.lg,
+                paddingHorizontal: horizontalPadding,
                 paddingTop: spacing.md,
                 paddingBottom: spacing.sm,
                 gap: spacing.sm,
@@ -190,12 +196,13 @@ export default function NotificationsScreen() {
               size="md"
             />
           </View>
+          </ResponsiveContainer>
 
           <FlashList
             data={visibleNotifications}
             keyExtractor={(item) => String(item.id)}
             contentContainerStyle={{
-              paddingHorizontal: spacing.lg,
+              paddingHorizontal: effectivePaddingX,
               paddingTop: spacing.xs,
               paddingBottom: spacing.xxl,
             }}

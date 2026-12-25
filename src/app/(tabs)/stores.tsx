@@ -14,6 +14,7 @@ import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
 import { useCategories, useStores } from '@/hooks/fetch-hooks/use-catalog';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useSelectedAddress } from '@/hooks/use-selected-address';
 import { useTheme } from '@/hooks/use-theme';
 import { getArabicErrorMessage } from '@/utils/api-errors';
@@ -22,7 +23,11 @@ import { formatStoresCount } from '@/utils/formatters';
 export default function StoresTabScreen() {
   const { categoryId: categoryParam } = useLocalSearchParams<{ categoryId?: string }>();
   const { push, setParams } = useRouter();
-  const { colors, spacing } = useTheme();
+  const { colors, layout, spacing } = useTheme();
+  const { width, horizontalPadding, storeColumns } = useResponsive();
+  const sideMargin = Math.max(0, (width - layout.maxContentWidth) / 2);
+  const effectivePaddingX = sideMargin + horizontalPadding;
+  const gridGap = storeColumns > 1 ? spacing.md / 2 : 0;
 
   const selectedCategoryId = useMemo(() => {
     if (!categoryParam) return null;
@@ -63,13 +68,15 @@ export default function StoresTabScreen() {
 
         <ThemedView style={styles.flex}>
           <FlashList
+            key={`stores-cols-${storeColumns}`}
             data={stores}
+            numColumns={storeColumns}
             keyExtractor={(item) => String(item.id)}
             maintainVisibleContentPosition={{ disabled: true }}
             contentInsetAdjustmentBehavior="never"
             automaticallyAdjustContentInsets={false}
             contentContainerStyle={{
-              paddingHorizontal: spacing.lg,
+              paddingHorizontal: effectivePaddingX - gridGap,
               paddingTop: spacing.lg,
               paddingBottom: spacing.xxxl + 40,
             }}
@@ -82,7 +89,12 @@ export default function StoresTabScreen() {
               />
             }
             ListHeaderComponent={
-              <View style={{ gap: spacing.md, marginBottom: spacing.md }}>
+              <View
+                style={{
+                  gap: spacing.md,
+                  marginBottom: spacing.md,
+                  paddingHorizontal: gridGap,
+                }}>
                 {/* Title + live store count */}
                 <View style={styles.titleRow}>
                   <ThemedText variant="h2">{APP_STRINGS.home.availableStoresTitle}</ThemedText>
@@ -134,7 +146,9 @@ export default function StoresTabScreen() {
               </View>
             }
             renderItem={({ item }) => (
-              <StoreCard store={item} onPress={(id) => push(`/store/${id}`)} />
+              <View style={storeColumns > 1 ? { flex: 1, paddingHorizontal: gridGap } : undefined}>
+                <StoreCard store={item} onPress={(id) => push(`/store/${id}`)} />
+              </View>
             )}
             ListEmptyComponent={
               isLoading ? (

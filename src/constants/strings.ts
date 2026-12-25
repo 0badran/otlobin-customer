@@ -150,6 +150,7 @@ export const APP_STRINGS = {
     searchInsideStore: "ابحث داخل",
     emptyProducts: "لا توجد منتجات في هذا القسم.",
     unavailableBadge: "غير متاح",
+    multipleOptions: "خيارات متعددة",
     addToCart: "أضف للسلة",
     callStore: "اتصال بالمتجر",
     newBadge: "جديد",
@@ -501,14 +502,4 @@ export const UNIT_TYPE_LABELS: Record<UnitType, string> = {
   gram: "جرام",
   pack: "عبوة",
   amount_pack: "باكت",
-};
-
-export const DAY_OF_WEEK_AR: Record<number, string> = {
-  0: "الأحد",
-  1: "الاثنين",
-  2: "الثلاثاء",
-  3: "الأربعاء",
-  4: "الخميس",
-  5: "الجمعة",
-  6: "السبت",
 };

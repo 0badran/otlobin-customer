@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopHeader } from '@/components/domain/app-top-header';
@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { NoticeBanner } from '@/components/ui/notice-banner';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { SummaryRow } from '@/components/ui/summary-row';
 import { ThemedText } from '@/components/ui/themed-text';
@@ -24,6 +25,7 @@ import {
 } from '@/hooks/fetch-hooks/use-cart';
 import { useDeliveryAreas } from '@/hooks/fetch-hooks/use-catalog';
 import { useAddresses } from '@/hooks/fetch-hooks/use-customer';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppStore } from '@/stores/app-store';
 import { showDialog, showToast } from '@/stores/feedback-store';
@@ -46,8 +48,10 @@ function CodPaymentCard() {
 export function CartView({ isTab = false }: { isTab?: boolean }) {
   const { push } = useRouter();
   const { colors, layout, radius, spacing } = useTheme();
+  const { horizontalPadding, isLargeTablet } = useResponsive();
   const insets = useSafeAreaInsets();
-  const footerBottomPadding = isTab
+  const hasBottomTabBar = isTab && !(Platform.OS === 'ios' && Platform.isPad);
+  const footerBottomPadding = hasBottomTabBar
     ? insets.bottom + layout.bottomTabInset + spacing.xs
     : Math.max(insets.bottom, spacing.md);
 
@@ -231,19 +235,21 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
         {
           backgroundColor: colors.surface.raised,
           borderTopColor: colors.border.subtle,
-          paddingHorizontal: spacing.lg,
+          paddingHorizontal: horizontalPadding,
           paddingTop: spacing.md,
           paddingBottom: footerBottomPadding,
         },
       ]}>
-      <Button
-        title={`${label} • ${formatPricePiasters(totalPiasters)}`}
-        disabled={disabled}
-        fullWidth
-        size="lg"
-        rightIcon={<Ionicons name="arrow-back" size={18} color={colors.brand.onPrimary} />}
-        onPress={onPress}
-      />
+      <ResponsiveContainer variant={isLargeTablet ? 'wide' : 'reading'}>
+        <Button
+          title={`${label} • ${formatPricePiasters(totalPiasters)}`}
+          disabled={disabled}
+          fullWidth
+          size="lg"
+          rightIcon={<Ionicons name="arrow-back" size={18} color={colors.brand.onPrimary} />}
+          onPress={onPress}
+        />
+      </ResponsiveContainer>
     </View>
   );
 
@@ -280,13 +286,17 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
                   <ScrollView
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{
-                      padding: spacing.lg,
-                      gap: spacing.md,
+                      paddingHorizontal: horizontalPadding,
+                      paddingVertical: spacing.lg,
                       paddingBottom: spacing.xl,
                     }}>
+                    <ResponsiveContainer
+                      variant={isLargeTablet ? 'wide' : 'reading'}
+                      style={{ gap: spacing.md }}>
                     {renderTitleRow(guestItemsCount, false)}
 
-                    <View style={{ gap: spacing.sm }}>
+                    <View style={isLargeTablet ? [styles.splitRow, { gap: spacing.xl }] : { gap: spacing.md }}>
+                    <View style={[isLargeTablet ? styles.splitMain : null, { gap: spacing.sm }]}>
                       {guestCartItems.map((item) => {
                         const maxQty = item.maxQtyPerOrder ?? 99;
                         return (
@@ -294,6 +304,7 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
                             key={item.variantId}
                             productName={item.productName}
                             variantLabel={item.variantLabel}
+                            variantCount={item.variantCount}
                             storeName={item.storeName}
                             isStoreOpen={item.isStoreOpen}
                             imageUrl={item.imageUrl}
@@ -325,49 +336,65 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
                       })}
                     </View>
 
-                    <CodPaymentCard />
+                    <View style={[isLargeTablet ? styles.splitSide : null, { gap: spacing.md }]}>
+                      <CodPaymentCard />
 
-                    <Card elevated style={{ gap: spacing.sm }}>
-                      <SummaryRow
-                        label={APP_STRINGS.cart.subtotal}
-                        value={formatPricePiasters(guestSubtotalPiasters)}
-                      />
+                      <Card elevated style={{ gap: spacing.sm }}>
+                        <SummaryRow
+                          label={APP_STRINGS.cart.subtotal}
+                          value={formatPricePiasters(guestSubtotalPiasters)}
+                        />
 
-                      {guestDeliveryFees ? (
-                        <>
-                          <SummaryRow
-                            label={APP_STRINGS.cart.deliveryFee}
-                            value={formatPricePiasters(guestDeliveryFees.baseFee)}
-                          />
-                          {guestDeliveryFees.extraStopsFee > 0 ? (
+                        {guestDeliveryFees ? (
+                          <>
                             <SummaryRow
-                              label={APP_STRINGS.cart.extraStopsFee}
-                              value={formatPricePiasters(guestDeliveryFees.extraStopsFee)}
+                              label={APP_STRINGS.cart.deliveryFee}
+                              value={formatPricePiasters(guestDeliveryFees.baseFee)}
                             />
-                          ) : null}
-                        </>
+                            {guestDeliveryFees.extraStopsFee > 0 ? (
+                              <SummaryRow
+                                label={APP_STRINGS.cart.extraStopsFee}
+                                value={formatPricePiasters(guestDeliveryFees.extraStopsFee)}
+                              />
+                            ) : null}
+                          </>
+                        ) : null}
+
+                        <SummaryRow
+                          label={APP_STRINGS.cart.totalShort}
+                          value={formatPricePiasters(guestTotalPiasters)}
+                          emphasis
+                        />
+                      </Card>
+
+                      {!guestDeliveryFees ? (
+                        <ThemedText variant="small" color="muted" style={styles.centerText}>
+                          {APP_STRINGS.cart.guestDeliveryNote}
+                        </ThemedText>
                       ) : null}
 
-                      <SummaryRow
-                        label={APP_STRINGS.cart.totalShort}
-                        value={formatPricePiasters(guestTotalPiasters)}
-                        emphasis
-                      />
-                    </Card>
-
-                    {!guestDeliveryFees ? (
-                      <ThemedText variant="small" color="muted" style={styles.centerText}>
-                        {APP_STRINGS.cart.guestDeliveryNote}
-                      </ThemedText>
-                    ) : null}
+                      {isLargeTablet ? (
+                        <Button
+                          title={`${APP_STRINGS.cart.guestCheckoutNow} • ${formatPricePiasters(guestTotalPiasters)}`}
+                          fullWidth
+                          size="lg"
+                          rightIcon={<Ionicons name="arrow-back" size={18} color={colors.brand.onPrimary} />}
+                          onPress={() => push({ pathname: '/(auth)/login', params: { redirect: '/checkout' } })}
+                        />
+                      ) : null}
+                    </View>
+                    </View>
+                    </ResponsiveContainer>
                   </ScrollView>
 
-                  {renderCheckoutFooter(
-                    APP_STRINGS.cart.guestCheckoutNow,
-                    guestTotalPiasters,
-                    false,
-                    () => push({ pathname: '/(auth)/login', params: { redirect: '/checkout' } })
-                  )}
+                  {!isLargeTablet
+                    ? renderCheckoutFooter(
+                        APP_STRINGS.cart.guestCheckoutNow,
+                        guestTotalPiasters,
+                        false,
+                        () => push({ pathname: '/(auth)/login', params: { redirect: '/checkout' } })
+                      )
+                    : null}
                 </>
               )}
             </ThemedView>
@@ -409,12 +436,17 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
                 <ScrollView
                   showsVerticalScrollIndicator={false}
                   contentContainerStyle={{
-                    padding: spacing.lg,
-                    gap: spacing.md,
+                    paddingHorizontal: horizontalPadding,
+                    paddingVertical: spacing.lg,
                     paddingBottom: spacing.xl,
                   }}>
+                <ResponsiveContainer
+                  variant={isLargeTablet ? 'wide' : 'reading'}
+                  style={{ gap: spacing.md }}>
                 {renderTitleRow(serverItemsCount, true)}
 
+                <View style={isLargeTablet ? [styles.splitRow, { gap: spacing.xl }] : { gap: spacing.md }}>
+                <View style={[isLargeTablet ? styles.splitMain : null, { gap: spacing.md }]}>
                 {!selectedAddress ? (
                   <Card
                     padding="md"
@@ -489,6 +521,7 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
                       key={item.cartItemId}
                       productName={item.productName}
                       variantLabel={item.variantLabel}
+                      variantCount={item.variantCount}
                       storeName={storeName}
                       isStoreOpen={isStoreOpen}
                       imageUrl={item.imageUrl}
@@ -526,7 +559,9 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
                     />
                   ))}
                 </View>
+                </View>
 
+                <View style={[isLargeTablet ? styles.splitSide : null, { gap: spacing.md }]}>
                 <CodPaymentCard />
 
                 <Card elevated style={{ gap: spacing.sm }}>
@@ -564,14 +599,30 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
                     emphasis
                   />
                 </Card>
+
+                {isLargeTablet ? (
+                  <Button
+                    title={`${APP_STRINGS.cart.checkoutNow} • ${formatPricePiasters(cart.totalCustomerDuePiasters)}`}
+                    disabled={!canCheckout}
+                    fullWidth
+                    size="lg"
+                    rightIcon={<Ionicons name="arrow-back" size={18} color={colors.brand.onPrimary} />}
+                    onPress={() => push('/checkout')}
+                  />
+                ) : null}
+                </View>
+                </View>
+                </ResponsiveContainer>
               </ScrollView>
 
-              {renderCheckoutFooter(
-                APP_STRINGS.cart.checkoutNow,
-                cart.totalCustomerDuePiasters,
-                !canCheckout,
-                () => push('/checkout')
-              )}
+              {!isLargeTablet
+                ? renderCheckoutFooter(
+                    APP_STRINGS.cart.checkoutNow,
+                    cart.totalCustomerDuePiasters,
+                    !canCheckout,
+                    () => push('/checkout')
+                  )
+                : null}
             </>
             )}
           </ThemedView>
@@ -605,5 +656,16 @@ const styles = StyleSheet.create({
   },
   footer: {
     borderTopWidth: 1,
+  },
+  splitRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  splitMain: {
+    flex: 1.35,
+  },
+  splitSide: {
+    flex: 1,
+    maxWidth: 380,
   },
 });

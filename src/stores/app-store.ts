@@ -8,6 +8,7 @@ export interface GuestCartItem {
   productId: number;
   productName: string;
   variantLabel: string;
+  variantCount?: number;
   unitType: UnitType;
   storeId: number;
   storeName: string;
@@ -102,6 +103,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
               ...x,
               quantity: nextQty,
               notes: item.notes ?? x.notes,
+              variantCount: item.variantCount ?? x.variantCount,
               finalUnitPricePiasters: item.finalUnitPricePiasters,
               unitPricePiasters: item.unitPricePiasters,
             }

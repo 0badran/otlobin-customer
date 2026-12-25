@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/ui/themed-text';
 import { APP_STRINGS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
 import { useAppSettings, useDeliveryAreas } from '@/hooks/fetch-hooks/use-catalog';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useSelectedAddress } from '@/hooks/use-selected-address';
 import { useTheme } from '@/hooks/use-theme';
 import { getArabicErrorMessage } from '@/utils/api-errors';
@@ -17,6 +18,7 @@ import { formatEtaRange } from '@/utils/formatters';
 
 export function ProfileDeliveryAreaCard() {
   const { colors, radius, shadows, spacing } = useTheme();
+  const { isTablet } = useResponsive();
   const { selectedAreaId, setSelectedAreaId } = useAuth();
   const { selectedAddress } = useSelectedAddress();
 
@@ -135,6 +137,7 @@ export function ProfileDeliveryAreaCard() {
                 backgroundColor: colors.surface.raised,
                 borderColor: colors.border.subtle,
                 borderRadius: radius.xl,
+                maxWidth: isTablet ? 480 : 400,
                 padding: spacing.lg,
                 gap: spacing.md,
                 boxShadow: shadows.lg,

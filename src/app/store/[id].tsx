@@ -25,6 +25,7 @@ import { Card } from "@/components/ui/card";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { PriceTag } from "@/components/ui/price-tag";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
+import { ResponsiveContainer } from "@/components/ui/responsive-container";
 import { SearchInput } from "@/components/ui/search-input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { ThemedText } from "@/components/ui/themed-text";
@@ -42,6 +43,7 @@ import {
   useStoreProducts,
 } from "@/hooks/fetch-hooks/use-catalog";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { chunkItems, useResponsive } from "@/hooks/use-responsive";
 import { useSelectedAddress } from "@/hooks/use-selected-address";
 import { useTheme } from "@/hooks/use-theme";
 import { API_BASE_URL } from "@/services/api/client";
@@ -63,19 +65,16 @@ import {
   getStoreRatingDisplay,
   getStoreScheduleLabel,
 } from "@/utils/store-card";
+import {
+  getSingleVariantSubtitle,
+  getStartingVariant,
+  joinMetaParts,
+} from "@/utils/variant-label";
 
 interface ProductSection {
   key: string;
   title: string;
   items: CatalogProduct[];
-}
-
-function chunkPairs(items: CatalogProduct[]): CatalogProduct[][] {
-  const rows: CatalogProduct[][] = [];
-  for (let i = 0; i < items.length; i += 2) {
-    rows.push(items.slice(i, i + 2));
-  }
-  return rows;
 }
 
 function itemCanBuy(product: CatalogProduct, variant: CatalogVariant): boolean {
@@ -86,7 +85,8 @@ export default function StoreScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const storeId = Number(id);
   const { push } = useRouter();
-  const { colors, radius, spacing } = useTheme();
+  const { colors, layout, radius, spacing } = useTheme();
+  const { horizontalPadding, isTablet, productColumns } = useResponsive();
   const [calendar] = useCalendars();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
@@ -299,6 +299,7 @@ export default function StoreScreen() {
         productId: product.id,
         productName: product.name,
         variantLabel: variant.label,
+        variantCount: product.variants.length,
         unitType: variant.unitType,
         storeId: storeSummary?.id ?? storeId,
         storeName: storeSummary?.name ?? "",
@@ -402,23 +403,24 @@ export default function StoreScreen() {
 
   const renderProductCard = (item: CatalogProduct) => {
     const firstImg = resolveImageUrl(item.images[0], API_BASE_URL);
-    const liveVariant =
-      item.variants.find((v) => v.isAvailable) ?? item.variants[0];
-    const hasDiscount =
-      liveVariant && liveVariant.finalPricePiasters < liveVariant.pricePiasters;
+    const hasMultipleVariants = item.variants.length > 1;
+    const liveVariant = getStartingVariant(item.variants);
     const discountLabel = liveVariant
       ? getProductDiscountLabel(liveVariant)
       : null;
+    const hasDiscount = Boolean(discountLabel);
     const discountEndsLabel =
       liveVariant && discountLabel
         ? getDiscountEndsSoonLabel(liveVariant.discountEndsAt)
         : null;
-    const cartEntry = liveVariant
-      ? cartVariantMap.get(liveVariant.id)
-      : undefined;
-    const subtitleParts = [liveVariant?.label, item.description]
-      .filter(Boolean)
-      .join(" • ");
+    const cartEntry =
+      !hasMultipleVariants && liveVariant
+        ? cartVariantMap.get(liveVariant.id)
+        : undefined;
+    const variantSubtitle = hasMultipleVariants
+      ? APP_STRINGS.store.multipleOptions
+      : getSingleVariantSubtitle(liveVariant?.label, item.name);
+    const subtitleParts = joinMetaParts(variantSubtitle, item.description);
 
     return (
       <Pressable
@@ -502,6 +504,11 @@ export default function StoreScreen() {
           {liveVariant ? (
             <View style={styles.productFooter}>
               <View style={styles.priceGroup}>
+                {hasMultipleVariants ? (
+                  <ThemedText variant="small" color="muted">
+                    {APP_STRINGS.search.startsFrom}
+                  </ThemedText>
+                ) : null}
                 <PriceTag
                   pricePiasters={liveVariant.finalPricePiasters}
                   originalPricePiasters={hasDiscount ? liveVariant.pricePiasters : null}
@@ -510,7 +517,30 @@ export default function StoreScreen() {
               </View>
 
               {itemCanBuy(item, liveVariant) ? (
-                cartEntry && cartEntry.quantity > 0 ? (
+                hasMultipleVariants ? (
+                  <Pressable
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      push(`/product/${item.id}`);
+                    }}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={APP_STRINGS.store.multipleOptions}
+                    style={[
+                      styles.plusBtn,
+                      {
+                        backgroundColor: colors.brand.primarySoft,
+                        borderRadius: radius.full,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name="chevron-back"
+                      size={18}
+                      color={colors.brand.primary}
+                    />
+                  </Pressable>
+                ) : cartEntry && cartEntry.quantity > 0 ? (
                   <QuantityStepper
                     quantity={cartEntry.quantity}
                     size="sm"
@@ -565,7 +595,13 @@ export default function StoreScreen() {
       >
         {/* Hero Cover Banner */}
         <View
-          style={[styles.heroBox, { backgroundColor: colors.surface.sunken }]}
+          style={[
+            styles.heroBox,
+            {
+              height: isTablet ? 240 : 170,
+              backgroundColor: colors.surface.sunken,
+            },
+          ]}
         >
           {heroImage ? (
             <Image
@@ -585,7 +621,10 @@ export default function StoreScreen() {
           )}
         </View>
 
-        <View style={{ paddingHorizontal: spacing.lg, gap: spacing.lg }}>
+        <ResponsiveContainer
+          variant="wide"
+          style={{ paddingHorizontal: horizontalPadding, gap: spacing.lg }}
+        >
           {/* Overlapping Floating Store Info Card */}
           {store ? (
             <Card
@@ -724,7 +763,7 @@ export default function StoreScreen() {
             </ScrollView>
           ) : null}
 
-          {/* Grouped 2-Column Products Grid */}
+          {/* Grouped Responsive Products Grid */}
           {loadingProducts && products.length === 0 ? (
             <LoadingState />
           ) : productsError && products.length === 0 ? (
@@ -740,7 +779,7 @@ export default function StoreScreen() {
           ) : (
             <View style={{ gap: spacing.xl }}>
               {sections.map((section) => {
-                const rows = chunkPairs(section.items);
+                const rows = chunkItems(section.items, productColumns);
                 return (
                   <View key={section.key} style={{ gap: spacing.md }}>
                     {section.title ? (
@@ -759,9 +798,9 @@ export default function StoreScreen() {
                           style={[styles.gridRow, { gap: spacing.md }]}
                         >
                           {row.map((product) => renderProductCard(product))}
-                          {row.length === 1 ? (
-                            <View style={styles.flex} />
-                          ) : null}
+                          {Array.from({ length: productColumns - row.length }).map((_, i) => (
+                            <View key={`${section.key}-pad-${rowIndex}-${i}`} style={styles.flex} />
+                          ))}
                         </View>
                       ))}
                     </View>
@@ -770,7 +809,7 @@ export default function StoreScreen() {
               })}
             </View>
           )}
-        </View>
+        </ResponsiveContainer>
       </ScrollView>
 
       <Animated.View
@@ -786,7 +825,7 @@ export default function StoreScreen() {
               height: footerHeight,
               backgroundColor: colors.surface.raised,
               borderTopColor: colors.border.subtle,
-              paddingHorizontal: spacing.lg,
+              paddingHorizontal: horizontalPadding,
               paddingTop: spacing.md,
               paddingBottom: footerBottomPadding,
             },
@@ -799,6 +838,9 @@ export default function StoreScreen() {
             style={({ pressed }) => [
               styles.bottomCartBtn,
               {
+                maxWidth: layout.maxReadingWidth,
+                width: "100%",
+                alignSelf: "center",
                 backgroundColor: pressed
                   ? colors.brand.primaryPressed
                   : colors.brand.primary,

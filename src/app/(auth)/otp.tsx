@@ -16,10 +16,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandAvatar, BrandWordmark } from '@/components/ui/brand-logo';
 import { Card } from '@/components/ui/card';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
 import { useSendOtp, useVerifyOtp } from '@/hooks/fetch-hooks/use-auth-mutations';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppStore } from '@/stores/app-store';
 import {
@@ -46,6 +48,7 @@ export default function OtpScreen() {
   }>();
   const { back, replace } = useRouter();
   const { colors, fontFamily, radius, spacing } = useTheme();
+  const { horizontalPadding } = useResponsive();
   const queryClient = useQueryClient();
 
   const guestCartItems = useAppStore((s) => s.guestCartItems);
@@ -160,9 +163,10 @@ export default function OtpScreen() {
           <ScrollView
             contentContainerStyle={[
               styles.scrollContent,
-              { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.xxl },
+              { paddingHorizontal: horizontalPadding, paddingBottom: spacing.xl },
             ]}
             keyboardShouldPersistTaps="handled">
+            <ResponsiveContainer variant="auth" style={{ gap: spacing.xxl }}>
             <View style={[styles.brandBlock, { gap: spacing.sm }]}>
               <BrandAvatar size={84} />
               <BrandWordmark />
@@ -305,6 +309,7 @@ export default function OtpScreen() {
                 </ThemedText>
               </View>
             </Card>
+            </ResponsiveContainer>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>

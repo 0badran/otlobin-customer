@@ -20,10 +20,12 @@ import { BrandAvatar, BrandWordmark } from '@/components/ui/brand-logo';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CloseButton } from '@/components/ui/close-button';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
 import { useCustomerLogin, useSendOtp } from '@/hooks/fetch-hooks/use-auth-mutations';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import {
   loginSchema,
@@ -46,6 +48,7 @@ export default function LoginScreen() {
   }>();
   const { push, replace, dismiss, canDismiss } = useRouter();
   const { colors, fontFamily, radius, spacing } = useTheme();
+  const { horizontalPadding } = useResponsive();
   const queryClient = useQueryClient();
 
   const guestCartItems = useAppStore((s) => s.guestCartItems);
@@ -177,9 +180,10 @@ export default function LoginScreen() {
           <ScrollView
             contentContainerStyle={[
               styles.scrollContent,
-              { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.xl },
+              { paddingHorizontal: horizontalPadding, paddingBottom: spacing.xl },
             ]}
             keyboardShouldPersistTaps="handled">
+            <ResponsiveContainer variant="auth" style={{ gap: spacing.xl }}>
             {/* Centered Brand Identity */}
             <View style={[styles.brandBlock, { gap: spacing.sm }]}>
               <BrandAvatar size={84} />
@@ -568,6 +572,7 @@ export default function LoginScreen() {
                 ) : null}
               </View>
             </Card>
+            </ResponsiveContainer>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>

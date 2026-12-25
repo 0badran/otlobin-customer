@@ -19,10 +19,12 @@ import { BrandAvatar, BrandWordmark } from '@/components/ui/brand-logo';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { NoticeBanner } from '@/components/ui/notice-banner';
+import { ResponsiveContainer } from '@/components/ui/responsive-container';
 import { ThemedText } from '@/components/ui/themed-text';
 import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
 import { useRegisterCustomer } from '@/hooks/fetch-hooks/use-auth-mutations';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import {
   completeRegistrationSchema,
@@ -44,6 +46,7 @@ export default function CompleteRegistrationScreen() {
   }>();
   const { replace } = useRouter();
   const { colors, fontFamily, radius, spacing } = useTheme();
+  const { horizontalPadding } = useResponsive();
   const queryClient = useQueryClient();
 
   const guestCartItems = useAppStore((s) => s.guestCartItems);
@@ -183,9 +186,10 @@ export default function CompleteRegistrationScreen() {
           <ScrollView
             contentContainerStyle={[
               styles.scrollContent,
-              { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.xl },
+              { paddingHorizontal: horizontalPadding, paddingBottom: spacing.xl },
             ]}
             keyboardShouldPersistTaps="handled">
+            <ResponsiveContainer variant="auth" style={{ gap: spacing.xl }}>
             <View style={[styles.brandBlock, { gap: spacing.sm }]}>
               <BrandAvatar size={76} />
               <BrandWordmark />
@@ -467,6 +471,7 @@ export default function CompleteRegistrationScreen() {
                 onPress={() => void handleSubmit(onSubmit)()}
               />
             </Card>
+            </ResponsiveContainer>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>

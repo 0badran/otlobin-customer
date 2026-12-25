@@ -11,6 +11,7 @@ import { APP_STRINGS } from '@/constants/strings';
 import { useTheme } from '@/hooks/use-theme';
 import type { FeaturedProductItem } from '@/types/api/otlobin';
 import { getDiscountEndsSoonLabel, getProductDiscountLabel } from '@/utils/product-discount';
+import { getVariantDisplayLabel, joinMetaParts } from '@/utils/variant-label';
 
 interface FeaturedProductCardProps {
   item: FeaturedProductItem;
@@ -27,8 +28,6 @@ export const FeaturedProductCard = memo(function FeaturedProductCard({
   onPressStore,
 }: FeaturedProductCardProps) {
   const { colors, radius, spacing } = useTheme();
-  const hasDiscount =
-    item.discountType !== 'none' && item.pricePiasters > item.startingPricePiasters;
   const discountLabel = getProductDiscountLabel({
     pricePiasters: item.pricePiasters,
     finalPricePiasters: item.startingPricePiasters,
@@ -36,6 +35,7 @@ export const FeaturedProductCard = memo(function FeaturedProductCard({
     discountValue: item.discountValue,
     discountEndsAt: item.discountEndsAt,
   });
+  const hasDiscount = Boolean(discountLabel);
   const discountEndsLabel = discountLabel
     ? getDiscountEndsSoonLabel(item.discountEndsAt)
     : null;
@@ -66,7 +66,10 @@ export const FeaturedProductCard = memo(function FeaturedProductCard({
             {item.name}
           </ThemedText>
           <ThemedText variant="small" color="muted" numberOfLines={1}>
-            {`${item.variantLabel} • ${item.storeName}`}
+            {joinMetaParts(
+              getVariantDisplayLabel(item.variantLabel, item.name, item.variantCount),
+              item.storeName
+            )}
           </ThemedText>
           {discountEndsLabel ? (
             <ThemedText variant="small" color="danger" numberOfLines={1}>

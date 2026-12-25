@@ -1,15 +1,15 @@
 {
   "expo": {
     "name": "أطلب إن",
-    "slug": "otlobin-customer-app",
+    "slug": "otlobin-customer",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "otlobinapp",
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "supportsTablet": false,
+      "supportsTablet": true,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "ar",
         "ExpoLocalization_forcesRTL": true,
@@ -17,7 +17,7 @@
           "ar"
         ]
       },
-      "bundleIdentifier": "com.anonymous.otlobin-customer-app"
+      "bundleIdentifier": "com.anonymous.otlobin-customer"
     },
     "android": {
       "adaptiveIcon": {
@@ -30,7 +30,7 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ],
-      "package": "com.anonymous.otlobincustomerapp"
+      "package": "com.anonymous.otlobincustomera"
     },
     "web": {
       "output": "server",
@@ -69,14 +69,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "يحتاج تطبيق اطلب إن للوصول إلى الصور لإرفاق صورة مع بلاغ الطلب.",
-          "cameraPermission": "يحتاج تطبيق اطلب إن للوصول إلى الكاميرا لتصوير المشكلة وإرفاقها بالبلاغ."
+          "photosPermission": "يحتاج التطبيق الوصول إلى الصور لإرفاق صورة مع بلاغ الطلب.",
+          "cameraPermission": "يحتاج التطبيق الوصول إلى الكاميرا لتصوير المشكلة وإرفاقها بالبلاغ."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "يحتاج تطبيق اطلب إن لتحديد موقعك الحالي لتسهيل إضافة عنوان التوصيل."
+          "locationWhenInUsePermission": "يحتاج التطبيق تحديد موقعك الحالي لتسهيل إضافة عنوان التوصيل."
         }
       ],
       "expo-notifications"

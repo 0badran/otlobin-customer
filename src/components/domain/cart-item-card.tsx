@@ -9,10 +9,12 @@ import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { ThemedText } from '@/components/ui/themed-text';
 import { APP_STRINGS } from '@/constants/strings';
 import { useTheme } from '@/hooks/use-theme';
+import { getVariantDisplayLabel, joinMetaParts } from '@/utils/variant-label';
 
 export interface CartItemCardProps {
   productName: string;
   variantLabel: string;
+  variantCount?: number;
   storeName: string;
   isStoreOpen: boolean;
   imageUrl: string | null;
@@ -36,6 +38,7 @@ export interface CartItemCardProps {
 export function CartItemCard({
   productName,
   variantLabel,
+  variantCount,
   storeName,
   isStoreOpen,
   imageUrl,
@@ -53,7 +56,10 @@ export function CartItemCard({
 }: CartItemCardProps) {
   const { spacing } = useTheme();
   const hasDiscount = unitPricePiasters > finalUnitPricePiasters;
-  const metaText = variantLabel ? `${variantLabel} • ${storeName}` : storeName;
+  const metaText = joinMetaParts(
+    getVariantDisplayLabel(variantLabel, productName, variantCount),
+    storeName
+  );
 
   return (
     <Card
