@@ -55,40 +55,10 @@ export type ReorderSkipReason =
   | 'VARIANT_ARCHIVED'
   | 'VARIANT_PAUSED';
 
-export type GovernorateCode =
-  | 'cairo'
-  | 'giza'
-  | 'alexandria'
-  | 'dakahlia'
-  | 'sharqia'
-  | 'qalyubia'
-  | 'gharbia'
-  | 'monufia'
-  | 'beheira'
-  | 'kafr_el_sheikh'
-  | 'damietta'
-  | 'port_said'
-  | 'ismailia'
-  | 'suez'
-  | 'north_sinai'
-  | 'south_sinai'
-  | 'faiyum'
-  | 'beni_suef'
-  | 'minya'
-  | 'asyut'
-  | 'sohag'
-  | 'qena'
-  | 'luxor'
-  | 'aswan'
-  | 'red_sea'
-  | 'new_valley'
-  | 'matrouh';
-
 export interface StoreCategory {
   id: number;
   slug: string;
-  nameAr: string;
-  nameEn: string;
+  name: string;
   iconUrl: string | null;
   defaultCommissionBps: number;
   allowMultiStop: boolean;
@@ -108,7 +78,7 @@ export interface StoreListItem {
   coverUrl: string | null;
   addressText: string;
   categoryId: number;
-  categoryNameAr: string;
+  categoryName: string;
   isOpen: boolean;
   closesAt?: string | null;
   opensAt?: string | null;
@@ -138,8 +108,7 @@ export interface BannersResponse {
 export interface HomeCategory {
   id: number;
   slug: string;
-  nameAr: string;
-  nameEn: string;
+  name: string;
   iconUrl: string | null;
   allowMultiStop: boolean;
   sortOrder: number;
@@ -187,6 +156,7 @@ export interface HomeFeedResponse {
   nearbyStores: StoreListItem[];
   featuredProducts: FeaturedProductItem[];
   deliveryTime: DeliveryTimeInfo;
+  serviceCoverage?: ServiceCoverageResult | null;
 }
 
 export interface WorkingHour {
@@ -202,7 +172,7 @@ export interface StoreDetail {
   logoUrl: string | null;
   coverUrl: string | null;
   categoryId: number;
-  categoryNameAr: string;
+  categoryName: string;
   phone: string;
   addressText: string;
   isOpen: boolean;
@@ -242,7 +212,7 @@ export interface StoreSummaryForProducts {
 export interface StoreSubCategory {
   id: number;
   storeId: number;
-  nameAr: string;
+  name: string;
   sortOrder: number;
   isActive: boolean;
 }
@@ -329,10 +299,9 @@ export type AppSettingsResponse = AppSettings;
 
 export interface DeliveryAreaItem {
   id: number;
-  nameAr: string;
-  nameEn: string;
+  name: string;
   zoneId: number;
-  zoneNameAr: string;
+  zoneName: string;
   baseDeliveryFeePiasters?: number;
   extraStoreFeePiasters?: number;
   description?: string;
@@ -362,7 +331,7 @@ export interface Address {
 }
 
 export interface AddressWithArea extends Address {
-  areaNameAr: string;
+  areaName: string;
 }
 
 export interface AddressListResponse {
@@ -450,9 +419,9 @@ export interface CartStoreGroup {
 
 export interface DeliveryFeeBreakdown {
   areaId: number | null;
-  areaNameAr: string | null;
+  areaName: string | null;
   zoneId: number | null;
-  zoneNameAr: string | null;
+  zoneName: string | null;
   baseDeliveryFeePiasters: number;
   extraStopsFeePiasters: number;
   totalDeliveryFeePiasters: number;
@@ -486,9 +455,9 @@ export interface CartResponse {
 
 export interface AddressSnapshot {
   areaId: number;
-  areaNameAr: string;
+  areaName: string;
   zoneId: number;
-  zoneNameAr: string;
+  zoneName: string;
   label: string;
   street: string;
   building?: string | null;
@@ -778,13 +747,31 @@ export interface HealthResponse {
   brand: string;
 }
 
+export interface ServiceRegionSummary {
+  code: string;
+  name: string;
+}
+
+export interface ServiceCoverageResult {
+  supported: boolean;
+  region: ServiceRegionSummary | null;
+  message: string | null;
+}
+
+export interface LocationCheckResponse extends ServiceCoverageResult {
+  lat: number;
+  lng: number;
+}
+
 export interface ReverseGeocodeResponse {
   lat: number;
   lng: number;
   resolved: boolean;
-  governorate: GovernorateCode | null;
   city: string | null;
   addressText: string | null;
+  supported: boolean;
+  region: ServiceRegionSummary | null;
+  coverageMessage: string | null;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -29,6 +29,7 @@ import {
   setPendingRegistration,
 } from '@/stores/pending-registration';
 import { getArabicErrorMessage } from '@/utils/api-errors';
+import { normalizeDigits } from '@/utils/digits';
 import { syncGuestCartAndNavigate } from '@/utils/sync-guest-cart';
 
 const OTP_LENGTH = 6;
@@ -78,7 +79,7 @@ export default function OtpScreen() {
   };
 
   const handleCodeChange = (raw: string) => {
-    const digitsOnly = raw.replace(/\D/g, '').slice(0, OTP_LENGTH);
+    const digitsOnly = normalizeDigits(raw).replace(/\D/g, '').slice(0, OTP_LENGTH);
     setCode(digitsOnly);
     if (localError) setLocalError(null);
   };

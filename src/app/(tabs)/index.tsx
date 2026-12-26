@@ -1,7 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -15,6 +17,7 @@ import { HomeBannerCarousel } from "@/components/domain/home-banner-carousel";
 import { StoreCard } from "@/components/domain/store-card";
 import { AnimatedSearchPlaceholder } from "@/components/ui/animated-search-placeholder";
 import { MediaThumb } from "@/components/ui/media-thumb";
+import { NoticeBanner } from "@/components/ui/notice-banner";
 import { ResponsiveContainer } from "@/components/ui/responsive-container";
 import { SectionHeader } from "@/components/ui/section-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
@@ -22,7 +25,10 @@ import { ThemedText } from "@/components/ui/themed-text";
 import { ThemedView } from "@/components/ui/themed-view";
 import { APP_STRINGS } from "@/constants/strings";
 import { useAuth } from "@/contexts/auth-context";
-import { useHomeFeed } from "@/hooks/fetch-hooks/use-catalog";
+import {
+  useCheckServiceArea,
+  useHomeFeed,
+} from "@/hooks/fetch-hooks/use-catalog";
 import { useNotificationsInfinite } from "@/hooks/fetch-hooks/use-notifications";
 import { chunkItems, useResponsive } from "@/hooks/use-responsive";
 import { useSelectedAddress } from "@/hooks/use-selected-address";
@@ -34,8 +40,39 @@ export default function HomeScreen() {
   const { colors, radius, spacing } = useTheme();
   const { horizontalPadding, productColumns, storeColumns } = useResponsive();
   const { isAuthenticated } = useAuth();
-  const { selectedAddress } = useSelectedAddress();
+  const { selectedAddress, isLoading: isAddressesLoading } = useSelectedAddress();
   const { refetch: refetchNotifs } = useNotificationsInfinite();
+  const [deviceCoords, setDeviceCoords] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS === "web" || selectedAddress || isAddressesLoading) {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status !== "granted" || cancelled) return;
+        const pos = await Location.getLastKnownPositionAsync();
+        if (!pos || cancelled) return;
+        setDeviceCoords({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        });
+      } catch {
+        // Silent check: do not interrupt Home if GPS is unavailable
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedAddress, isAddressesLoading]);
+
+  const { data: deviceCoverage, refetch: refetchDeviceCoverage } =
+    useCheckServiceArea(selectedAddress ? null : deviceCoords);
 
   const homeQueryParams = useMemo(
     () => ({
@@ -78,10 +115,22 @@ export default function HomeScreen() {
 
   const handleRefresh = () => {
     void refetch();
+    if (!selectedAddress && deviceCoords) {
+      void refetchDeviceCoverage();
+    }
     if (isAuthenticated) {
       void refetchNotifs();
     }
   };
+
+  const outOfCoverageBannerMessage = selectedAddress
+    ? homeData?.serviceCoverage?.supported === false
+      ? (homeData.serviceCoverage.message ??
+        APP_STRINGS.home.outOfCoverageNotice)
+      : null
+    : deviceCoverage?.supported === false
+      ? (deviceCoverage.message ?? APP_STRINGS.home.outOfCoverageNotice)
+      : null;
 
   return (
     <ThemedView style={styles.flex}>
@@ -118,6 +167,19 @@ export default function HomeScreen() {
               }
             >
               <ResponsiveContainer variant="wide" style={{ gap: spacing.xl }}>
+              {outOfCoverageBannerMessage ? (
+                <View style={{ paddingHorizontal: horizontalPadding }}>
+                  <NoticeBanner
+                    tone="warning"
+                    message={outOfCoverageBannerMessage}
+                    actionLabel={APP_STRINGS.home.changeAddressAction}
+                    onAction={() =>
+                      push(isAuthenticated ? "/addresses" : "/(auth)/login")
+                    }
+                  />
+                </View>
+              ) : null}
+
               {/* Search Bar */}
               <View style={{ paddingHorizontal: horizontalPadding }}>
                 <Pressable
@@ -188,7 +250,7 @@ export default function HomeScreen() {
                         numberOfLines={1}
                         style={styles.categoryLabel}
                       >
-                        {cat.nameAr}
+                        {cat.name}
                       </ThemedText>
                     </Pressable>
                   ))}

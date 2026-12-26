@@ -54,30 +54,29 @@ export function BrandAvatar({ size = 42 }: { size?: number }) {
 }
 
 /**
- * Compact horizontal Otlob in / أطلب إن wordmark matching the brand identity.
+ * Compact horizontal أطلب إن wordmark matching the brand identity.
  */
-export function BrandWordmark({ locale = 'ar' }: { locale?: 'en' | 'ar' }) {
+export function BrandWordmark() {
   const { colors, fontFamily } = useTheme();
-  const isAr = locale === 'ar';
 
   return (
-    <View style={[styles.wordmarkRow, isAr ? styles.wordmarkRowRtl : styles.wordmarkRowLtr]}>
+    <View style={[styles.wordmarkRow, styles.wordmarkRowRtl]}>
       <ThemedText
         style={[
           styles.wordmarkText,
-          isAr ? styles.wordmarkTextRtl : styles.wordmarkTextLtr,
+          styles.wordmarkTextRtl,
           { fontFamily: fontFamily.bold, color: colors.brand.primary },
         ]}>
-        {isAr ? 'أطلب' : 'Otlob'}
+        {'أطلب'}
       </ThemedText>
       <ThemedText
         style={[
           styles.wordmarkText,
-          isAr ? styles.wordmarkTextRtl : styles.wordmarkTextLtr,
+          styles.wordmarkTextRtl,
           { fontFamily: fontFamily.bold, color: colors.brand.secondarySoft },
         ]}>
         {' '}
-        {isAr ? 'إن' : 'in'}
+        {'إن'}
       </ThemedText>
     </View>
   );
@@ -98,18 +97,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  wordmarkRowLtr: {
-    direction: 'ltr',
-  },
   wordmarkRowRtl: {
     direction: 'rtl',
   },
   wordmarkText: {
     fontSize: 18,
     lineHeight: 24,
-  },
-  wordmarkTextLtr: {
-    writingDirection: 'ltr',
   },
   wordmarkTextRtl: {
     writingDirection: 'rtl',

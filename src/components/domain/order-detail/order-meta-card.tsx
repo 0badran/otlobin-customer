@@ -23,7 +23,7 @@ export function OrderMetaCard({ order, isEndedOrder }: OrderMetaCardProps) {
     (option) => option.value === order.substitutionPreference
   )?.label;
 
-  const addressLine = `${order.addressSnapshot.label}: ${order.addressSnapshot.areaNameAr} — ${order.addressSnapshot.street}`;
+  const addressLine = `${order.addressSnapshot.label}: ${order.addressSnapshot.areaName} — ${order.addressSnapshot.street}`;
 
   return (
     <Card padding="md" style={{ gap: spacing.sm }}>

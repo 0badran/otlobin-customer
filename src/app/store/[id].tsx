@@ -154,7 +154,7 @@ export default function StoreScreen() {
       return [
         {
           key: String(subCategoryId),
-          title: selected?.nameAr ?? "",
+          title: selected?.name ?? "",
           items: products,
         },
       ];
@@ -176,7 +176,7 @@ export default function StoreScreen() {
     for (const sub of subCategories) {
       const list = bySub.get(sub.id);
       if (list && list.length > 0) {
-        grouped.push({ key: String(sub.id), title: sub.nameAr, items: list });
+        grouped.push({ key: String(sub.id), title: sub.name, items: list });
         bySub.delete(sub.id);
       }
     }
@@ -647,7 +647,7 @@ export default function StoreScreen() {
               </View>
 
               <ThemedText variant="caption" color="muted" numberOfLines={2}>
-                {`${store.categoryNameAr} • ${store.addressText}`}
+                {`${store.categoryName} • ${store.addressText}`}
               </ThemedText>
 
               {(() => {
@@ -752,7 +752,7 @@ export default function StoreScreen() {
                 return (
                   <FilterChip
                     key={sub.id}
-                    label={sub.nameAr}
+                    label={sub.name}
                     active={active}
                     onPress={() => setSubCategoryId(active ? null : sub.id)}
                     inactiveTextColor="secondary"

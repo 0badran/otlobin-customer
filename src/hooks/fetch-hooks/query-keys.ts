@@ -2,6 +2,8 @@ import type { CustomerOrderFilter } from '@/types/api/otlobin';
 
 export const queryKeys = {
   health: ['health'] as const,
+  geoCheck: (coords: { lat: number; lng: number } | null) =>
+    ['geo', 'check', coords?.lat ?? null, coords?.lng ?? null] as const,
   appSettings: (coords?: { lat?: number; lng?: number }) =>
     ['customer', 'app-settings', coords?.lat ?? null, coords?.lng ?? null] as const,
   deliveryAreas: ['customer', 'delivery-areas'] as const,

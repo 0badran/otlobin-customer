@@ -6,7 +6,7 @@ import { type AppTheme, theme } from '@/theme/tokens';
 type NamedStyle = ViewStyle | TextStyle | ImageStyle;
 
 /**
- * Returns the active Otlob In design tokens (Light Mode Only).
+ * Returns the active Otlob In design tokens.
  */
 export function useTheme(): AppTheme {
   return theme;

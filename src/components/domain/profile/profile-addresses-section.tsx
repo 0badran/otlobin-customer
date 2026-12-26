@@ -92,7 +92,7 @@ export function ProfileAddressesSection() {
         <View style={{ gap: spacing.sm }}>
           {addresses.map((addr) => {
             const addressLine = [
-              addr.areaNameAr,
+              addr.areaName,
               addr.street,
               addr.building ? `${APP_STRINGS.profile.buildingPrefix} ${addr.building}` : null,
               addr.landmark,

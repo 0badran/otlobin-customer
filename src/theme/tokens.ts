@@ -4,7 +4,7 @@ import { palette } from '@/theme/palette';
 import type { CustomerDisplayStatus } from '@/types/api/otlobin';
 
 /**
- * Tier 2 — Semantic Color Tokens (Light Mode Only).
+ * Tier 2 — Semantic Color Tokens.
  * Convention: `colors.[category].[role]`
  */
 export const colors = {

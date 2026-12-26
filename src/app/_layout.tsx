@@ -13,6 +13,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect, useState } from 'react';
 import { I18nManager, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { z } from 'zod';
 
 import { AnimatedSplashOverlay } from '@/components/ui/animated-splash-overlay';
 import { FeedbackHost } from '@/components/ui/feedback-host';
@@ -33,6 +34,8 @@ if (!I18nManager.isRTL) {
   I18nManager.allowRTL(true);
   I18nManager.forceRTL(true);
 }
+
+z.config(z.locales.ar());
 
 const navigationLightTheme = {
   ...DefaultTheme,
@@ -82,7 +85,7 @@ function AppNavigator() {
         styles.root,
         { backgroundColor: currentTheme.colors.surface.default },
       ]}>
-      <StatusBar style="dark" />
+      <StatusBar />
       {isAppReady ? (
         <Stack
           screenOptions={{

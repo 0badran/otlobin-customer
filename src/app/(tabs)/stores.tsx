@@ -131,7 +131,7 @@ export default function StoresTabScreen() {
                       return (
                         <FilterChip
                           key={cat.id}
-                          label={cat.nameAr}
+                          label={cat.name}
                           active={active}
                           onPress={() =>
                             setParams({ categoryId: active ? undefined : String(cat.id) })

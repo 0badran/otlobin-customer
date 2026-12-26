@@ -82,7 +82,7 @@ export const StoreCard = memo(function StoreCard({ store, onPress }: StoreCardPr
             </ThemedText>
 
             <ThemedText variant="caption" color="muted" numberOfLines={1}>
-              {`${store.categoryNameAr} • ${store.addressText}`}
+              {`${store.categoryName} • ${store.addressText}`}
             </ThemedText>
 
             {metaItems.length > 0 ? (

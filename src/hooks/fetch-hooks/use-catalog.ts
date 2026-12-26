@@ -7,6 +7,7 @@ import type {
   CategoriesResponse,
   DeliveryAreasResponse,
   HomeFeedResponse,
+  LocationCheckResponse,
   ProductDetailResponse,
   ProductSearchResponse,
   ReverseGeocodeResponse,
@@ -19,6 +20,36 @@ export function useReverseGeocode() {
   return useMutation({
     mutationFn: (coords: { lat: number; lng: number }) =>
       apiRequest<ReverseGeocodeResponse>('/api/v1/geo/reverse', {
+        auth: false,
+        query: { lat: coords.lat, lng: coords.lng },
+      }),
+  });
+}
+
+export function useCheckServiceArea(coords: { lat: number; lng: number } | null) {
+  return useQuery({
+    queryKey: queryKeys.geoCheck(coords),
+    queryFn: () =>
+      apiRequest<LocationCheckResponse>('/api/v1/geo/check', {
+        auth: false,
+        query: {
+          lat: coords!.lat,
+          lng: coords!.lng,
+        },
+      }),
+    enabled:
+      coords !== null &&
+      Number.isFinite(coords.lat) &&
+      Number.isFinite(coords.lng),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useCheckServiceAreaMutation() {
+  return useMutation({
+    mutationFn: (coords: { lat: number; lng: number }) =>
+      apiRequest<LocationCheckResponse>('/api/v1/geo/check', {
+        auth: false,
         query: { lat: coords.lat, lng: coords.lng },
       }),
   });

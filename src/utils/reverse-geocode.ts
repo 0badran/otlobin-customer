@@ -94,6 +94,74 @@ export function normalizeArabicForMatch(text: string): string {
     .replace(/\s+/g, ' ');
 }
 
+const AREA_PREFIX_REGEX = /^(?:مدينه|قريه)\s+/;
+
+/**
+ * Alternate Arabic/English spellings returned by Google Maps / OSM geocoders
+ * for matching against the backend's unified Arabic area names.
+ */
+const AREA_ALIASES = new Map<string, string[]>([
+  ['نبروه', ['nabroh', 'nabaroh', 'nabaruh', 'nabaro', 'nabaruh city']],
+  [
+    'كفر الجنينه البحري',
+    [
+      'kafr el genena el bahari',
+      'kafr al genena',
+      'kafr el genina',
+      'kafr el ginenah',
+      'kafr al-junaynah al-bahri',
+      'كفر الجنينه',
+    ],
+  ],
+  ['درين', ['dirin', 'drin', 'direen', 'derin']],
+  [
+    'العزبه الحمراء',
+    [
+      'el ezba el hamra',
+      'al ezba al hamra',
+      'ezbet el hamra',
+      'al-izbah al-hamra',
+      'العزبه الحمرا',
+      'عزبه الحمراء',
+    ],
+  ],
+  [
+    'الطيبه',
+    ['el tayba', 'al tayba', 'el tiba', 'tayba', 'taiba', 'tiba', 'teba', 'taybah', 'طيبه'],
+  ],
+  [
+    'الدروتين',
+    ['el darotin', 'el daroteen', 'al darutin', 'darotin', 'daroteen', 'دروتين'],
+  ],
+  ['نشا', ['nasha', 'nesha', 'nisha', 'nashaa']],
+  [
+    'كفر الحصه',
+    ['kafr el hessa', 'kafr el hesa', 'kafr al hissah', 'kafr el hissa', 'kafr el hisa'],
+  ],
+  ['كفر بهوت', ['kafr bahout', 'kafr bahut', 'kafr bahoot', 'kafr bahuot']],
+  ['طبنوها', ['tabnoha', 'tabnuha', 'tibnoha', 'tabnohaa', 'طبنوهه']],
+  ['تيره', ['tira', 'tirah', 'teira', 'tera']],
+  [
+    'كفر الابحر',
+    ['kafr el abhar', 'kafr al abhar', 'kafr alabhar', 'kafr elabhar'],
+  ],
+  ['طنيخ', ['tanikh', 'taneekh', 'tanekh', 'طنيخا']],
+  ['ابستو', ['abastou', 'abasto', 'abastu', 'ebesto', 'ibistu', 'بستو']],
+  ['بهوت', ['bahout', 'bahut', 'bahoot', 'bahuot']],
+  ['ميت عباد', ['mit abad', 'meet abad', 'mit abbad', 'meet abbad']],
+  ['بانوب', ['banoub', 'banub', 'banoob', 'banob']],
+  [
+    'كفر الدكروري',
+    ['kafr el dakrouri', 'kafr el dakrori', 'kafr al dakruri', 'kafr el dakroury'],
+  ],
+  ['افنيش', ['afnish', 'afneesh', 'efnish', 'afnysh', 'فنيش']],
+  [
+    'الخازندار',
+    ['el khazindar', 'al khazindar', 'el khazendar', 'khazindar', 'khazendar', 'خازندار'],
+  ],
+  ['سرسق', ['sersaq', 'serso', 'sirsu', 'sirsq', 'sirsok', 'sersoq', 'سرسو']],
+]);
+
 export function matchDeliveryAreaId(
   candidates: string[],
   areas: DeliveryAreaItem[]
@@ -105,26 +173,37 @@ export function matchDeliveryAreaId(
     .filter((c) => c.length >= 2);
   if (normalizedCandidates.length === 0) return null;
 
-  const normalizedAreas = areas.map((area) => ({
-    id: area.id,
-    ar: normalizeArabicForMatch(area.nameAr),
-    en: normalizeArabicForMatch(area.nameEn),
-  }));
+  const normalizedAreas = areas.map((area) => {
+    const normalizedName = normalizeArabicForMatch(area.name);
+    const bareName = normalizedName.replace(AREA_PREFIX_REGEX, '');
+    const aliases =
+      AREA_ALIASES.get(normalizedName) ?? AREA_ALIASES.get(bareName) ?? [];
+    const matchTerms = uniqueStrings([
+      normalizedName,
+      ...aliases.map(normalizeArabicForMatch),
+    ]);
+    return {
+      id: area.id,
+      matchTerms,
+    };
+  });
 
   // 1. Exact match first
   for (const candidate of normalizedCandidates) {
-    const exact = normalizedAreas.find(
-      (a) => (a.ar && a.ar === candidate) || (a.en && a.en === candidate)
+    const exact = normalizedAreas.find((a) =>
+      a.matchTerms.some((term) => term === candidate)
     );
     if (exact) return exact.id;
   }
 
   // 2. Partial contains match
   for (const candidate of normalizedCandidates) {
-    const partial = normalizedAreas.find(
-      (a) =>
-        (a.ar.length >= 2 && (candidate.includes(a.ar) || a.ar.includes(candidate))) ||
-        (a.en.length >= 2 && (candidate.includes(a.en) || a.en.includes(candidate)))
+    const partial = normalizedAreas.find((a) =>
+      a.matchTerms.some(
+        (term) =>
+          term.length >= 2 &&
+          (candidate.includes(term) || term.includes(candidate))
+      )
     );
     if (partial) return partial.id;
   }
@@ -158,7 +237,7 @@ export function extractAddressFromGeoReverse(
       : city ?? sanitizeGeoPart(res.addressText);
   const street = streetRaw ? streetRaw.slice(0, 255) : null;
 
-  const searchCandidates = uniqueStrings([city, ...cleanParts, res.governorate]);
+  const searchCandidates = uniqueStrings([city, ...cleanParts]);
 
   if (!shortLabel && !street && searchCandidates.length === 0) {
     return null;

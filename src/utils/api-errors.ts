@@ -1,9 +1,10 @@
 import type { ApiErrorBody } from '@/types/api/otlobin';
 
-const ERROR_CODE_MESSAGES_AR: Record<string, string> = {
+const ERROR_CODE_MESSAGES: Record<string, string> = {
   INVALID_ADDRESS: 'العنوان المختار غير صالح أو لا يتبع منطقة توصيل فعّالة.',
   ADDRESS_NOT_FOUND: 'لم يتم العثور على العنوان المطلوب.',
   INVALID_AREA: 'منطقة التوصيل غير صالحة أو غير متاحة حاليًا.',
+  LOCATION_OUT_OF_SUPPORT: 'المنطقة الحالية غير مدعومة حالياً في خدمة التوصيل.',
   EMPTY_CART: 'السلة فارغة. أضف منتجات أولاً لإتمام الطلب.',
   STORE_CLOSED: 'المتجر مغلق حاليًا ولا يستقبل طلبات.',
   STORE_NOT_APPROVED: 'هذا المتجر غير متاح حاليًا.',
@@ -115,7 +116,7 @@ export function getArabicErrorMessage(
     if (isArabicMessage(error.message)) {
       return error.message;
     }
-    return ERROR_CODE_MESSAGES_AR[error.code] ?? fallback;
+    return ERROR_CODE_MESSAGES[error.code] ?? fallback;
   }
   if (error && typeof error === 'object' && 'error' in error) {
     const body = error as ApiErrorBody;
@@ -128,8 +129,8 @@ export function getArabicErrorMessage(
     if (isArabicMessage(body.error?.message)) {
       return body.error.message;
     }
-    if (body.error?.code && ERROR_CODE_MESSAGES_AR[body.error.code]) {
-      return ERROR_CODE_MESSAGES_AR[body.error.code];
+    if (body.error?.code && ERROR_CODE_MESSAGES[body.error.code]) {
+      return ERROR_CODE_MESSAGES[body.error.code];
     }
   }
   if (error instanceof Error && error.message === 'Network request failed') {

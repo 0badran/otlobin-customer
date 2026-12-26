@@ -152,7 +152,7 @@ export default function CheckoutScreen() {
                   <View style={{ flex: 1, gap: spacing.xxs }}>
                     <ThemedText variant="bodyMedium">{addr.label}</ThemedText>
                     <ThemedText variant="caption" color="secondary">
-                      {`${addr.areaNameAr} — ${addr.street}`}
+                      {`${addr.areaName} — ${addr.street}`}
                     </ThemedText>
                   </View>
                   {selected ? (

@@ -5,6 +5,8 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { CloseButton } from '@/components/ui/close-button';
+import { NoticeBanner } from '@/components/ui/notice-banner';
+import { SearchInput } from '@/components/ui/search-input';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { ThemedText } from '@/components/ui/themed-text';
 import { APP_STRINGS } from '@/constants/strings';
@@ -15,6 +17,7 @@ import { useSelectedAddress } from '@/hooks/use-selected-address';
 import { useTheme } from '@/hooks/use-theme';
 import { getArabicErrorMessage } from '@/utils/api-errors';
 import { formatEtaRange } from '@/utils/formatters';
+import { normalizeArabicForMatch } from '@/utils/reverse-geocode';
 
 export function ProfileDeliveryAreaCard() {
   const { colors, radius, shadows, spacing } = useTheme();
@@ -23,6 +26,12 @@ export function ProfileDeliveryAreaCard() {
   const { selectedAddress } = useSelectedAddress();
 
   const [modalVisible, setModalVisible] = useState(false);
+  const [areaSearchQuery, setAreaSearchQuery] = useState('');
+
+  const closeModal = () => {
+    setModalVisible(false);
+    setAreaSearchQuery('');
+  };
 
   const {
     data: areasData,
@@ -36,6 +45,15 @@ export function ProfileDeliveryAreaCard() {
   );
 
   const areas = useMemo(() => areasData?.areas ?? [], [areasData?.areas]);
+  const filteredAreas = useMemo(() => {
+    const normalized = normalizeArabicForMatch(areaSearchQuery);
+    if (!normalized) return areas;
+    return areas.filter((area) => {
+      const name = normalizeArabicForMatch(area.name);
+      const zone = normalizeArabicForMatch(area.zoneName);
+      return name.includes(normalized) || zone.includes(normalized);
+    });
+  }, [areas, areaSearchQuery]);
   const activeAreaId = selectedAddress?.areaId ?? selectedAreaId;
 
   const activeArea = useMemo(
@@ -71,7 +89,7 @@ export function ProfileDeliveryAreaCard() {
         : null;
 
   const areaName =
-    activeArea?.nameAr ?? selectedAddress?.areaNameAr ?? APP_STRINGS.profile.chooseDeliveryArea;
+    activeArea?.name ?? selectedAddress?.areaName ?? APP_STRINGS.profile.chooseDeliveryArea;
   const areaDisplayLine =
     (activeArea || selectedAddress) && longEtaText
       ? `${areaName} — ${APP_STRINGS.profile.deliveryAreaMinutesPrefix} ${longEtaText}`
@@ -79,7 +97,7 @@ export function ProfileDeliveryAreaCard() {
 
   const handleSelectArea = (areaId: number) => {
     void setSelectedAreaId(areaId);
-    setModalVisible(false);
+    closeModal();
   };
 
   return (
@@ -119,7 +137,7 @@ export function ProfileDeliveryAreaCard() {
         transparent
         animationType="fade"
         statusBarTranslucent
-        onRequestClose={() => setModalVisible(false)}>
+        onRequestClose={closeModal}>
         <View style={styles.modalRoot}>
           <Pressable
             style={[
@@ -127,7 +145,7 @@ export function ProfileDeliveryAreaCard() {
               styles.modalBackdrop,
               { backgroundColor: colors.surface.overlay },
             ]}
-            onPress={() => setModalVisible(false)}
+            onPress={closeModal}
           />
           <View
             accessibilityViewIsModal
@@ -145,7 +163,7 @@ export function ProfileDeliveryAreaCard() {
             ]}>
             <View style={styles.rowBetween}>
               <ThemedText variant="title">{APP_STRINGS.profile.chooseDeliveryArea}</ThemedText>
-              <CloseButton onPress={() => setModalVisible(false)} />
+              <CloseButton onPress={closeModal} />
             </View>
 
             {areasLoading ? (
@@ -155,47 +173,63 @@ export function ProfileDeliveryAreaCard() {
             ) : areas.length === 0 ? (
               <EmptyState icon="map-outline" title={APP_STRINGS.home.emptyAreas} />
             ) : (
-              <ScrollView
-                style={styles.listScroll}
-                contentContainerStyle={{ gap: spacing.xs }}>
-                {areas.map((area) => {
-                  const isSelected = area.id === activeAreaId;
-                  return (
-                    <Pressable
-                      key={area.id}
-                      onPress={() => handleSelectArea(area.id)}
-                      style={({ pressed }) => [
-                        styles.areaRow,
-                        styles.rowBetween,
-                        {
-                          backgroundColor: isSelected
-                            ? colors.brand.primarySoft
-                            : pressed
-                              ? colors.surface.sunken
-                              : colors.surface.default,
-                          borderColor: isSelected ? colors.brand.primary : colors.border.subtle,
-                          borderRadius: radius.md,
-                          paddingHorizontal: spacing.md,
-                          paddingVertical: spacing.md,
-                        },
-                      ]}>
-                      <View style={[styles.flex, { gap: spacing.xxs }]}>
-                        <ThemedText variant="bodyMedium">{area.nameAr}</ThemedText>
-                        <ThemedText variant="small" color="muted">
-                          {area.zoneNameAr}
-                        </ThemedText>
-                      </View>
-                      {isSelected ? (
-                        <Ionicons
-                          name="checkmark-circle"
-                          size={20}
-                          color={colors.brand.primary}
-                        />
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
+              <>
+                <SearchInput
+                  value={areaSearchQuery}
+                  onChangeText={setAreaSearchQuery}
+                  placeholder={APP_STRINGS.addresses.searchAreaPlaceholder}
+                />
+                <ScrollView
+                  style={styles.listScroll}
+                  contentContainerStyle={{ gap: spacing.xs }}
+                  keyboardShouldPersistTaps="handled">
+                  {filteredAreas.length === 0 ? (
+                    <NoticeBanner
+                      tone="neutral"
+                      message={APP_STRINGS.addresses.noMatchingAreas}
+                      centered
+                    />
+                  ) : (
+                    filteredAreas.map((area) => {
+                      const isSelected = area.id === activeAreaId;
+                      return (
+                        <Pressable
+                          key={area.id}
+                          onPress={() => handleSelectArea(area.id)}
+                          style={({ pressed }) => [
+                            styles.areaRow,
+                            styles.rowBetween,
+                            {
+                              backgroundColor: isSelected
+                                ? colors.brand.primarySoft
+                                : pressed
+                                  ? colors.surface.sunken
+                                  : colors.surface.default,
+                              borderColor: isSelected ? colors.brand.primary : colors.border.subtle,
+                              borderRadius: radius.md,
+                              paddingHorizontal: spacing.md,
+                              paddingVertical: spacing.md,
+                            },
+                          ]}>
+                          <View style={[styles.flex, { gap: spacing.xxs }]}>
+                            <ThemedText variant="bodyMedium">{area.name}</ThemedText>
+                            <ThemedText variant="small" color="muted">
+                              {area.zoneName}
+                            </ThemedText>
+                          </View>
+                          {isSelected ? (
+                            <Ionicons
+                              name="checkmark-circle"
+                              size={20}
+                              color={colors.brand.primary}
+                            />
+                          ) : null}
+                        </Pressable>
+                      );
+                    })
+                  )}
+                </ScrollView>
+              </>
             )}
           </View>
         </View>

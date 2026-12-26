@@ -87,7 +87,7 @@ export default function SearchScreen() {
               return (
                 <FilterChip
                   key={cat.id}
-                  label={cat.nameAr}
+                  label={cat.name}
                   active={active}
                   onPress={() => setCategoryId(active ? null : cat.id)}
                   inactiveSurface="default"

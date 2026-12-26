@@ -124,6 +124,8 @@ export const APP_STRINGS = {
     emptyStoresSubtitle: "جرّب تغيير القسم أو إلغاء تصفية المتاجر المفتوحة.",
     deliveryFeeHint: "التوصيل يبدأ من",
     extraStoreHint: "لكل متجر إضافي",
+    outOfCoverageNotice: "المنطقة الحالية غير مدعومة حالياً في خدمة التوصيل",
+    changeAddressAction: "تغيير العنوان",
   },
   search: {
     title: "ابحث عن منتج",
@@ -390,6 +392,10 @@ export const APP_STRINGS = {
     useGps: "تحديد إحداثياتي الحالية (GPS)",
     gpsSuccess: "تم التقاط إحداثيات موقعك بنجاح",
     gpsError: "تعذر الحصول على الموقع. تأكد من تفعيل صلاحية الموقع.",
+    outOfCoverageNotice: "المنطقة الحالية غير مدعومة حالياً في خدمة التوصيل",
+    searchAreaPlaceholder: "ابحث عن قريتك أو منطقتك...",
+    selectAreaPlaceholder: "اختر المنطقة أو القرية",
+    noMatchingAreas: "لا توجد منطقة مطابقة للبحث",
   },
   notifications: {
     title: "الإشعارات",

@@ -480,7 +480,7 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
                           {APP_STRINGS.cart.deliveryAddressLabel}
                         </ThemedText>
                         <ThemedText variant="bodyMedium" numberOfLines={1}>
-                          {`${selectedAddress.label} - ${selectedAddress.areaNameAr} (${selectedAddress.street})`}
+                          {`${selectedAddress.label} - ${selectedAddress.areaName} (${selectedAddress.street})`}
                         </ThemedText>
                       </View>
                       <Button

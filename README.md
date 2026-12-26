@@ -1,6 +1,6 @@
 # Otlob in — Customer Mobile App (`otlobin-customer-app`)
 
-A mobile application for customers built with **Expo SDK 58**, **React Native 0.88**, and **Expo Router** (Arabic RTL, Light Mode). It allows customers to browse local stores, order from up to **4 stores in a single delivery**, track orders, and pay with Cash on Delivery (`COD`).
+A mobile application for customers built with **Expo SDK 58**, **React Native 0.88**, and **Expo Router** (Arabic RTL). It allows customers to browse local stores, order from up to **4 stores in a single delivery**, track orders, and pay with Cash on Delivery (`COD`).
 
 ## Features
 

@@ -14,6 +14,7 @@ import { BrandAvatar, BrandWordmark } from "@/components/ui/brand-logo";
 import { Button } from "@/components/ui/button";
 import { CloseButton } from "@/components/ui/close-button";
 import { NoticeBanner } from "@/components/ui/notice-banner";
+import { SearchInput } from "@/components/ui/search-input";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ThemedText } from "@/components/ui/themed-text";
 import { APP_STRINGS } from "@/constants/strings";
@@ -29,6 +30,7 @@ import { useTheme } from "@/hooks/use-theme";
 import type { DeliveryTimeInfo } from "@/types/api/otlobin";
 import { getArabicErrorMessage } from "@/utils/api-errors";
 import { formatEtaRange, formatPricePiasters } from "@/utils/formatters";
+import { normalizeArabicForMatch } from "@/utils/reverse-geocode";
 
 interface AppTopHeaderProps {
   /** Overrides delivery time info when already loaded by the parent feed (e.g. Home). */
@@ -59,6 +61,12 @@ export function AppTopHeader({
   } = useAuth();
 
   const [locationModalVisible, setLocationModalVisible] = useState(false);
+  const [areaSearchQuery, setAreaSearchQuery] = useState("");
+
+  const closeLocationModal = () => {
+    setLocationModalVisible(false);
+    setAreaSearchQuery("");
+  };
 
   const { data: notifData } = useNotificationsInfinite();
   const { addresses: savedAddresses, selectedAddress } = useSelectedAddress();
@@ -101,6 +109,16 @@ export function AppTopHeader({
 
   const areas = useMemo(() => areasData?.areas ?? [], [areasData?.areas]);
 
+  const filteredAreas = useMemo(() => {
+    const normalized = normalizeArabicForMatch(areaSearchQuery);
+    if (!normalized) return areas;
+    return areas.filter((area) => {
+      const name = normalizeArabicForMatch(area.name);
+      const zone = normalizeArabicForMatch(area.zoneName);
+      return name.includes(normalized) || zone.includes(normalized);
+    });
+  }, [areas, areaSearchQuery]);
+
   const selectedArea = useMemo(() => {
     if (!areas.length) return null;
     return areas.find((a) => a.id === selectedAreaId) ?? null;
@@ -133,9 +151,9 @@ export function AppTopHeader({
 
   const hasLocationLabel = Boolean(selectedAddress || selectedArea);
   const locationLabel = selectedAddress
-    ? `${selectedAddress.areaNameAr}، ${selectedAddress.street}`
+    ? `${selectedAddress.areaName}، ${selectedAddress.street}`
     : selectedArea
-      ? selectedArea.nameAr
+      ? selectedArea.name
       : APP_STRINGS.home.chooseDeliveryAddress;
 
   return (
@@ -298,7 +316,7 @@ export function AppTopHeader({
         visible={locationModalVisible}
         transparent
         animationType={isTablet ? "fade" : "slide"}
-        onRequestClose={() => setLocationModalVisible(false)}
+        onRequestClose={closeLocationModal}
       >
         <View
           style={[
@@ -325,13 +343,14 @@ export function AppTopHeader({
             <SectionHeader
               title={APP_STRINGS.home.deliveryAreaLabel}
               rightSlot={
-                <CloseButton onPress={() => setLocationModalVisible(false)} />
+                <CloseButton onPress={closeLocationModal} />
               }
             />
 
             <ScrollView
               style={{ maxHeight: 420 }}
               contentContainerStyle={{ gap: spacing.md }}
+              keyboardShouldPersistTaps="handled"
             >
               {isAuthenticated ? (
                 <View style={{ gap: spacing.sm }}>
@@ -347,7 +366,7 @@ export function AppTopHeader({
                         onPress={async () => {
                           await setSelectedAddressId(addr.id);
                           await setSelectedAreaId(addr.areaId);
-                          setLocationModalVisible(false);
+                          closeLocationModal();
                         }}
                         style={[
                           styles.optionRow,
@@ -382,7 +401,7 @@ export function AppTopHeader({
                             color="muted"
                             numberOfLines={1}
                           >
-                            {`${addr.areaNameAr} — ${addr.street}`}
+                            {`${addr.areaName} — ${addr.street}`}
                           </ThemedText>
                         </View>
                         {isSelected ? (
@@ -413,7 +432,7 @@ export function AppTopHeader({
                       />
                     }
                     onPress={() => {
-                      setLocationModalVisible(false);
+                      closeLocationModal();
                       push("/addresses/form");
                     }}
                   />
@@ -421,7 +440,7 @@ export function AppTopHeader({
               ) : (
                 <Pressable
                   onPress={() => {
-                    setLocationModalVisible(false);
+                    closeLocationModal();
                     push("/(auth)/login");
                   }}
                   style={[
@@ -504,58 +523,73 @@ export function AppTopHeader({
                     centered
                   />
                 ) : (
-                  areas.map((area) => {
-                    const isSelected =
-                      !selectedAddress && area.id === selectedAreaId;
-                    return (
-                      <Pressable
-                        key={area.id}
-                        onPress={async () => {
-                          await setSelectedAreaId(area.id);
-                          setLocationModalVisible(false);
-                        }}
-                        style={[
-                          styles.optionRow,
-                          {
-                            backgroundColor: isSelected
-                              ? colors.brand.primarySoft
-                              : colors.surface.default,
-                            borderColor: isSelected
-                              ? colors.border.focus
-                              : colors.border.default,
-                            borderRadius: radius.md,
-                            padding: spacing.md,
-                          },
-                        ]}
-                      >
-                        <View style={[styles.flex, { gap: spacing.xxs }]}>
-                          <ThemedText variant="bodyMedium">
-                            {area.nameAr}
-                          </ThemedText>
-                          {area.description ? (
-                            <ThemedText variant="small" color="muted">
-                              {area.description}
-                            </ThemedText>
-                          ) : (
-                            <ThemedText variant="small" color="muted">
-                              {area.zoneNameAr}
-                              {areasData?.showDeliveryFeeBeforeCart &&
-                              area.baseDeliveryFeePiasters !== undefined
-                                ? ` • ${formatPricePiasters(area.baseDeliveryFeePiasters)}`
-                                : ""}
-                            </ThemedText>
-                          )}
-                        </View>
-                        {isSelected ? (
-                          <Ionicons
-                            name="checkmark-circle"
-                            size={20}
-                            color={colors.brand.onPrimarySoft}
-                          />
-                        ) : null}
-                      </Pressable>
-                    );
-                  })
+                  <>
+                    <SearchInput
+                      value={areaSearchQuery}
+                      onChangeText={setAreaSearchQuery}
+                      placeholder={APP_STRINGS.addresses.searchAreaPlaceholder}
+                    />
+                    {filteredAreas.length === 0 ? (
+                      <NoticeBanner
+                        tone="neutral"
+                        message={APP_STRINGS.addresses.noMatchingAreas}
+                        centered
+                      />
+                    ) : (
+                      filteredAreas.map((area) => {
+                        const isSelected =
+                          !selectedAddress && area.id === selectedAreaId;
+                        return (
+                          <Pressable
+                            key={area.id}
+                            onPress={async () => {
+                              await setSelectedAreaId(area.id);
+                              closeLocationModal();
+                            }}
+                            style={[
+                              styles.optionRow,
+                              {
+                                backgroundColor: isSelected
+                                  ? colors.brand.primarySoft
+                                  : colors.surface.default,
+                                borderColor: isSelected
+                                  ? colors.border.focus
+                                  : colors.border.default,
+                                borderRadius: radius.md,
+                                padding: spacing.md,
+                              },
+                            ]}
+                          >
+                            <View style={[styles.flex, { gap: spacing.xxs }]}>
+                              <ThemedText variant="bodyMedium">
+                                {area.name}
+                              </ThemedText>
+                              {area.description ? (
+                                <ThemedText variant="small" color="muted">
+                                  {area.description}
+                                </ThemedText>
+                              ) : (
+                                <ThemedText variant="small" color="muted">
+                                  {area.zoneName}
+                                  {areasData?.showDeliveryFeeBeforeCart &&
+                                  area.baseDeliveryFeePiasters !== undefined
+                                    ? ` • ${formatPricePiasters(area.baseDeliveryFeePiasters)}`
+                                    : ""}
+                                </ThemedText>
+                              )}
+                            </View>
+                            {isSelected ? (
+                              <Ionicons
+                                name="checkmark-circle"
+                                size={20}
+                                color={colors.brand.onPrimarySoft}
+                              />
+                            ) : null}
+                          </Pressable>
+                        );
+                      })
+                    )}
+                  </>
                 )}
               </View>
             </ScrollView>

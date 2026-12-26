@@ -91,7 +91,7 @@ export default function AddressesScreen() {
                     </View>
 
                     <ThemedText variant="body" color="secondary">
-                      {`${addr.areaNameAr} — ${addr.street}`}
+                      {`${addr.areaName} — ${addr.street}`}
                     </ThemedText>
 
                     {addr.building || addr.floor || addr.apartment ? (

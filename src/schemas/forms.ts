@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { APP_STRINGS } from '@/constants/strings';
+import { normalizeDigits } from '@/utils/digits';
 
 export const EGYPT_PHONE_REGEX = /^01[0125][0-9]{8}$/;
 
@@ -22,7 +23,8 @@ export const otpSchema = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, APP_STRINGS.auth.invalidOtp),
+    .transform(normalizeDigits)
+    .pipe(z.string().regex(/^\d{6}$/, APP_STRINGS.auth.invalidOtp)),
 });
 export type OtpFormValues = z.infer<typeof otpSchema>;
 
@@ -59,20 +61,29 @@ export const addressFormSchema = z.object({
   building: z.string().trim().max(60, 'الحد الأقصى 60 حرفًا.'),
   floor: z.string().trim().max(20, 'الحد الأقصى 20 حرفًا.'),
   apartment: z.string().trim().max(20, 'الحد الأقصى 20 حرفًا.'),
-  phone: z.string().trim().regex(EGYPT_PHONE_REGEX, APP_STRINGS.auth.invalidPhone),
+  phone: z
+    .string()
+    .trim()
+    .transform(normalizeDigits)
+    .pipe(z.string().regex(EGYPT_PHONE_REGEX, APP_STRINGS.auth.invalidPhone)),
   secondaryPhone: z
     .string()
     .trim()
+    .transform(normalizeDigits)
     .refine(
       (val) => val === '' || EGYPT_PHONE_REGEX.test(val),
       APP_STRINGS.auth.invalidPhone
     ),
   lat: z
     .string()
-    .refine((val) => val.trim() !== '' && Number.isFinite(Number(val)), 'إحداثيات العرض غير صالحة.'),
+    .trim()
+    .transform(normalizeDigits)
+    .refine((val) => val !== '' && Number.isFinite(Number(val)), 'إحداثيات العرض غير صالحة.'),
   lng: z
     .string()
-    .refine((val) => val.trim() !== '' && Number.isFinite(Number(val)), 'إحداثيات الطول غير صالحة.'),
+    .trim()
+    .transform(normalizeDigits)
+    .refine((val) => val !== '' && Number.isFinite(Number(val)), 'إحداثيات الطول غير صالحة.'),
   isDefault: z.boolean(),
 });
 export type AddressFormValues = z.infer<typeof addressFormSchema>;
@@ -91,7 +102,8 @@ export const changeEmailVerifySchema = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, APP_STRINGS.auth.invalidOtp),
+    .transform(normalizeDigits)
+    .pipe(z.string().regex(/^\d{6}$/, APP_STRINGS.auth.invalidOtp)),
 });
 export type ChangeEmailVerifyValues = z.infer<typeof changeEmailVerifySchema>;
 

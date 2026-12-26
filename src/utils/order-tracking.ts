@@ -56,7 +56,7 @@ export function buildTimelineTimeMap(
 
 export function buildTrackingAddressLine(snapshot?: AddressSnapshot): string | null {
   if (!snapshot) return null;
-  const parts = [snapshot.areaNameAr, snapshot.street];
+  const parts = [snapshot.areaName, snapshot.street];
   if (snapshot.building) {
     parts.push(`${APP_STRINGS.addresses.buildingField} ${snapshot.building}`);
   }
