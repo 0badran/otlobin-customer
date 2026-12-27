@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Crypto from 'expo-crypto';
 import { Stack, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AuthGateCard } from '@/components/domain/auth-gate-card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { NoticeBanner } from '@/components/ui/notice-banner';
@@ -17,14 +18,16 @@ import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS, SUBSTITUTION_PREFERENCE_OPTIONS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
 import { useCart } from '@/hooks/fetch-hooks/use-cart';
+import { useAddresses } from '@/hooks/fetch-hooks/use-customer';
 import { useCheckout } from '@/hooks/fetch-hooks/use-orders';
 import { useResponsive } from '@/hooks/use-responsive';
 import { useSelectedAddress } from '@/hooks/use-selected-address';
 import { useTheme } from '@/hooks/use-theme';
 import { showToast } from '@/stores/feedback-store';
 import type { SubstitutionPreference } from '@/types/api/otlobin';
-import { getArabicErrorMessage } from '@/utils/api-errors';
-import { formatPricePiasters } from '@/utils/formatters';
+import { ApiClientError, getArabicErrorMessage } from '@/utils/api-errors';
+import { formatDeliveryAreaLabel, formatPricePiasters } from '@/utils/formatters';
+import { formatAddressLine } from '@/utils/reverse-geocode';
 
 export default function CheckoutScreen() {
   const { push, replace } = useRouter();
@@ -34,9 +37,17 @@ export default function CheckoutScreen() {
   const { addresses, selectedAddress: activeAddress, activeAddressId, isLoading: loadingAddresses } =
     useSelectedAddress();
 
+  const { refetch: refetchAddresses } = useAddresses();
   const { data: cartData, isLoading: loadingCart, error: cartError, refetch } =
     useCart(activeAddressId);
   const { mutateAsync: checkout, isPending, error: checkoutError } = useCheckout();
+
+  useEffect(() => {
+    if (cartError instanceof ApiClientError && cartError.code === 'ADDRESS_NOT_FOUND') {
+      void setSelectedAddressId(null);
+      void refetchAddresses();
+    }
+  }, [cartError, setSelectedAddressId, refetchAddresses]);
 
   const [substitutionPreference, setSubstitutionPreference] =
     useState<SubstitutionPreference>('refund');
@@ -98,6 +109,20 @@ export default function CheckoutScreen() {
     );
   }
 
+  const deliveryCoverageError = cart.deliveryCoverageError ?? null;
+  const deliveryAreaLabel = formatDeliveryAreaLabel(
+    cart.deliveryFeeBreakdown?.areaName,
+    cart.deliveryFeeBreakdown?.areaMatchType
+  );
+  const isCheckoutDisabled =
+    !activeAddress ||
+    activeAddress.isSupported === false ||
+    Boolean(deliveryCoverageError) ||
+    cart.hasUnavailableItems;
+  const isLocationCheckoutError =
+    checkoutError instanceof ApiClientError &&
+    checkoutError.code === 'LOCATION_OUT_OF_SUPPORT';
+
   return (
     <ThemedView style={styles.flex}>
       <Stack.Screen options={{ title: APP_STRINGS.checkout.title }} />
@@ -136,26 +161,61 @@ export default function CheckoutScreen() {
           ) : (
             addresses.map((addr) => {
               const selected = addr.id === activeAddressId;
+              const isUnsupported = addr.isSupported === false;
+              const addressLine = formatAddressLine({
+                areaName: addr.areaName,
+                areaMatchType: addr.areaMatchType,
+                street: addr.street,
+              });
               return (
                 <Pressable
                   key={addr.id}
-                  onPress={() => void setSelectedAddressId(addr.id)}
+                  onPress={() => {
+                    if (isUnsupported) {
+                      push({
+                        pathname: '/addresses/form',
+                        params: { id: String(addr.id) },
+                      });
+                      return;
+                    }
+                    void setSelectedAddressId(addr.id);
+                  }}
                   style={[
                     styles.selectCard,
                     {
-                      backgroundColor: selected ? colors.brand.primarySoft : colors.surface.raised,
-                      borderColor: selected ? colors.border.focus : colors.border.default,
+                      backgroundColor:
+                        selected && !isUnsupported
+                          ? colors.brand.primarySoft
+                          : colors.surface.raised,
+                      borderColor: isUnsupported
+                        ? colors.status.warning
+                        : selected
+                          ? colors.border.focus
+                          : colors.border.default,
                       borderRadius: radius.md,
                       padding: spacing.md,
                     },
                   ]}>
                   <View style={{ flex: 1, gap: spacing.xxs }}>
-                    <ThemedText variant="bodyMedium">{addr.label}</ThemedText>
+                    <View style={[styles.addressTitleRow, { gap: spacing.xs }]}>
+                      <ThemedText variant="bodyMedium">{addr.label}</ThemedText>
+                      {isUnsupported ? (
+                        <Badge
+                          label={APP_STRINGS.addresses.unsupportedBadge}
+                          tone="warning"
+                        />
+                      ) : null}
+                    </View>
                     <ThemedText variant="caption" color="secondary">
-                      {`${addr.areaName} — ${addr.street}`}
+                      {addressLine}
                     </ThemedText>
+                    {isUnsupported ? (
+                      <ThemedText variant="small" color="warning">
+                        {APP_STRINGS.addresses.editLocationOnMap}
+                      </ThemedText>
+                    ) : null}
                   </View>
-                  {selected ? (
+                  {selected && !isUnsupported ? (
                     <Ionicons name="checkmark-circle" size={20} color={colors.brand.onPrimarySoft} />
                   ) : null}
                 </Pressable>
@@ -212,17 +272,38 @@ export default function CheckoutScreen() {
           </ThemedText>
         </Card>
 
+        {deliveryCoverageError ? (
+          <NoticeBanner
+            tone="warning"
+            message={deliveryCoverageError}
+            actionLabel={APP_STRINGS.cart.changeAddressBtn}
+            onAction={() => push('/addresses')}
+          />
+        ) : null}
+
         {/* Order Summary */}
         <Card elevated style={{ gap: spacing.sm }}>
           <SummaryRow
             label={APP_STRINGS.cart.subtotal}
             value={formatPricePiasters(cart.subtotalPiasters)}
           />
-          {cart.deliveryFeeBreakdown ? (
-            <SummaryRow
-              label={APP_STRINGS.cart.deliveryFee}
-              value={formatPricePiasters(cart.deliveryFeeBreakdown.totalDeliveryFeePiasters)}
-            />
+          {!deliveryCoverageError && cart.deliveryFeeBreakdown ? (
+            <>
+              <SummaryRow
+                label={
+                  deliveryAreaLabel
+                    ? `${APP_STRINGS.cart.deliveryFee} (${deliveryAreaLabel})`
+                    : APP_STRINGS.cart.deliveryFee
+                }
+                value={formatPricePiasters(cart.deliveryFeeBreakdown.baseDeliveryFeePiasters)}
+              />
+              {cart.deliveryFeeBreakdown.extraStopsFeePiasters > 0 ? (
+                <SummaryRow
+                  label={APP_STRINGS.cart.extraStopsFee}
+                  value={formatPricePiasters(cart.deliveryFeeBreakdown.extraStopsFeePiasters)}
+                />
+              ) : null}
+            </>
           ) : null}
           {cart.appliedDebtPiasters > 0 ? (
             <SummaryRow
@@ -239,13 +320,22 @@ export default function CheckoutScreen() {
         </Card>
 
         {checkoutError ? (
-          <NoticeBanner tone="danger" message={getArabicErrorMessage(checkoutError)} />
+          <NoticeBanner
+            tone="danger"
+            message={getArabicErrorMessage(checkoutError)}
+            actionLabel={
+              isLocationCheckoutError ? APP_STRINGS.cart.changeAddressBtn : undefined
+            }
+            onAction={
+              isLocationCheckoutError ? () => push('/addresses') : undefined
+            }
+          />
         ) : null}
 
         {isLargeTablet ? (
           <Button
             title={APP_STRINGS.checkout.placeOrder}
-            disabled={!activeAddress || cart.hasUnavailableItems}
+            disabled={isCheckoutDisabled}
             loading={isPending}
             fullWidth
             size="lg"
@@ -270,7 +360,7 @@ export default function CheckoutScreen() {
           <ResponsiveContainer variant="reading">
             <Button
               title={APP_STRINGS.checkout.placeOrder}
-              disabled={!activeAddress || cart.hasUnavailableItems}
+              disabled={isCheckoutDisabled}
               loading={isPending}
               fullWidth
               size="lg"
@@ -292,6 +382,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderCurve: 'continuous',
+  },
+  addressTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
   },
   footer: {
     borderTopWidth: 1,

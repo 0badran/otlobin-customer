@@ -30,7 +30,10 @@ import { useTheme } from "@/hooks/use-theme";
 import type { DeliveryTimeInfo } from "@/types/api/otlobin";
 import { getArabicErrorMessage } from "@/utils/api-errors";
 import { formatEtaRange, formatPricePiasters } from "@/utils/formatters";
-import { normalizeArabicForMatch } from "@/utils/reverse-geocode";
+import {
+  formatAddressLine,
+  normalizeArabicForMatch,
+} from "@/utils/reverse-geocode";
 
 interface AppTopHeaderProps {
   /** Overrides delivery time info when already loaded by the parent feed (e.g. Home). */
@@ -151,7 +154,12 @@ export function AppTopHeader({
 
   const hasLocationLabel = Boolean(selectedAddress || selectedArea);
   const locationLabel = selectedAddress
-    ? `${selectedAddress.areaName}، ${selectedAddress.street}`
+    ? formatAddressLine({
+        areaName: selectedAddress.areaName,
+        areaMatchType: selectedAddress.areaMatchType,
+        street: selectedAddress.street,
+        separator: "، ",
+      })
     : selectedArea
       ? selectedArea.name
       : APP_STRINGS.home.chooseDeliveryAddress;
@@ -360,10 +368,24 @@ export function AppTopHeader({
 
                   {savedAddresses.map((addr) => {
                     const isSelected = selectedAddress?.id === addr.id;
+                    const isUnsupported = addr.isSupported === false;
+                    const addressLine = formatAddressLine({
+                      areaName: addr.areaName,
+                      areaMatchType: addr.areaMatchType,
+                      street: addr.street,
+                    });
                     return (
                       <Pressable
                         key={addr.id}
                         onPress={async () => {
+                          if (isUnsupported) {
+                            closeLocationModal();
+                            push({
+                              pathname: "/addresses/form",
+                              params: { id: String(addr.id) },
+                            });
+                            return;
+                          }
                           await setSelectedAddressId(addr.id);
                           await setSelectedAreaId(addr.areaId);
                           closeLocationModal();
@@ -374,9 +396,11 @@ export function AppTopHeader({
                             backgroundColor: isSelected
                               ? colors.brand.primarySoft
                               : colors.surface.default,
-                            borderColor: isSelected
-                              ? colors.border.focus
-                              : colors.border.default,
+                            borderColor: isUnsupported
+                              ? colors.status.warning
+                              : isSelected
+                                ? colors.border.focus
+                                : colors.border.default,
                             borderRadius: radius.md,
                             padding: spacing.md,
                           },
@@ -384,7 +408,7 @@ export function AppTopHeader({
                       >
                         <View style={[styles.flex, { gap: spacing.xxs }]}>
                           <View
-                            style={[styles.optionTitleRow, { gap: spacing.xs }]}
+                            style={[styles.optionTitleRow, { gap: spacing.xs, flexWrap: "wrap" }]}
                           >
                             <ThemedText variant="bodyMedium">
                               {addr.label}
@@ -395,16 +419,22 @@ export function AppTopHeader({
                                 tone="brand"
                               />
                             ) : null}
+                            {isUnsupported ? (
+                              <Badge
+                                label={APP_STRINGS.addresses.unsupportedBadge}
+                                tone="warning"
+                              />
+                            ) : null}
                           </View>
                           <ThemedText
                             variant="small"
                             color="muted"
                             numberOfLines={1}
                           >
-                            {`${addr.areaName} — ${addr.street}`}
+                            {addressLine}
                           </ThemedText>
                         </View>
-                        {isSelected ? (
+                        {isSelected && !isUnsupported ? (
                           <Ionicons
                             name="checkmark-circle"
                             size={20}

@@ -89,7 +89,19 @@ export const addressFormSchema = z.object({
 export type AddressFormValues = z.infer<typeof addressFormSchema>;
 
 export const editProfileSchema = z.object({
-  name: z.string().trim().min(1, APP_STRINGS.common.requiredField),
+  name: z
+    .string()
+    .trim()
+    .min(2, APP_STRINGS.auth.invalidNameLength)
+    .max(120, APP_STRINGS.auth.invalidNameLength),
+  phone: z
+    .string()
+    .trim()
+    .transform(normalizeDigits)
+    .refine(
+      (val) => val === '' || EGYPT_PHONE_REGEX.test(val),
+      APP_STRINGS.auth.invalidPhone
+    ),
 });
 export type EditProfileFormValues = z.infer<typeof editProfileSchema>;
 
@@ -106,6 +118,35 @@ export const changeEmailVerifySchema = z.object({
     .pipe(z.string().regex(/^\d{6}$/, APP_STRINGS.auth.invalidOtp)),
 });
 export type ChangeEmailVerifyValues = z.infer<typeof changeEmailVerifySchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, APP_STRINGS.profile.currentPasswordRequired),
+    newPassword: z
+      .string()
+      .min(6, APP_STRINGS.auth.invalidPasswordLength)
+      .max(100, APP_STRINGS.auth.invalidPasswordLength),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: APP_STRINGS.auth.passwordsMismatch,
+    path: ['confirmPassword'],
+  });
+export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
+
+export const setPasswordSchema = z
+  .object({
+    newPassword: z
+      .string()
+      .min(6, APP_STRINGS.auth.invalidPasswordLength)
+      .max(100, APP_STRINGS.auth.invalidPasswordLength),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: APP_STRINGS.auth.passwordsMismatch,
+    path: ['confirmPassword'],
+  });
+export type SetPasswordFormValues = z.infer<typeof setPasswordSchema>;
 
 export const reportIssueSchema = z.object({
   description: z

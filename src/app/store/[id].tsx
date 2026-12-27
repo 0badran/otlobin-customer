@@ -647,7 +647,9 @@ export default function StoreScreen() {
               </View>
 
               <ThemedText variant="caption" color="muted" numberOfLines={2}>
-                {`${store.categoryName} • ${store.addressText}`}
+                {store.addressText?.trim()
+                  ? `${store.categoryName} • ${store.addressText.trim()}`
+                  : store.categoryName}
               </ThemedText>
 
               {(() => {

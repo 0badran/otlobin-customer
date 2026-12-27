@@ -3,57 +3,70 @@
  * Source: github.com/0badran/Otlobin-api, branch `main`, commit 63fef0f (2026-12-20).
  */
 
-export type UserRole = 'customer' | 'store_user' | 'driver' | 'shipping_company' | 'admin';
+export type UserRole =
+  | "customer"
+  | "store_user"
+  | "driver"
+  | "shipping_company"
+  | "admin";
 
-export type UnitType = 'piece' | 'kg' | 'gram' | 'pack' | 'amount_pack';
+export type UnitType = "piece" | "kg" | "gram" | "pack" | "amount_pack";
 
-export type DiscountType = 'none' | 'percentage' | 'fixed';
+export type DiscountType = "none" | "percentage" | "fixed";
 
 export type CustomerDisplayStatus =
-  | 'preparing_order'
-  | 'out_for_delivery'
-  | 'delivered'
-  | 'cancelled';
+  | "preparing_order"
+  | "out_for_delivery"
+  | "delivered"
+  | "cancelled";
 
 export type CustomerTimelineStatus = CustomerDisplayStatus;
 
-export type CustomerOrderFilter = 'active' | 'completed' | 'cancelled';
+export type CustomerOrderFilter = "active" | "completed" | "cancelled";
 
 export type StopStatus =
-  | 'awaiting_store'
-  | 'accepted'
-  | 'rejected'
-  | 'timed_out'
-  | 'driver_arrived'
-  | 'picked_up'
-  | 'returning'
-  | 'returned'
-  | 'emergency_cancelled'
-  | 'customer_cancelled';
+  | "awaiting_store"
+  | "accepted"
+  | "rejected"
+  | "timed_out"
+  | "driver_arrived"
+  | "picked_up"
+  | "returning"
+  | "returned"
+  | "emergency_cancelled"
+  | "customer_cancelled";
 
-export type SubstitutionPreference = 'refund' | 'substitute';
+export type SubstitutionPreference = "refund" | "substitute";
 
-export type OrderIssueType = 'missing_item' | 'damaged' | 'expired' | 'wrong_item';
+export type OrderIssueType =
+  | "missing_item"
+  | "damaged"
+  | "expired"
+  | "wrong_item";
 
-export type OrderIssueStatus = 'open' | 'under_review' | 'resolved' | 'rejected';
+export type OrderIssueStatus =
+  | "open"
+  | "under_review"
+  | "resolved"
+  | "rejected";
 
 export type ItemUnavailabilityReason =
-  | 'PRODUCT_ARCHIVED'
-  | 'PRODUCT_PAUSED'
-  | 'VARIANT_ARCHIVED'
-  | 'VARIANT_PAUSED';
+  | "PRODUCT_ARCHIVED"
+  | "PRODUCT_PAUSED"
+  | "VARIANT_ARCHIVED"
+  | "VARIANT_PAUSED";
 
 export type ReorderSkipReason =
-  | 'ITEM_REMOVED'
-  | 'STORE_UNAVAILABLE'
-  | 'STORE_CLOSED'
-  | 'MAX_QTY_EXCEEDED'
-  | 'MAX_STORES_EXCEEDED'
-  | 'MULTI_STOP_NOT_ALLOWED'
-  | 'PRODUCT_ARCHIVED'
-  | 'PRODUCT_PAUSED'
-  | 'VARIANT_ARCHIVED'
-  | 'VARIANT_PAUSED';
+  | "ITEM_REMOVED"
+  | "STORE_UNAVAILABLE"
+  | "STORE_CLOSED"
+  | "MAX_QTY_EXCEEDED"
+  | "MAX_STORES_EXCEEDED"
+  | "MULTI_STOP_NOT_ALLOWED"
+  | "PRODUCT_ARCHIVED"
+  | "PRODUCT_PAUSED"
+  | "VARIANT_ARCHIVED"
+  | "VARIANT_PAUSED";
 
 export interface StoreCategory {
   id: number;
@@ -76,7 +89,7 @@ export interface StoreListItem {
   name: string;
   logoUrl: string | null;
   coverUrl: string | null;
-  addressText: string;
+  addressText: string | null;
   categoryId: number;
   categoryName: string;
   isOpen: boolean;
@@ -138,7 +151,9 @@ export interface FeaturedProductsResponse {
   products: FeaturedProductItem[];
 }
 
-export type DeliveryTimeSource = 'nearest_shipping_company' | 'default_settings';
+export type DeliveryTimeSource =
+  | "nearest_shipping_company"
+  | "default_settings";
 
 export interface DeliveryTimeInfo {
   baseDeliveryMinutes: number;
@@ -174,7 +189,7 @@ export interface StoreDetail {
   categoryId: number;
   categoryName: string;
   phone: string;
-  addressText: string;
+  addressText: string | null;
   isOpen: boolean;
   closesAt?: string | null;
   opensAt?: string | null;
@@ -316,6 +331,11 @@ export interface Address {
   id: number;
   userId: number;
   areaId: number;
+  zoneId?: number | null;
+  zoneName?: string | null;
+  areaMatchType?: DeliveryAreaMatchType | null;
+  areaDistanceMeters?: number | null;
+  isSupported?: boolean;
   label: string;
   street: string;
   building: string | null;
@@ -349,7 +369,7 @@ export interface MessageResponse {
 export interface CustomerProfile {
   id: number;
   name: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   avatarUrl: string | null;
   createdAt: string;
@@ -365,6 +385,23 @@ export interface CustomerProfileResponse {
 export interface EmailChangeRequestedResponse {
   message: string;
   expiresInSeconds: number;
+}
+
+export interface UpdateCustomerProfilePayload {
+  name?: string;
+  phone?: string;
+  avatar?: { uri: string; name: string; type: string } | null;
+}
+
+export interface UpdatePasswordPayload {
+  currentPassword?: string;
+  newPassword: string;
+}
+
+export interface UpdatePasswordResponse {
+  message: string;
+  requiresRelogin: boolean;
+  hasPassword: boolean;
 }
 
 export interface CustomerIssue {
@@ -422,6 +459,8 @@ export interface DeliveryFeeBreakdown {
   areaName: string | null;
   zoneId: number | null;
   zoneName: string | null;
+  areaMatchType?: DeliveryAreaMatchType | null;
+  areaDistanceMeters?: number | null;
   baseDeliveryFeePiasters: number;
   extraStopsFeePiasters: number;
   totalDeliveryFeePiasters: number;
@@ -433,6 +472,7 @@ export interface CustomerCart {
   hasUnavailableItems: boolean;
   stopsCount: number;
   subtotalPiasters: number;
+  deliveryCoverageError: string | null;
   deliveryFeeBreakdown: DeliveryFeeBreakdown | null;
   appliedDebtPiasters: number;
   totalCustomerDuePiasters: number;
@@ -576,7 +616,7 @@ export interface TrackingDriver {
   lastPosition: { lat: number; lng: number; updatedAt: string | null } | null;
 }
 
-export type TrackingDistanceMode = 'stores_range' | 'driver_to_customer';
+export type TrackingDistanceMode = "stores_range" | "driver_to_customer";
 
 export interface TrackingDistanceRange {
   min: number;
@@ -624,7 +664,7 @@ export interface OrderItemDecisionResolvedEvent {
   parentOrderId: number;
   orderNumber: string;
   itemName: string;
-  outcome: 'substituted' | 'refunded';
+  outcome: "substituted" | "refunded";
   chargedUnitPricePiasters: number;
   quantity: number;
 }
@@ -747,6 +787,20 @@ export interface HealthResponse {
   brand: string;
 }
 
+export type DeliveryAreaMatchType = "direct" | "nearest";
+
+export interface GeoDeliveryAreaPreview {
+  id: number;
+  name: string;
+  displayName: string;
+  zoneId: number;
+  zoneName: string;
+  matchType: DeliveryAreaMatchType;
+  distanceMeters: number;
+  baseDeliveryFeePiasters?: number;
+  extraStoreFeePiasters?: number;
+}
+
 export interface ServiceRegionSummary {
   code: string;
   name: string;
@@ -761,6 +815,7 @@ export interface ServiceCoverageResult {
 export interface LocationCheckResponse extends ServiceCoverageResult {
   lat: number;
   lng: number;
+  deliveryArea: GeoDeliveryAreaPreview | null;
 }
 
 export interface ReverseGeocodeResponse {
@@ -772,6 +827,7 @@ export interface ReverseGeocodeResponse {
   supported: boolean;
   region: ServiceRegionSummary | null;
   coverageMessage: string | null;
+  deliveryArea: GeoDeliveryAreaPreview | null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -816,11 +872,10 @@ export interface AppleAuthPayload {
 
 export interface DeviceTokenPayload {
   token: string;
-  platform: 'ios' | 'android' | 'web';
+  platform: "ios" | "android" | "web";
 }
 
 export interface CreateAddressPayload {
-  areaId: number;
   label: string;
   street: string;
   building?: string;

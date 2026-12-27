@@ -29,8 +29,13 @@ import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppStore } from '@/stores/app-store';
 import { showDialog, showToast } from '@/stores/feedback-store';
-import { getArabicErrorMessage } from '@/utils/api-errors';
-import { formatPricePiasters, formatProductsCount } from '@/utils/formatters';
+import { ApiClientError, getArabicErrorMessage } from '@/utils/api-errors';
+import {
+  formatDeliveryAreaLabel,
+  formatPricePiasters,
+  formatProductsCount,
+} from '@/utils/formatters';
+import { formatAddressLine } from '@/utils/reverse-geocode';
 
 function CodPaymentCard() {
   const { colors, spacing } = useTheme();
@@ -62,18 +67,29 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
   const removeGuestCartItem = useAppStore((s) => s.removeGuestCartItem);
 
   const { data: areasData } = useDeliveryAreas();
-  const { data: addressesData } = useAddresses();
+  const { data: addressesData, refetch: refetchAddresses } = useAddresses();
   const addresses = useMemo(() => addressesData?.addresses ?? [], [addressesData?.addresses]);
 
   useEffect(() => {
     if (!isAuthenticated || addresses.length === 0) return;
     if (!selectedAddressId || !addresses.some((a) => a.id === selectedAddressId)) {
-      const def = addresses.find((a) => a.isDefault) ?? addresses[0];
+      const def =
+        addresses.find((a) => a.isDefault && a.isSupported !== false) ??
+        addresses.find((a) => a.isSupported !== false) ??
+        addresses.find((a) => a.isDefault) ??
+        addresses[0];
       if (def) void setSelectedAddressId(def.id);
     }
   }, [isAuthenticated, addresses, selectedAddressId, setSelectedAddressId]);
 
   const { data, isLoading, error, refetch } = useCart(selectedAddressId);
+
+  useEffect(() => {
+    if (error instanceof ApiClientError && error.code === 'ADDRESS_NOT_FOUND') {
+      void setSelectedAddressId(null);
+      void refetchAddresses();
+    }
+  }, [error, setSelectedAddressId, refetchAddresses]);
   const { mutate: updateItem } = useUpdateCartItem();
   const { mutate: removeItem } = useRemoveCartItem();
   const { mutate: clearCart, isPending: isClearing } = useClearCart();
@@ -405,8 +421,15 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
   }
 
   const isEmpty = !cart || flattenedServerItems.length === 0;
+  const deliveryCoverageError = cart?.deliveryCoverageError ?? null;
+  const deliveryAreaLabel = formatDeliveryAreaLabel(
+    cart?.deliveryFeeBreakdown?.areaName,
+    cart?.deliveryFeeBreakdown?.areaMatchType
+  );
   const canCheckout =
     Boolean(selectedAddress) &&
+    selectedAddress?.isSupported !== false &&
+    !deliveryCoverageError &&
     !isEmpty &&
     !cart.hasUnavailableItems &&
     cart.minOrderCheck.satisfied &&
@@ -480,7 +503,12 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
                           {APP_STRINGS.cart.deliveryAddressLabel}
                         </ThemedText>
                         <ThemedText variant="bodyMedium" numberOfLines={1}>
-                          {`${selectedAddress.label} - ${selectedAddress.areaName} (${selectedAddress.street})`}
+                          {`${selectedAddress.label} - ${formatAddressLine({
+                            areaName: selectedAddress.areaName,
+                            areaMatchType: selectedAddress.areaMatchType,
+                            street: selectedAddress.street,
+                            separator: '، ',
+                          })}`}
                         </ThemedText>
                       </View>
                       <Button
@@ -491,6 +519,15 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
                       />
                     </View>
                   </Card>
+                ) : null}
+
+                {deliveryCoverageError ? (
+                  <NoticeBanner
+                    tone="warning"
+                    message={deliveryCoverageError}
+                    actionLabel={APP_STRINGS.cart.changeAddressBtn}
+                    onAction={() => push('/addresses')}
+                  />
                 ) : null}
 
                 {cart.hasUnavailableItems ? (
@@ -570,10 +607,14 @@ export function CartView({ isTab = false }: { isTab?: boolean }) {
                     value={formatPricePiasters(cart.subtotalPiasters)}
                   />
 
-                  {cart.deliveryFeeBreakdown ? (
+                  {!deliveryCoverageError && cart.deliveryFeeBreakdown ? (
                     <>
                       <SummaryRow
-                        label={APP_STRINGS.cart.deliveryFee}
+                        label={
+                          deliveryAreaLabel
+                            ? `${APP_STRINGS.cart.deliveryFee} (${deliveryAreaLabel})`
+                            : APP_STRINGS.cart.deliveryFee
+                        }
                         value={formatPricePiasters(cart.deliveryFeeBreakdown.baseDeliveryFeePiasters)}
                       />
                       {cart.deliveryFeeBreakdown.extraStopsFeePiasters > 0 ? (

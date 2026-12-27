@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/hooks/fetch-hooks/query-keys';
-import { apiRequest } from '@/services/api/client';
+import { useAuth } from "@/contexts/auth-context";
+import { queryKeys } from "@/hooks/fetch-hooks/query-keys";
+import { apiRequest } from "@/services/api/client";
 import type {
   AddressListResponse,
   AddressResponse,
@@ -12,25 +12,52 @@ import type {
   EmailChangeRequestedResponse,
   MessageResponse,
   UpdateAddressPayload,
-} from '@/types/api/otlobin';
+  UpdateCustomerProfilePayload,
+  UpdatePasswordPayload,
+  UpdatePasswordResponse,
+} from "@/types/api/otlobin";
 
 export function useCustomerMe() {
   const { isAuthenticated } = useAuth();
   return useQuery({
     queryKey: queryKeys.me,
-    queryFn: () => apiRequest<CustomerProfileResponse>('/api/v1/customer/me'),
+    queryFn: () => apiRequest<CustomerProfileResponse>("/api/v1/customer/me"),
     enabled: isAuthenticated,
   });
 }
 
-export function useUpdateCustomerName() {
+export function useUpdateCustomerProfile() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (name: string) =>
-      apiRequest<CustomerProfileResponse>('/api/v1/customer/me', {
-        method: 'PATCH',
-        body: { name },
-      }),
+    mutationFn: (payload: UpdateCustomerProfilePayload) => {
+      if (payload.avatar) {
+        const formData = new FormData();
+        if (payload.name !== undefined) {
+          formData.append("name", payload.name);
+        }
+        if (payload.phone !== undefined) {
+          formData.append("phone", payload.phone);
+        }
+        formData.append("avatar", payload.avatar as unknown as Blob);
+        return apiRequest<CustomerProfileResponse>("/api/v1/customer/me", {
+          method: "PATCH",
+          body: formData,
+          isFormData: true,
+        });
+      }
+
+      const jsonBody: { name?: string; phone?: string } = {};
+      if (payload.name !== undefined) {
+        jsonBody.name = payload.name;
+      }
+      if (payload.phone !== undefined) {
+        jsonBody.phone = payload.phone;
+      }
+      return apiRequest<CustomerProfileResponse>("/api/v1/customer/me", {
+        method: "PATCH",
+        body: jsonBody,
+      });
+    },
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.me, data);
     },
@@ -41,8 +68,8 @@ export function useCloseAccount() {
   const { clearSession } = useAuth();
   return useMutation({
     mutationFn: (password?: string) =>
-      apiRequest<MessageResponse>('/api/v1/customer/me', {
-        method: 'DELETE',
+      apiRequest<MessageResponse>("/api/v1/customer/me", {
+        method: "DELETE",
         body: password !== undefined ? { password } : undefined,
       }),
     onSuccess: async () => {
@@ -54,10 +81,13 @@ export function useCloseAccount() {
 export function useRequestEmailChange() {
   return useMutation({
     mutationFn: (email: string) =>
-      apiRequest<EmailChangeRequestedResponse>('/api/v1/customer/me/email/request', {
-        method: 'POST',
-        body: { email },
-      }),
+      apiRequest<EmailChangeRequestedResponse>(
+        "/api/v1/customer/me/email/request",
+        {
+          method: "POST",
+          body: { email },
+        },
+      ),
   });
 }
 
@@ -65,8 +95,8 @@ export function useVerifyEmailChange() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: { email: string; code: string }) =>
-      apiRequest<CustomerProfileResponse>('/api/v1/customer/me/email/verify', {
-        method: 'POST',
+      apiRequest<CustomerProfileResponse>("/api/v1/customer/me/email/verify", {
+        method: "POST",
         body: payload,
       }),
     onSuccess: (data) => {
@@ -75,11 +105,37 @@ export function useVerifyEmailChange() {
   });
 }
 
+export function useUpdatePassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdatePasswordPayload) =>
+      apiRequest<UpdatePasswordResponse>("/api/v1/customer/me/password", {
+        method: "PATCH",
+        body: payload,
+      }),
+    onSuccess: (data) => {
+      queryClient.setQueryData<CustomerProfileResponse>(
+        queryKeys.me,
+        (prev) => {
+          if (!prev) return prev;
+          return {
+            customer: {
+              ...prev.customer,
+              hasPassword: data.hasPassword,
+            },
+          };
+        },
+      );
+    },
+  });
+}
+
 export function useAddresses() {
   const { isAuthenticated } = useAuth();
   return useQuery({
     queryKey: queryKeys.addresses,
-    queryFn: () => apiRequest<AddressListResponse>('/api/v1/customer/addresses'),
+    queryFn: () =>
+      apiRequest<AddressListResponse>("/api/v1/customer/addresses"),
     enabled: isAuthenticated,
   });
 }
@@ -88,13 +144,13 @@ export function useCreateAddress() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateAddressPayload) =>
-      apiRequest<AddressResponse>('/api/v1/customer/addresses', {
-        method: 'POST',
+      apiRequest<AddressResponse>("/api/v1/customer/addresses", {
+        method: "POST",
         body: payload,
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.addresses });
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
   });
 }
@@ -104,12 +160,12 @@ export function useUpdateAddress(addressId: number) {
   return useMutation({
     mutationFn: (payload: UpdateAddressPayload) =>
       apiRequest<AddressResponse>(`/api/v1/customer/addresses/${addressId}`, {
-        method: 'PATCH',
+        method: "PATCH",
         body: payload,
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.addresses });
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
   });
 }
@@ -119,12 +175,12 @@ export function useSetDefaultAddress() {
   return useMutation({
     mutationFn: (addressId: number) =>
       apiRequest<AddressResponse>(`/api/v1/customer/addresses/${addressId}`, {
-        method: 'PATCH',
+        method: "PATCH",
         body: { isDefault: true },
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.addresses });
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
   });
 }
@@ -134,11 +190,11 @@ export function useDeleteAddress() {
   return useMutation({
     mutationFn: (addressId: number) =>
       apiRequest<MessageResponse>(`/api/v1/customer/addresses/${addressId}`, {
-        method: 'DELETE',
+        method: "DELETE",
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.addresses });
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
   });
 }
@@ -147,7 +203,8 @@ export function useCustomerIssues() {
   const { isAuthenticated } = useAuth();
   return useQuery({
     queryKey: queryKeys.customerIssues,
-    queryFn: () => apiRequest<CustomerIssuesResponse>('/api/v1/customer/issues'),
+    queryFn: () =>
+      apiRequest<CustomerIssuesResponse>("/api/v1/customer/issues"),
     enabled: isAuthenticated,
   });
 }

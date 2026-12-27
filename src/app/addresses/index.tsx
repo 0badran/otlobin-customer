@@ -16,6 +16,7 @@ import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { showDialog } from '@/stores/feedback-store';
 import { getArabicErrorMessage } from '@/utils/api-errors';
+import { formatAddressLine } from '@/utils/reverse-geocode';
 
 export default function AddressesScreen() {
   const { push } = useRouter();
@@ -67,31 +68,53 @@ export default function AddressesScreen() {
             <ResponsiveContainer variant="reading" style={{ gap: spacing.md }}>
             {addresses.map((addr) => {
               const isSelected = addr.id === selectedAddressId;
+              const isUnsupported = addr.isSupported === false;
+              const addressLine = formatAddressLine({
+                areaName: addr.areaName,
+                areaMatchType: addr.areaMatchType,
+                street: addr.street,
+              });
               return (
                 <Pressable
                   key={addr.id}
-                  onPress={() => void setSelectedAddressId(addr.id)}>
+                  onPress={() => {
+                    if (isUnsupported) {
+                      push({
+                        pathname: '/addresses/form',
+                        params: { id: String(addr.id) },
+                      });
+                      return;
+                    }
+                    void setSelectedAddressId(addr.id);
+                  }}>
                   <Card
                     elevated
-                    subtle={isSelected}
+                    subtle={isSelected && !isUnsupported}
                     style={{
-                      borderColor: isSelected ? colors.border.focus : colors.border.default,
+                      borderColor: isUnsupported
+                        ? colors.status.warning
+                        : isSelected
+                          ? colors.border.focus
+                          : colors.border.default,
                       gap: spacing.xs,
                     }}>
                     <View style={styles.rowBetween}>
-                      <View style={[styles.row, { gap: spacing.sm }]}>
+                      <View style={[styles.row, { gap: spacing.sm, flexWrap: 'wrap', flex: 1 }]}>
                         <ThemedText variant="subtitle">{addr.label}</ThemedText>
                         {addr.isDefault ? (
                           <Badge label={APP_STRINGS.addresses.defaultBadge} tone="brand" />
                         ) : null}
+                        {isUnsupported ? (
+                          <Badge label={APP_STRINGS.addresses.unsupportedBadge} tone="warning" />
+                        ) : null}
                       </View>
-                      {isSelected ? (
+                      {isSelected && !isUnsupported ? (
                         <Ionicons name="checkmark-circle" size={20} color={colors.brand.onPrimarySoft} />
                       ) : null}
                     </View>
 
                     <ThemedText variant="body" color="secondary">
-                      {`${addr.areaName} — ${addr.street}`}
+                      {addressLine}
                     </ThemedText>
 
                     {addr.building || addr.floor || addr.apartment ? (
@@ -120,7 +143,11 @@ export default function AddressesScreen() {
 
                     <View style={[styles.row, { gap: spacing.sm, marginTop: spacing.sm }]}>
                       <Button
-                        title={APP_STRINGS.common.edit}
+                        title={
+                          isUnsupported
+                            ? APP_STRINGS.addresses.editLocationOnMap
+                            : APP_STRINGS.common.edit
+                        }
                         variant="outline"
                         size="sm"
                         onPress={() =>

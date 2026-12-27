@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Switch,
@@ -20,7 +19,7 @@ import {
   AddressMapCard,
   type MapCoordinates,
 } from '@/components/domain/address-map-card';
-import { AreaPickerModal } from '@/components/domain/area-picker-modal';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FilterChip } from '@/components/ui/filter-chip';
@@ -34,7 +33,6 @@ import { APP_STRINGS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
 import {
   useCheckServiceAreaMutation,
-  useDeliveryAreas,
   useReverseGeocode,
 } from '@/hooks/fetch-hooks/use-catalog';
 import {
@@ -46,17 +44,21 @@ import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { addressFormSchema, type AddressFormValues } from '@/schemas/forms';
 import { showToast } from '@/stores/feedback-store';
-import type { CreateAddressPayload } from '@/types/api/otlobin';
+import type {
+  CreateAddressPayload,
+  GeoDeliveryAreaPreview,
+  UpdateAddressPayload,
+} from '@/types/api/otlobin';
 import { getArabicErrorMessage } from '@/utils/api-errors';
 import { formatPricePiasters } from '@/utils/formatters';
 import {
   extractAddressFromGeoReverse,
-  matchDeliveryAreaId,
   reverseGeocodeCoordinates,
 } from '@/utils/reverse-geocode';
 
 const DEFAULT_LAT = 31.095;
 const DEFAULT_LNG = 31.3035;
+const GEO_DEBOUNCE_MS = 450;
 
 export default function AddressFormScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -66,16 +68,8 @@ export default function AddressFormScreen() {
   const { back } = useRouter();
   const { colors, radius, spacing } = useTheme();
   const { horizontalPadding } = useResponsive();
-  const { selectedAreaId, setSelectedAddressId } = useAuth();
+  const { setSelectedAddressId } = useAuth();
 
-  const {
-    data: areasData,
-    isLoading: areasLoading,
-    isFetching: areasFetching,
-    error: areasError,
-    refetch: refetchAreas,
-  } = useDeliveryAreas();
-  const areas = areasData?.areas ?? [];
   const { data: addressesData } = useAddresses();
   const {
     mutateAsync: createAddress,
@@ -94,13 +88,9 @@ export default function AddressFormScreen() {
     ? addressesData?.addresses.find((a) => a.id === addressId)
     : undefined;
 
-  const [areaId, setAreaId] = useState<number | null>(
-    existing?.areaId ?? selectedAreaId ?? null
+  const [previewArea, setPreviewArea] = useState<GeoDeliveryAreaPreview | null>(
+    null
   );
-  const effectiveAreaId = areaId ?? areasData?.areas[0]?.id ?? null;
-  const selectedArea = areas.find((a) => a.id === effectiveAreaId) ?? null;
-  const [areaError, setAreaError] = useState<string | null>(null);
-  const [areaPickerVisible, setAreaPickerVisible] = useState(false);
   const [coverageState, setCoverageState] = useState<{
     supported: boolean;
     message: string | null;
@@ -109,9 +99,19 @@ export default function AddressFormScreen() {
   const [resolvedLocationLabel, setResolvedLocationLabel] = useState<string | null>(null);
   const [resolvingAddress, setResolvingAddress] = useState(false);
   const geocodeSeqRef = useRef(0);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const checkedExistingIdRef = useRef<number | null>(null);
+  const checkedInitialNewRef = useRef(false);
 
   const isOutOfCoverage = coverageState?.supported === false;
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isEditing || !existing || checkedExistingIdRef.current === existing.id) {
@@ -119,15 +119,45 @@ export default function AddressFormScreen() {
     }
     checkedExistingIdRef.current = existing.id;
     const reqId = ++geocodeSeqRef.current;
+    setResolvingAddress(true);
     void checkServiceArea({ lat: existing.lat, lng: existing.lng })
       .then((res) => {
         if (reqId !== geocodeSeqRef.current) return;
         setCoverageState({ supported: res.supported, message: res.message });
+        setPreviewArea(res.supported ? (res.deliveryArea ?? null) : null);
       })
       .catch(() => {
         // Keep form usable if initial coverage check fails transiently
+      })
+      .finally(() => {
+        if (reqId === geocodeSeqRef.current) {
+          setResolvingAddress(false);
+        }
       });
   }, [isEditing, existing, checkServiceArea]);
+
+  useEffect(() => {
+    if (isEditing || checkedInitialNewRef.current) {
+      return;
+    }
+    checkedInitialNewRef.current = true;
+    const reqId = ++geocodeSeqRef.current;
+    setResolvingAddress(true);
+    void checkServiceArea({ lat: DEFAULT_LAT, lng: DEFAULT_LNG })
+      .then((res) => {
+        if (reqId !== geocodeSeqRef.current) return;
+        setCoverageState({ supported: res.supported, message: res.message });
+        setPreviewArea(res.supported ? (res.deliveryArea ?? null) : null);
+      })
+      .catch(() => {
+        // Keep form usable if initial coverage check fails transiently
+      })
+      .finally(() => {
+        if (reqId === geocodeSeqRef.current) {
+          setResolvingAddress(false);
+        }
+      });
+  }, [isEditing, checkServiceArea]);
 
   const {
     control,
@@ -177,6 +207,7 @@ export default function AddressFormScreen() {
           supported: apiRes.supported,
           message: apiRes.coverageMessage,
         });
+        setPreviewArea(apiRes.supported ? (apiRes.deliveryArea ?? null) : null);
       } else {
         const checkRes = await checkServiceArea({
           lat: coords.latitude,
@@ -188,6 +219,9 @@ export default function AddressFormScreen() {
             supported: checkRes.supported,
             message: checkRes.message,
           });
+          setPreviewArea(
+            checkRes.supported ? (checkRes.deliveryArea ?? null) : null
+          );
         }
       }
 
@@ -211,11 +245,6 @@ export default function AddressFormScreen() {
           shouldDirty: true,
         });
       }
-      const matchedAreaId = matchDeliveryAreaId(parsed.searchCandidates, areas);
-      if (matchedAreaId !== null) {
-        setAreaId(matchedAreaId);
-        if (areaError) setAreaError(null);
-      }
     } finally {
       if (reqId === geocodeSeqRef.current) {
         setResolvingAddress(false);
@@ -224,9 +253,21 @@ export default function AddressFormScreen() {
   };
 
   const handleChangeLocation = (coords: MapCoordinates) => {
-    setValue('lat', String(coords.latitude), { shouldValidate: true });
-    setValue('lng', String(coords.longitude), { shouldValidate: true });
-    void applyReverseGeocode(coords);
+    setValue('lat', String(coords.latitude), {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    setValue('lng', String(coords.longitude), {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    setResolvingAddress(true);
+    debounceTimerRef.current = setTimeout(() => {
+      void applyReverseGeocode(coords);
+    }, GEO_DEBOUNCE_MS);
   };
 
   const handleUseGps = async (): Promise<MapCoordinates | null> => {
@@ -257,43 +298,59 @@ export default function AddressFormScreen() {
     if (isOutOfCoverage) {
       return;
     }
-    if (!effectiveAreaId) {
-      setAreaError(APP_STRINGS.addresses.areaRequiredError);
-      return;
-    }
-    setAreaError(null);
 
+    const labelTrimmed = values.label.trim();
+    const streetTrimmed = values.street.trim();
     const buildingTrimmed = values.building.trim();
     const floorTrimmed = values.floor.trim();
     const apartmentTrimmed = values.apartment.trim();
-
-    const payload: CreateAddressPayload = {
-      areaId: effectiveAreaId,
-      label: values.label.trim(),
-      street: values.street.trim(),
-      ...(isEditing
-        ? {
-            building: buildingTrimmed,
-            floor: floorTrimmed,
-            apartment: apartmentTrimmed,
-          }
-        : {
-            ...(buildingTrimmed ? { building: buildingTrimmed } : {}),
-            ...(floorTrimmed ? { floor: floorTrimmed } : {}),
-            ...(apartmentTrimmed ? { apartment: apartmentTrimmed } : {}),
-          }),
-      phone: values.phone.trim(),
-      secondaryPhone: values.secondaryPhone.trim() || null,
-      lat: Number(values.lat),
-      lng: Number(values.lng),
-      isDefault: values.isDefault,
-    };
+    const phoneTrimmed = values.phone.trim();
+    const secondaryPhoneValue = values.secondaryPhone.trim() || null;
+    const latNum = Number(values.lat);
+    const lngNum = Number(values.lng);
 
     try {
-      if (isEditing) {
-        await updateAddress(payload);
+      if (isEditing && existing) {
+        const patchPayload: UpdateAddressPayload = {};
+        if (labelTrimmed !== existing.label) patchPayload.label = labelTrimmed;
+        if (streetTrimmed !== existing.street) patchPayload.street = streetTrimmed;
+        if (buildingTrimmed !== (existing.building ?? '')) {
+          patchPayload.building = buildingTrimmed;
+        }
+        if (floorTrimmed !== (existing.floor ?? '')) {
+          patchPayload.floor = floorTrimmed;
+        }
+        if (apartmentTrimmed !== (existing.apartment ?? '')) {
+          patchPayload.apartment = apartmentTrimmed;
+        }
+        if (phoneTrimmed !== existing.phone) patchPayload.phone = phoneTrimmed;
+        if (secondaryPhoneValue !== (existing.secondaryPhone ?? null)) {
+          patchPayload.secondaryPhone = secondaryPhoneValue;
+        }
+        if (latNum !== existing.lat || lngNum !== existing.lng) {
+          patchPayload.lat = latNum;
+          patchPayload.lng = lngNum;
+        }
+        if (values.isDefault !== existing.isDefault) {
+          patchPayload.isDefault = values.isDefault;
+        }
+        if (Object.keys(patchPayload).length > 0) {
+          await updateAddress(patchPayload);
+        }
       } else {
-        const res = await createAddress(payload);
+        const createPayload: CreateAddressPayload = {
+          label: labelTrimmed,
+          street: streetTrimmed,
+          ...(buildingTrimmed ? { building: buildingTrimmed } : {}),
+          ...(floorTrimmed ? { floor: floorTrimmed } : {}),
+          ...(apartmentTrimmed ? { apartment: apartmentTrimmed } : {}),
+          phone: phoneTrimmed,
+          secondaryPhone: secondaryPhoneValue,
+          lat: latNum,
+          lng: lngNum,
+          isDefault: values.isDefault,
+        };
+        const res = await createAddress(createPayload);
         await setSelectedAddressId(res.address.id);
       }
       back();
@@ -355,7 +412,7 @@ export default function AddressFormScreen() {
             <AddressMapCard
               latitude={parsedLat}
               longitude={parsedLng}
-              areaName={selectedArea?.name ?? null}
+              areaName={previewArea?.displayName ?? null}
               locationLabel={resolvedLocationLabel}
               resolvingAddress={resolvingAddress}
               locating={locating}
@@ -396,93 +453,67 @@ export default function AddressFormScreen() {
                 </ThemedText>
               </View>
 
-              {/* Delivery Area (Required) */}
-              <View style={{ gap: spacing.sm }}>
-                <ThemedText variant="label" color="primary">
-                  {APP_STRINGS.addresses.areaLabel}
-                  <ThemedText variant="label" color="danger">
-                    {' *'}
+              {/* Auto-detected Delivery Area (Read-only) */}
+              {!isOutOfCoverage && (resolvingAddress || previewArea) ? (
+                <View style={{ gap: spacing.xs }}>
+                  <ThemedText variant="label" color="primary">
+                    {APP_STRINGS.addresses.detectedAreaLabel}
                   </ThemedText>
-                </ThemedText>
-                {areasLoading || (areasFetching && areas.length === 0) ? (
-                  <View style={[styles.areasInlineState, { gap: spacing.sm }]}>
-                    <ActivityIndicator
-                      size="small"
-                      color={colors.brand.primary}
-                    />
-                    <ThemedText variant="small" color="muted">
-                      {APP_STRINGS.common.loading}
-                    </ThemedText>
-                  </View>
-                ) : areasError ? (
-                  <NoticeBanner
-                    tone="danger"
-                    message={getArabicErrorMessage(areasError)}
-                    actionLabel={APP_STRINGS.common.retry}
-                    onAction={() => void refetchAreas()}
-                  />
-                ) : areas.length === 0 ? (
-                  <NoticeBanner
-                    tone="neutral"
-                    message={APP_STRINGS.home.emptyAreas}
-                    actionLabel={APP_STRINGS.common.retry}
-                    onAction={() => void refetchAreas()}
-                  />
-                ) : (
-                  <Pressable
-                    onPress={() => setAreaPickerVisible(true)}
-                    accessibilityRole="button"
-                    accessibilityLabel={APP_STRINGS.addresses.selectAreaPlaceholder}
-                    style={({ pressed }) => [
+                  <View
+                    style={[
                       styles.areaPickerTrigger,
                       {
                         backgroundColor: colors.surface.sunken,
-                        borderColor: areaError
-                          ? colors.status.danger
-                          : colors.border.default,
+                        borderColor: colors.border.subtle,
                         borderRadius: radius.md,
                         paddingHorizontal: spacing.md,
                         paddingVertical: spacing.md,
                         gap: spacing.sm,
-                        opacity: pressed ? 0.85 : 1,
                       },
                     ]}>
-                    <Ionicons
-                      name="location-outline"
-                      size={18}
-                      color={
-                        selectedArea ? colors.brand.primary : colors.text.muted
-                      }
-                    />
-                    <View style={[styles.flex, { gap: spacing.xxs }]}>
-                      <ThemedText
-                        variant="body"
-                        color={selectedArea ? 'primary' : 'muted'}
-                        numberOfLines={1}>
-                        {selectedArea?.name ??
-                          APP_STRINGS.addresses.selectAreaPlaceholder}
-                      </ThemedText>
-                      {selectedArea &&
-                      areasData?.showDeliveryFeeBeforeCart &&
-                      selectedArea.baseDeliveryFeePiasters !== undefined ? (
-                        <ThemedText variant="small" color="muted" numberOfLines={1}>
-                          {`${selectedArea.zoneName} • ${formatPricePiasters(selectedArea.baseDeliveryFeePiasters)}`}
+                    {resolvingAddress && !previewArea ? (
+                      <>
+                        <ActivityIndicator
+                          size="small"
+                          color={colors.brand.primary}
+                        />
+                        <ThemedText variant="small" color="muted">
+                          {APP_STRINGS.addresses.checkingCoverage}
                         </ThemedText>
-                      ) : null}
-                    </View>
-                    <Ionicons
-                      name="chevron-down"
-                      size={18}
-                      color={colors.text.muted}
-                    />
-                  </Pressable>
-                )}
-                {areaError ? (
-                  <ThemedText variant="small" color="danger">
-                    {areaError}
-                  </ThemedText>
-                ) : null}
-              </View>
+                      </>
+                    ) : previewArea ? (
+                      <>
+                        <Ionicons
+                          name="location"
+                          size={18}
+                          color={colors.brand.primary}
+                        />
+                        <View style={[styles.flex, { gap: spacing.xxs }]}>
+                          <View style={[styles.detectedTitleRow, { gap: spacing.xs }]}>
+                            <ThemedText
+                              variant="bodyMedium"
+                              color="primary"
+                              numberOfLines={1}>
+                              {previewArea.displayName}
+                            </ThemedText>
+                            {previewArea.matchType === 'nearest' ? (
+                              <Badge
+                                label={APP_STRINGS.addresses.nearestAreaBadge}
+                                tone="info"
+                              />
+                            ) : null}
+                          </View>
+                          <ThemedText variant="small" color="muted" numberOfLines={1}>
+                            {typeof previewArea.baseDeliveryFeePiasters === 'number'
+                              ? `${previewArea.zoneName} • ${APP_STRINGS.addresses.baseDeliveryFeeLabel} ${formatPricePiasters(previewArea.baseDeliveryFeePiasters)}`
+                              : previewArea.zoneName}
+                          </ThemedText>
+                        </View>
+                      </>
+                    ) : null}
+                  </View>
+                </View>
+              ) : null}
 
               {/* Address Label (Required) + Quick Presets */}
               <View style={{ gap: spacing.sm }}>
@@ -647,19 +678,6 @@ export default function AddressFormScreen() {
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-
-      <AreaPickerModal
-        visible={areaPickerVisible}
-        areas={areas}
-        selectedAreaId={effectiveAreaId}
-        showDeliveryFeeBeforeCart={areasData?.showDeliveryFeeBeforeCart}
-        onSelectArea={(area) => {
-          setAreaId(area.id);
-          if (areaError) setAreaError(null);
-          setAreaPickerVisible(false);
-        }}
-        onClose={() => setAreaPickerVisible(false)}
-      />
     </ThemedView>
   );
 }
@@ -701,9 +719,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  areasInlineState: {
+  detectedTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
   },
   areaPickerTrigger: {
     flexDirection: 'row',

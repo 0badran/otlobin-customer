@@ -254,3 +254,14 @@ export function formatStoreRatingValue(ratingAvg: number): string {
 export function formatArabicPercent(value: number): string {
   return `${arabicIntFormatter.format(Math.round(value))}٪`;
 }
+
+/**
+ * Formats a delivery area name with "بالقرب من " prefix when matched by nearest active area.
+ */
+export function formatDeliveryAreaLabel(
+  areaName: string | null | undefined,
+  matchType?: 'direct' | 'nearest' | null
+): string {
+  if (!areaName) return '';
+  return matchType === 'nearest' ? `بالقرب من ${areaName}` : areaName;
+}

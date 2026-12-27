@@ -5,28 +5,6 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/ui/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 
-interface BrandLogoProps {
-  size?: 'sm' | 'md' | 'lg';
-}
-
-const LOGO_ASPECT_RATIO = 590 / 182;
-
-/**
- * Renders the official brand logo directly from assets/images/logo.svg.
- */
-export function BrandLogo({ size = 'md' }: BrandLogoProps) {
-  const height = size === 'sm' ? 32 : size === 'lg' ? 56 : 42;
-  const width = Math.round(height * LOGO_ASPECT_RATIO);
-
-  return (
-    <Image
-      source={require('@/assets/images/logo.svg')}
-      style={{ width, height }}
-      contentFit="contain"
-    />
-  );
-}
-
 /**
  * Circular brand icon avatar using assets/images/icon.png for the Home header.
  */

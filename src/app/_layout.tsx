@@ -107,8 +107,9 @@ function AppNavigator() {
           <Stack.Screen name="orders/[id]/rate" options={{ title: 'تقييم الطلب' }} />
           <Stack.Screen name="addresses/index" options={{ title: 'عناويني' }} />
           <Stack.Screen name="addresses/form" options={{ title: 'بيانات العنوان' }} />
-          <Stack.Screen name="profile/edit" options={{ title: 'تعديل الاسم' }} />
+          <Stack.Screen name="profile/edit" options={{ title: 'تعديل بيانات الحساب' }} />
           <Stack.Screen name="profile/change-email" options={{ title: 'تغيير البريد الإلكتروني' }} />
+          <Stack.Screen name="profile/change-password" options={{ title: 'تغيير كلمة المرور' }} />
           <Stack.Screen name="issues/index" options={{ title: 'المساعدة والشكاوى' }} />
           <Stack.Screen name="notifications" options={{ title: 'الإشعارات' }} />
           <Stack.Screen name="support" options={{ title: 'الدعم والشروط' }} />

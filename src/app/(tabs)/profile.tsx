@@ -309,6 +309,15 @@ export default function ProfileScreen() {
                       onPress={() => push('/profile/change-email')}
                     />
                     <SettingsRow
+                      icon="lock-closed-outline"
+                      title={
+                        hasPassword
+                          ? APP_STRINGS.profile.changePassword
+                          : APP_STRINGS.profile.setPassword
+                      }
+                      onPress={() => push('/profile/change-password')}
+                    />
+                    <SettingsRow
                       icon="log-out-outline"
                       title={APP_STRINGS.profile.logout}
                       disabled={isLoggingOut}
@@ -361,6 +370,15 @@ export default function ProfileScreen() {
                       icon="mail-outline"
                       title={APP_STRINGS.profile.changeEmail}
                       onPress={() => push('/profile/change-email')}
+                    />
+                    <SettingsRow
+                      icon="lock-closed-outline"
+                      title={
+                        hasPassword
+                          ? APP_STRINGS.profile.changePassword
+                          : APP_STRINGS.profile.setPassword
+                      }
+                      onPress={() => push('/profile/change-password')}
                     />
                     <SettingsRow
                       icon="log-out-outline"

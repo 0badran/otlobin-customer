@@ -17,6 +17,8 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 import { showDialog, showToast } from '@/stores/feedback-store';
 import { getArabicErrorMessage } from '@/utils/api-errors';
+import { formatDeliveryAreaLabel } from '@/utils/formatters';
+import { dedupeAddressStreet } from '@/utils/reverse-geocode';
 
 export function ProfileAddressesSection() {
   const { push } = useRouter();
@@ -91,9 +93,15 @@ export function ProfileAddressesSection() {
       ) : (
         <View style={{ gap: spacing.sm }}>
           {addresses.map((addr) => {
-            const addressLine = [
+            const isUnsupported = addr.isSupported === false;
+            const areaLabel = formatDeliveryAreaLabel(
               addr.areaName,
-              addr.street,
+              addr.areaMatchType
+            );
+            const cleanStreet = dedupeAddressStreet(addr.areaName, addr.street);
+            const addressLine = [
+              areaLabel,
+              cleanStreet,
               addr.building ? `${APP_STRINGS.profile.buildingPrefix} ${addr.building}` : null,
               addr.landmark,
             ]
@@ -113,15 +121,25 @@ export function ProfileAddressesSection() {
                 <Card
                   elevated
                   style={{
-                    borderColor: addr.isDefault ? colors.brand.primary : colors.border.default,
+                    borderColor: isUnsupported
+                      ? colors.status.warning
+                      : addr.isDefault
+                        ? colors.brand.primary
+                        : colors.border.default,
                     gap: spacing.xs,
                   }}>
                   <View style={[styles.rowBetween, { gap: spacing.sm }]}>
-                    <View style={[styles.row, styles.flex, { gap: spacing.sm }]}>
+                    <View style={[styles.row, styles.flex, { gap: spacing.sm, flexWrap: 'wrap' }]}>
                       <Ionicons
                         name={addr.label.includes('عمل') ? 'briefcase-outline' : 'location-outline'}
                         size={18}
-                        color={addr.isDefault ? colors.brand.primary : colors.text.secondary}
+                        color={
+                          isUnsupported
+                            ? colors.status.warning
+                            : addr.isDefault
+                              ? colors.brand.primary
+                              : colors.text.secondary
+                        }
                       />
                       <ThemedText variant="subtitle" numberOfLines={1}>
                         {addr.label}
@@ -129,10 +147,13 @@ export function ProfileAddressesSection() {
                       {addr.isDefault ? (
                         <Badge label={APP_STRINGS.addresses.defaultBadge} tone="success" />
                       ) : null}
+                      {isUnsupported ? (
+                        <Badge label={APP_STRINGS.addresses.unsupportedBadge} tone="warning" />
+                      ) : null}
                     </View>
 
                     <View style={[styles.row, { gap: spacing.sm }]}>
-                      {!addr.isDefault ? (
+                      {!addr.isDefault && !isUnsupported ? (
                         <Pressable
                           disabled={isSettingDefault}
                           onPress={(e) => {

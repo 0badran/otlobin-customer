@@ -8,8 +8,9 @@ import { NoticeBanner } from '@/components/ui/notice-banner';
 import { ThemedText } from '@/components/ui/themed-text';
 import { APP_STRINGS } from '@/constants/strings';
 import { useTheme } from '@/hooks/use-theme';
+import { API_BASE_URL } from '@/services/api/client';
 import type { CustomerProfile } from '@/types/api/otlobin';
-import { formatPricePiasters } from '@/utils/formatters';
+import { formatPricePiasters, resolveImageUrl } from '@/utils/formatters';
 
 interface ProfileUserCardProps {
   customer: CustomerProfile;
@@ -28,13 +29,14 @@ function getInitials(name: string): string {
 
 export function ProfileUserCard({ customer, onEdit }: ProfileUserCardProps) {
   const { colors, radius, spacing } = useTheme();
+  const avatarUri = resolveImageUrl(customer.avatarUrl, API_BASE_URL);
 
   return (
     <Card elevated style={{ gap: spacing.md }}>
       <View style={[styles.row, { gap: spacing.md }]}>
-        {customer.avatarUrl ? (
+        {avatarUri ? (
           <Image
-            source={{ uri: customer.avatarUrl }}
+            source={{ uri: avatarUri }}
             style={[
               styles.avatar,
               {
@@ -64,11 +66,13 @@ export function ProfileUserCard({ customer, onEdit }: ProfileUserCardProps) {
           <ThemedText variant="h2" numberOfLines={1}>
             {customer.name}
           </ThemedText>
-          <ThemedText variant="caption" color="muted" numberOfLines={1}>
-            {customer.email}
-          </ThemedText>
+          {customer.email ? (
+            <ThemedText variant="caption" color="muted" numberOfLines={1}>
+              {customer.email}
+            </ThemedText>
+          ) : null}
           {customer.phone ? (
-            <ThemedText variant="small" color="muted" numberOfLines={1}>
+            <ThemedText variant="caption" color="muted" numberOfLines={1}>
               {customer.phone}
             </ThemedText>
           ) : null}

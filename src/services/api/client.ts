@@ -104,6 +104,36 @@ const NON_REFRESHABLE_AUTH_CODES = new Set([
   'SESSION_INVALIDATED',
 ]);
 
+function sendFormDataXhr(
+  url: string,
+  method: string,
+  headers: Record<string, string>,
+  body: FormData
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [key, value] of Object.entries(headers)) {
+      xhr.setRequestHeader(key, value);
+    }
+    xhr.onload = () => {
+      const responseText = xhr.responseText ?? '';
+      resolve({
+        ok: xhr.status >= 200 && xhr.status < 300,
+        status: xhr.status,
+        json: async () => JSON.parse(responseText) as unknown,
+      } as Response);
+    };
+    xhr.onerror = () => {
+      reject(new TypeError('Network request failed'));
+    };
+    xhr.ontimeout = () => {
+      reject(new TypeError('Network request failed'));
+    };
+    xhr.send(body);
+  });
+}
+
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { method = 'GET', body, query, auth = true, isFormData = false } = options;
   const url = buildUrl(path, query);
@@ -124,15 +154,17 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
       }
     }
 
+    if (isFormData && body instanceof FormData) {
+      return sendFormDataXhr(url, method, headers, body);
+    }
+
     return fetch(url, {
       method,
       headers,
       body:
         body === undefined
           ? undefined
-          : isFormData
-            ? (body as FormData)
-            : JSON.stringify(body),
+          : JSON.stringify(body),
     });
   };
 

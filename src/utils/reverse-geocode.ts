@@ -1,7 +1,12 @@
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 
-import type { DeliveryAreaItem, ReverseGeocodeResponse } from '@/types/api/otlobin';
+import type {
+  DeliveryAreaItem,
+  DeliveryAreaMatchType,
+  ReverseGeocodeResponse,
+} from '@/types/api/otlobin';
+import { formatDeliveryAreaLabel } from '@/utils/formatters';
 
 const PLUS_CODE_REGEX = /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,5}$/i;
 const POSTAL_CODE_REGEX = /^\d{4,6}$/;
@@ -211,6 +216,63 @@ export function matchDeliveryAreaId(
   return null;
 }
 
+function uniqueNormalizedStrings(values: (string | null | undefined)[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const val of values) {
+    if (!val) continue;
+    const trimmed = val.trim();
+    if (!trimmed) continue;
+    const key = normalizeArabicForMatch(trimmed);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push(trimmed);
+  }
+  return result;
+}
+
+/**
+ * Splits a comma-separated street string, deduplicates parts using Arabic normalization
+ * (so "مدينة" and "مدينه" match), and strips any part matching `areaName`.
+ */
+export function dedupeAddressStreet(
+  areaName: string | null | undefined,
+  street: string | null | undefined
+): string {
+  if (!street) return '';
+  const normalizedArea = areaName ? normalizeArabicForMatch(areaName) : '';
+  const parts = street
+    .split(/[،,]/)
+    .map((part) => part.trim())
+    .filter((part) => {
+      if (!part) return false;
+      if (normalizedArea && normalizeArabicForMatch(part) === normalizedArea) {
+        return false;
+      }
+      return true;
+    });
+  return uniqueNormalizedStrings(parts).join('، ');
+}
+
+/**
+ * Formats an address line combining the calculated delivery area label and street
+ * without repeating the area name if it already appears in `street`.
+ */
+export function formatAddressLine(params: {
+  areaName?: string | null;
+  areaMatchType?: DeliveryAreaMatchType | null;
+  street?: string | null;
+  separator?: string;
+}): string {
+  const { areaName, areaMatchType, street, separator = ' — ' } = params;
+  const areaLabel = formatDeliveryAreaLabel(areaName, areaMatchType);
+  const cleanStreet = dedupeAddressStreet(areaName, street);
+  if (areaLabel && cleanStreet) {
+    return `${areaLabel}${separator}${cleanStreet}`;
+  }
+  return areaLabel || cleanStreet;
+}
+
 export function extractAddressFromGeoReverse(
   res: ReverseGeocodeResponse | null | undefined
 ): ParsedGeoAddress | null {
@@ -227,17 +289,26 @@ export function extractAddressFromGeoReverse(
       return true;
     });
 
-  const cleanParts = uniqueStrings(rawParts);
-  const shortParts = uniqueStrings([cleanParts[0], cleanParts[1] ?? city]);
+  const cleanParts = uniqueNormalizedStrings(rawParts);
+  const directAreaNorm =
+    res.deliveryArea?.matchType === 'direct'
+      ? normalizeArabicForMatch(res.deliveryArea.name)
+      : '';
+  const streetParts = directAreaNorm
+    ? cleanParts.filter((part) => normalizeArabicForMatch(part) !== directAreaNorm)
+    : cleanParts;
+  const effectiveStreetParts = streetParts.length > 0 ? streetParts : cleanParts;
+
+  const shortParts = uniqueNormalizedStrings([cleanParts[0], cleanParts[1] ?? city]);
   const shortLabel = shortParts.length > 0 ? shortParts.join('، ') : city;
 
   const streetRaw =
-    cleanParts.length > 0
-      ? cleanParts.slice(0, 3).join('، ')
+    effectiveStreetParts.length > 0
+      ? effectiveStreetParts.slice(0, 3).join('، ')
       : city ?? sanitizeGeoPart(res.addressText);
   const street = streetRaw ? streetRaw.slice(0, 255) : null;
 
-  const searchCandidates = uniqueStrings([city, ...cleanParts]);
+  const searchCandidates = uniqueNormalizedStrings([city, ...cleanParts]);
 
   if (!shortLabel && !street && searchCandidates.length === 0) {
     return null;

@@ -5,6 +5,7 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   ADDRESS_NOT_FOUND: 'لم يتم العثور على العنوان المطلوب.',
   INVALID_AREA: 'منطقة التوصيل غير صالحة أو غير متاحة حاليًا.',
   LOCATION_OUT_OF_SUPPORT: 'المنطقة الحالية غير مدعومة حالياً في خدمة التوصيل.',
+  NO_ACTIVE_DELIVERY_AREA: 'لا توجد مناطق توصيل مفعّلة حالياً.',
   EMPTY_CART: 'السلة فارغة. أضف منتجات أولاً لإتمام الطلب.',
   STORE_CLOSED: 'المتجر مغلق حاليًا ولا يستقبل طلبات.',
   STORE_NOT_APPROVED: 'هذا المتجر غير متاح حاليًا.',
@@ -30,6 +31,7 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   ITEM_ALREADY_DECIDED: 'تم اتخاذ قرار بشأن هذا الصنف بالفعل.',
   PHONE_TAKEN: 'رقم الهاتف مسجل لحساب آخر بالفعل.',
   PHONE_UNCHANGED: 'رقم الهاتف الجديد مطابق لرقمك الحالي.',
+  EMAIL_REQUIRED: 'لا يوجد بريد إلكتروني مسجل على حسابك. يرجى إضافة بريد إلكتروني أولاً.',
   EMAIL_TAKEN: 'البريد الإلكتروني مسجل بالفعل بطريقة تسجيل دخول أخرى.',
   EMAIL_MISMATCH: 'البريد الإلكتروني لا يطابق البريد الذي تم التحقق منه.',
   INVALID_REGISTRATION_TOKEN:
@@ -44,6 +46,7 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   INVALID_OTP: 'رمز التحقق غير صحيح.',
   INVALID_CREDENTIALS: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
   PASSWORD_REQUIRED: 'يرجى إدخال كلمة المرور لتأكيد إغلاق الحساب.',
+  CURRENT_PASSWORD_REQUIRED: 'يرجى إدخال كلمة المرور الحالية.',
   INVALID_PASSWORD: 'كلمة المرور غير صحيحة.',
   RATE_LIMIT_EXCEEDED: 'تجاوزت الحد المسموح من المحاولات. يرجى الانتظار قليلاً ثم المحاولة مجددًا.',
   ROLE_MISMATCH: 'هذا الحساب غير مصرح له باستخدام تطبيق العملاء.',
