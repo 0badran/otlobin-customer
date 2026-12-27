@@ -30,31 +30,31 @@ export function NoticeBanner({
         return {
           bg: colors.status.dangerSoft,
           border: colors.status.danger,
-          text: 'danger' as const,
+          textColor: colors.status.onDangerSoft,
         };
       case 'info':
         return {
           bg: colors.status.infoSoft,
           border: colors.status.info,
-          text: 'info' as const,
+          textColor: colors.status.info,
         };
       case 'success':
         return {
           bg: colors.status.successSoft,
           border: colors.status.success,
-          text: 'success' as const,
+          textColor: colors.status.onSuccessSoft,
         };
       case 'neutral':
         return {
           bg: colors.surface.default,
           border: colors.border.default,
-          text: 'muted' as const,
+          textColor: colors.text.muted,
         };
       default:
         return {
           bg: colors.status.warningSoft,
           border: colors.status.warning,
-          text: 'warning' as const,
+          textColor: colors.status.onWarningSoft,
         };
     }
   })();
@@ -74,8 +74,7 @@ export function NoticeBanner({
       ]}>
       <ThemedText
         variant="caption"
-        color={palette.text}
-        style={centered ? styles.centerText : undefined}>
+        style={[centered ? styles.centerText : undefined, { color: palette.textColor }]}>
         {message}
       </ThemedText>
       {actionLabel && onAction ? (

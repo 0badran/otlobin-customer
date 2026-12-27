@@ -58,7 +58,7 @@ export function TextField({
           {
             backgroundColor,
             borderColor,
-            borderRadius: radius.md,
+            borderRadius: radius.sm,
             paddingHorizontal: spacing.md,
             gap: spacing.sm,
           },

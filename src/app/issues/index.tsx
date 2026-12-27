@@ -319,7 +319,7 @@ export default function IssuesScreen() {
                     <Card elevated style={{ gap: spacing.xs }}>
                       <View style={styles.rowBetween}>
                         <ThemedText
-                          variant="small"
+                          variant="mono"
                           style={{
                             color:
                               item.status === 'open' || item.status === 'under_review'

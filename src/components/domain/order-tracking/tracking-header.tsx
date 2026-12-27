@@ -38,7 +38,7 @@ export function TrackingHeader({ orderNumber, displayStatus }: TrackingHeaderPro
           <HeaderBackButton />
           <View style={styles.titleStack}>
             <ThemedText variant="title">{APP_STRINGS.orders.trackingTitle}</ThemedText>
-            <ThemedText variant="small" style={{ color: colors.brand.primary }}>
+            <ThemedText variant="mono" style={{ color: colors.brand.primary }}>
               {`#${orderNumber}`}
             </ThemedText>
           </View>

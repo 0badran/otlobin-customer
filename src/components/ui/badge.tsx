@@ -33,19 +33,19 @@ export function Badge({ label, tone = 'neutral' }: BadgeProps) {
       case 'success':
         return {
           bg: colors.status.successSoft,
-          text: colors.status.success,
+          text: colors.status.onSuccessSoft,
           border: colors.status.successSoft,
         };
       case 'warning':
         return {
           bg: colors.status.warningSoft,
-          text: colors.status.warning,
+          text: colors.status.onWarningSoft,
           border: colors.status.warningSoft,
         };
       case 'danger':
         return {
           bg: colors.status.dangerSoft,
-          text: colors.status.danger,
+          text: colors.status.onDangerSoft,
           border: colors.status.dangerSoft,
         };
       case 'info':

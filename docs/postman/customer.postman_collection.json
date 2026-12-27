@@ -1,0 +1,1842 @@
+{
+  "info": {
+    "_postman_id": "6792db43-a71a-4e78-84e0-dd416bbf91fd",
+    "name": "Otlob In — Customer Mobile API",
+    "description": "Customer-only API collection for Otlob In mobile app (iOS / Android).\n\n- Auto-generated live from the API's OpenAPI & Zod schemas (always up to date).\n- Base URL: {{baseUrl}}\n- Auth: Bearer {{accessToken}} (auto-saved on login / refresh requests).\n- Currency: All monetary values are integer piasters (100 piasters = 1 EGP).\n- Localization: Arabic-only `name` fields (no `nameAr` / `nameEn`).\n- Digits: Numeric inputs (phones, OTPs, barcodes, dates, times, coordinates, IDs, quantities) accept Arabic-Indic (٠-٩), Extended Arabic-Indic (۰-۹), and ASCII digits.\n- Service Coverage: GeoJSON-backed regions (Markaz Nabroh & Sersaq). Out-of-coverage coordinates return 400 `LOCATION_OUT_OF_SUPPORT`.\n- Standard error format: { \"error\": { \"code\": \"ERROR_CODE\", \"message\": \"Human message\", \"details\": {} } }\n- Single-device: Customer accounts allow one active session at a time.\n- Registration: verify-otp returns registrationToken for new emails; finish with POST /api/v1/auth/customer/register.\n- Apple Sign-In: Displayed on Apple devices only by the frontend.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "registrationToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "storeId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "addressId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "itemId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "notificationId",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - System & Geo",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Health check"
+          },
+          "response": []
+        },
+        {
+          "name": "Public check whether coordinates fall inside a supported delivery region",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/geo/check?lat=31.119&lng=31.298",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "geo",
+                "check"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "31.119",
+                  "disabled": false
+                },
+                {
+                  "key": "lng",
+                  "value": "31.298",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Public check whether coordinates fall inside a supported delivery region"
+          },
+          "response": []
+        },
+        {
+          "name": "Reverse geocode coordinates into city, address and service coverage status",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/geo/reverse?lat=31.119&lng=31.298",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "geo",
+                "reverse"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "31.119",
+                  "disabled": false
+                },
+                {
+                  "key": "lng",
+                  "value": "31.298",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Reverse geocode coordinates into city, address and service coverage status"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "01 - Auth (Customer)",
+      "item": [
+        {
+          "name": "Send customer 6-digit OTP to email (customer only — sign-up verification or OTP login)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/customer/send-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "customer",
+                "send-otp"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Send customer 6-digit OTP to email (customer only — sign-up verification or OTP login)"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify customer email OTP: logs in existing customer or returns registrationToken for new email",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/customer/verify-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "customer",
+                "verify-otp"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"code\": \"123456\",\n  \"deviceLabel\": \"deviceLabel_example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Verify customer email OTP: logs in existing customer or returns registrationToken for new email"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "  if (data.registrationToken) pm.collectionVariables.set('registrationToken', data.registrationToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Complete new customer registration (name, email, password) using registrationToken from verify-otp",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/customer/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "customer",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"name\": \"منتج تجريبي\",\n  \"password\": \"{{password}}\",\n  \"registrationToken\": \"{{registrationToken}}\",\n  \"deviceLabel\": \"deviceLabel_example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Complete new customer registration (name, email, password) using registrationToken from verify-otp"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "  if (data.registrationToken) pm.collectionVariables.set('registrationToken', data.registrationToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer login with email and password (customer only)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/customer/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "customer",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"{{password}}\",\n  \"deviceLabel\": \"deviceLabel_example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Customer login with email and password (customer only)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "  if (data.registrationToken) pm.collectionVariables.set('registrationToken', data.registrationToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in or register customer with Google ID token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/customer/google",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "customer",
+                "google"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"google-or-apple-id-token\",\n  \"deviceLabel\": \"deviceLabel_example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sign in or register customer with Google ID token"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "  if (data.registrationToken) pm.collectionVariables.set('registrationToken', data.registrationToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in or register customer with Apple identity token (shown on Apple devices by frontend)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/customer/apple",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "customer",
+                "apple"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identityToken\": \"apple-identity-token\",\n  \"name\": \"منتج تجريبي\",\n  \"nonce\": \"nonce_example\",\n  \"deviceLabel\": \"deviceLabel_example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sign in or register customer with Apple identity token (shown on Apple devices by frontend)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "  if (data.registrationToken) pm.collectionVariables.set('registrationToken', data.registrationToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh access token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Refresh access token"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "  if (data.registrationToken) pm.collectionVariables.set('registrationToken', data.registrationToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log out from the current session only",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Log out from the current session only"
+          },
+          "response": []
+        },
+        {
+          "name": "Register FCM device token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/device-tokens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "device-tokens"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"fcm-device-token\",\n  \"platform\": \"android\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Register FCM device token"
+          },
+          "response": []
+        },
+        {
+          "name": "Deactivate FCM device token",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/device-tokens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "device-tokens"
+              ]
+            },
+            "description": "Deactivate FCM device token"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Home & Catalog",
+      "item": [
+        {
+          "name": "List active image-only home banners ordered by sortOrder",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/banners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "banners"
+              ]
+            },
+            "description": "List active image-only home banners ordered by sortOrder"
+          },
+          "response": []
+        },
+        {
+          "name": "List active dynamic categories",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "categories"
+              ]
+            },
+            "description": "List active dynamic categories"
+          },
+          "response": []
+        },
+        {
+          "name": "Unified public home feed: banners, categories, nearby stores (actual road distance), featured products, header delivery time & serviceCoverage when coords are supplied",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/home",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "home"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "31.119",
+                  "disabled": true
+                },
+                {
+                  "key": "lng",
+                  "value": "31.298",
+                  "disabled": true
+                },
+                {
+                  "key": "storesLimit",
+                  "value": "10",
+                  "disabled": true
+                },
+                {
+                  "key": "featuredLimit",
+                  "value": "10",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Unified public home feed: banners, categories, nearby stores (actual road distance), featured products, header delivery time & serviceCoverage when coords are supplied"
+          },
+          "response": []
+        },
+        {
+          "name": "Public support contacts, terms link, minimum order and header delivery time settings (supports optional lat/lng for nearest shipping company ETA)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/app-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "app-settings"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "31.119",
+                  "disabled": true
+                },
+                {
+                  "key": "lng",
+                  "value": "31.298",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Public support contacts, terms link, minimum order and header delivery time settings (supports optional lat/lng for nearest shipping company ETA)"
+          },
+          "response": []
+        },
+        {
+          "name": "Browse approved stores (supports optional lat/lng sorting by actual road distance)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/stores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "stores"
+              ],
+              "query": [
+                {
+                  "key": "categoryId",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "ماركت",
+                  "disabled": true
+                },
+                {
+                  "key": "openOnly",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "lat",
+                  "value": "31.119",
+                  "disabled": true
+                },
+                {
+                  "key": "lng",
+                  "value": "31.298",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Browse approved stores (supports optional lat/lng sorting by actual road distance)"
+          },
+          "response": []
+        },
+        {
+          "name": "List store products & variants (supports optional lat/lng for actual road distance)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/stores/{{storeId}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "stores",
+                "{{storeId}}",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "subCategoryId",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "ماركت",
+                  "disabled": true
+                },
+                {
+                  "key": "lat",
+                  "value": "31.119",
+                  "disabled": true
+                },
+                {
+                  "key": "lng",
+                  "value": "31.298",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List store products & variants (supports optional lat/lng for actual road distance)"
+          },
+          "response": []
+        },
+        {
+          "name": "List admin-curated featured products with image, variantLabel & featuredLabel",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/products/featured",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "products",
+                "featured"
+              ]
+            },
+            "description": "List admin-curated featured products with image, variantLabel & featuredLabel"
+          },
+          "response": []
+        },
+        {
+          "name": "Search products by name across stores",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/products/search?q=حليب",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "products",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "حليب",
+                  "disabled": false
+                },
+                {
+                  "key": "categoryId",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Search products by name across stores"
+          },
+          "response": []
+        },
+        {
+          "name": "One product: images, variants at their final prices, availability and its store",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "One product: images, variants at their final prices, availability and its store"
+          },
+          "response": []
+        },
+        {
+          "name": "One store: phone, address, working hours, open state, optional road distance (lat/lng) and delivery estimate",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/stores/{{storeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "stores",
+                "{{storeId}}"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "31.119",
+                  "disabled": true
+                },
+                {
+                  "key": "lng",
+                  "value": "31.298",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "One store: phone, address, working hours, open state, optional road distance (lat/lng) and delivery estimate"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Profile & Addresses",
+      "item": [
+        {
+          "name": "List Nabroh & village areas",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/delivery-areas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "delivery-areas"
+              ]
+            },
+            "description": "List Nabroh & village areas"
+          },
+          "response": []
+        },
+        {
+          "name": "List customer addresses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/addresses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "addresses"
+              ]
+            },
+            "description": "List customer addresses"
+          },
+          "response": []
+        },
+        {
+          "name": "Create customer address (returns 400 LOCATION_OUT_OF_SUPPORT when coordinates are outside supported service regions)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/addresses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "addresses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"areaId\": 1,\n  \"label\": \"المنزل\",\n  \"street\": \"شارع الجمهورية\",\n  \"building\": \"12\",\n  \"floor\": \"3\",\n  \"apartment\": \"5\",\n  \"landmark\": \"بجوار المسجد\",\n  \"phone\": \"01012345678\",\n  \"secondaryPhone\": \"01112345678\",\n  \"lat\": 31.119,\n  \"lng\": 31.298,\n  \"isDefault\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Create customer address (returns 400 LOCATION_OUT_OF_SUPPORT when coordinates are outside supported service regions)"
+          },
+          "response": []
+        },
+        {
+          "name": "Update customer address (returns 400 LOCATION_OUT_OF_SUPPORT when updated coordinates are outside supported service regions)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/addresses/{{addressId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "addresses",
+                "{{addressId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"areaId\": 1,\n  \"label\": \"المنزل\",\n  \"street\": \"شارع الجمهورية\",\n  \"building\": \"12\",\n  \"floor\": \"3\",\n  \"apartment\": \"5\",\n  \"landmark\": \"بجوار المسجد\",\n  \"phone\": \"01012345678\",\n  \"secondaryPhone\": \"01112345678\",\n  \"lat\": 31.119,\n  \"lng\": 31.298,\n  \"isDefault\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Update customer address (returns 400 LOCATION_OUT_OF_SUPPORT when updated coordinates are outside supported service regions)"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete customer address",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/addresses/{{addressId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "addresses",
+                "{{addressId}}"
+              ]
+            },
+            "description": "Delete customer address"
+          },
+          "response": []
+        },
+        {
+          "name": "The customer's own profile, with his order count and outstanding debt",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "me"
+              ]
+            },
+            "description": "The customer's own profile, with his order count and outstanding debt"
+          },
+          "response": []
+        },
+        {
+          "name": "Change the customer's name",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"منتج تجريبي\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Change the customer's name"
+          },
+          "response": []
+        },
+        {
+          "name": "Close the account (requires password confirmation when account has a password): deactivated, sessions revoked, login refused",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Close the account (requires password confirmation when account has a password): deactivated, sessions revoked, login refused"
+          },
+          "response": []
+        },
+        {
+          "name": "Send a verification code to a new email address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/me/email/request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "me",
+                "email",
+                "request"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Send a verification code to a new email address"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify the code and move the account to the new email address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/me/email/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "me",
+                "email",
+                "verify"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Verify the code and move the account to the new email address"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - Cart",
+      "item": [
+        {
+          "name": "Preview multi-stop cart (up to 4 stores) with delivery fees & debt",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cart"
+              ],
+              "query": [
+                {
+                  "key": "addressId",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Preview multi-stop cart (up to 4 stores) with delivery fees & debt"
+          },
+          "response": []
+        },
+        {
+          "name": "Clear cart",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cart"
+              ]
+            },
+            "description": "Clear cart"
+          },
+          "response": []
+        },
+        {
+          "name": "Add item to cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variantId\": 1,\n  \"quantity\": 1,\n  \"notes\": \"ملاحظة اختيارية\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Add item to cart"
+          },
+          "response": []
+        },
+        {
+          "name": "Update cart item quantity",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                "items",
+                "{{itemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 1,\n  \"notes\": \"ملاحظة اختيارية\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Update cart item quantity"
+          },
+          "response": []
+        },
+        {
+          "name": "Remove cart item",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                "items",
+                "{{itemId}}"
+              ]
+            },
+            "description": "Remove cart item"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Orders, Tracking & Feedback",
+      "item": [
+        {
+          "name": "Every complaint this customer raised, newest first, with the admin's answer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/customer/issues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customer",
+                "issues"
+              ]
+            },
+            "description": "Every complaint this customer raised, newest first, with the admin's answer"
+          },
+          "response": []
+        },
+        {
+          "name": "Place COD multi-stop order and notify stores",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/checkout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "checkout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"addressId\": 1,\n  \"substitutionPreference\": \"refund\",\n  \"idempotencyKey\": \"checkout-retry-key-12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Place COD multi-stop order and notify stores"
+          },
+          "response": []
+        },
+        {
+          "name": "List customer orders, newest first, paged by cursor, optionally filtered by active, completed, or cancelled",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "cursor",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "30",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List customer orders, newest first, paged by cursor, optionally filtered by active, completed, or cancelled"
+          },
+          "response": []
+        },
+        {
+          "name": "Get customer order details with stops and items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Get customer order details with stops and items"
+          },
+          "response": []
+        },
+        {
+          "name": "Track an order: display status, timeline, live road distance & ETA range (stores range while preparing, driver-to-customer after assignment), and driver phone for direct call only (hidden once ended)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/tracking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "tracking"
+              ]
+            },
+            "description": "Track an order: display status, timeline, live road distance & ETA range (stores range while preparing, driver-to-customer after assignment), and driver phone for direct call only (hidden once ended)"
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel whole order (allowed only while awaiting store confirmation, before any store accepts)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "cancel"
+              ]
+            },
+            "description": "Cancel whole order (allowed only while awaiting store confirmation, before any store accepts)"
+          },
+          "response": []
+        },
+        {
+          "name": "Customer confirms the delivered order reached him",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/confirm-receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "confirm-receipt"
+              ]
+            },
+            "description": "Customer confirms the delivered order reached him"
+          },
+          "response": []
+        },
+        {
+          "name": "Put a past order's items back in the cart, reporting what was added and what was skipped and why",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/reorder",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "reorder"
+              ]
+            },
+            "description": "Put a past order's items back in the cart, reporting what was added and what was skipped and why"
+          },
+          "response": []
+        },
+        {
+          "name": "Rate store(s) and driver after delivery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/rate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "rate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driverRating\": 5,\n  \"driverComment\": \"driverComment_example\",\n  \"storeRatings\": [\n    {\n      \"orderStopId\": 1,\n      \"rating\": 5,\n      \"comment\": \"comment_example\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Rate store(s) and driver after delivery"
+          },
+          "response": []
+        },
+        {
+          "name": "The complaints on one order, with the admin's answer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/issues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "issues"
+              ]
+            },
+            "description": "The complaints on one order, with the admin's answer"
+          },
+          "response": []
+        },
+        {
+          "name": "Report missing/damaged/expired item with photo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/issues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "issues"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "orderStopId",
+                  "type": "text",
+                  "value": "1"
+                },
+                {
+                  "key": "issueType",
+                  "type": "text",
+                  "value": "missing_item"
+                },
+                {
+                  "key": "description",
+                  "type": "text",
+                  "value": "وصف مختصر"
+                },
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": [],
+                  "description": "Optional issue evidence photo (max 5MB, compressed to WebP)"
+                }
+              ]
+            },
+            "description": "Report missing/damaged/expired item with photo"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 - Notifications",
+      "item": [
+        {
+          "name": "List the caller's notifications, newest first, cursor paginated",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "cursor",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List the caller's notifications, newest first, cursor paginated"
+          },
+          "response": []
+        },
+        {
+          "name": "Mark one of the caller's notifications as read",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "{{notificationId}}",
+                "read"
+              ]
+            },
+            "description": "Mark one of the caller's notifications as read"
+          },
+          "response": []
+        },
+        {
+          "name": "Mark every unread notification of the caller as read",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "description": "Mark every unread notification of the caller as read"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

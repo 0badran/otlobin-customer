@@ -46,7 +46,7 @@ export function MediaThumb({
           : null,
         {
           backgroundColor: colors.surface.sunken,
-          borderRadius: borderRadius ?? radius.md,
+          borderRadius: borderRadius ?? radius.sm,
         },
         style,
       ]}>

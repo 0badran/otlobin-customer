@@ -5,6 +5,7 @@ import {
   IBMPlexSansArabic_700Bold,
   useFonts,
 } from '@expo-google-fonts/ibm-plex-sans-arabic';
+import { SourceCodePro_600SemiBold } from '@expo-google-fonts/source-code-pro';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -61,6 +62,7 @@ function AppNavigator() {
     IBMPlexSansArabic_500Medium,
     IBMPlexSansArabic_600SemiBold,
     IBMPlexSansArabic_700Bold,
+    SourceCodePro_600SemiBold,
   });
   const [splashDone, setSplashDone] = useState(false);
 

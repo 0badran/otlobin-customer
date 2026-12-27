@@ -22,7 +22,7 @@ export const colors = {
     primarySoft: palette.brandPrimarySoft,
     inversePrimary: palette.brandInversePrimary,
     onPrimary: palette.brandOnPrimary,
-    onPrimarySoft: palette.brandPrimary,
+    onPrimarySoft: palette.brandOnPrimaryContainer,
     secondary: palette.brandSecondary,
     secondaryPressed: palette.brandSecondaryPressed,
     secondarySoft: palette.brandSecondarySoft,
@@ -49,12 +49,15 @@ export const colors = {
     success: palette.success,
     onSuccess: palette.white,
     successSoft: palette.successSoft,
+    onSuccessSoft: palette.successOnSoft,
     warning: palette.warning,
     onWarning: palette.white,
     warningSoft: palette.warningSoft,
+    onWarningSoft: palette.warningOnSoft,
     danger: palette.danger,
     onDanger: palette.white,
     dangerSoft: palette.dangerSoft,
+    onDangerSoft: palette.dangerOnSoft,
     info: palette.info,
     onInfo: palette.white,
     infoSoft: palette.infoSoft,
@@ -93,23 +96,24 @@ export const fontFamily = {
   medium: 'IBMPlexSansArabic_500Medium',
   semibold: 'IBMPlexSansArabic_600SemiBold',
   bold: 'IBMPlexSansArabic_700Bold',
+  mono: 'SourceCodePro_600SemiBold',
 } as const;
 
 export const typography = {
   display: {
     fontFamily: fontFamily.bold,
     fontSize: 28,
-    lineHeight: 40,
+    lineHeight: 36,
   },
   h1: {
     fontFamily: fontFamily.bold,
     fontSize: 24,
-    lineHeight: 34,
+    lineHeight: 32,
   },
   h2: {
-    fontFamily: fontFamily.bold,
+    fontFamily: fontFamily.semibold,
     fontSize: 20,
-    lineHeight: 30,
+    lineHeight: 28,
   },
   title: {
     fontFamily: fontFamily.semibold,
@@ -124,12 +128,12 @@ export const typography = {
   body: {
     fontFamily: fontFamily.regular,
     fontSize: 15,
-    lineHeight: 24,
+    lineHeight: 22,
   },
   bodyMedium: {
     fontFamily: fontFamily.medium,
     fontSize: 15,
-    lineHeight: 24,
+    lineHeight: 22,
   },
   label: {
     fontFamily: fontFamily.semibold,
@@ -144,12 +148,18 @@ export const typography = {
   small: {
     fontFamily: fontFamily.medium,
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 16,
   },
   price: {
     fontFamily: fontFamily.bold,
     fontSize: 16,
     lineHeight: 24,
+  },
+  mono: {
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ['tabular-nums'],
   },
 } as const;
 
@@ -162,6 +172,7 @@ export const spacing = {
   md: 12,
   lg: 16,
   xl: 24,
+  section: 28,
   xxl: 32,
   xxxl: 48,
 } as const;
@@ -169,8 +180,9 @@ export const spacing = {
 export const radius = {
   xs: 4,
   sm: 8,
-  md: 12,
-  lg: 16,
+  default: 12,
+  md: 16,
+  lg: 20,
   xl: 24,
   full: 9999,
 } as const;

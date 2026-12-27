@@ -62,7 +62,7 @@ export function OrderListCard({
       <View style={[styles.rowBetween, { gap: spacing.sm }]}>
         <View style={[styles.metaRow, { gap: spacing.xs, flex: 1 }]}>
           <ThemedText
-            variant="label"
+            variant="mono"
             style={{ color: visuals.orderNumberColor }}
             numberOfLines={1}>
             {`#${order.orderNumber}`}

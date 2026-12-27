@@ -199,7 +199,7 @@ export function AppTopHeader({
                   >
                     <ThemedText
                       variant="small"
-                      style={{ color: colors.status.success }}
+                      style={{ color: colors.status.onSuccessSoft }}
                     >
                       {deliveryTimeBadgeLabel}
                     </ThemedText>
@@ -219,7 +219,7 @@ export function AppTopHeader({
                   >
                     <ThemedText
                       variant="small"
-                      style={{ color: colors.status.warning }}
+                      style={{ color: colors.status.onWarningSoft }}
                     >
                       {formatPricePiasters(headerDeliveryFeePiasters)}
                     </ThemedText>
