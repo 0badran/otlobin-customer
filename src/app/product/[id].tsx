@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useCalendars } from 'expo-localization';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -61,13 +61,44 @@ export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const productId = Number(id);
   const { push } = useRouter();
-  const { width: screenWidth, horizontalPadding, isLargeTablet, isTablet } = useResponsive();
+  const {
+    width: screenWidth,
+    height: screenHeight,
+    horizontalPadding,
+    isLandscape,
+    isTablet,
+    useTopNav,
+  } = useResponsive();
+  const useSplitLayout = useTopNav;
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const { colors, layout, radius, spacing } = useTheme();
   const [heroContainerWidth, setHeroContainerWidth] = useState(0);
-  const heroWidth = heroContainerWidth > 0 ? heroContainerWidth : Math.min(screenWidth, layout.maxReadingWidth);
-  const heroHeight = isLargeTablet ? 400 : isTablet ? 340 : HERO_HEIGHT;
+  const heroScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const activeImageIndexRef = useRef(0);
+  const padLeft = Math.max(horizontalPadding, insets.left);
+  const padRight = Math.max(horizontalPadding, insets.right);
+  const estimatedHeroWidth = useSplitLayout
+    ? Math.max(
+        240,
+        Math.round(
+          ((Math.min(screenWidth, layout.maxContentWidth) -
+            padLeft -
+            padRight -
+            spacing.xl) *
+            5) /
+            12
+        )
+      )
+    : Math.min(screenWidth, layout.maxReadingWidth);
+  const heroWidth = heroContainerWidth > 0 ? heroContainerWidth : estimatedHeroWidth;
+  const heroHeight = useSplitLayout
+    ? isLandscape
+      ? Math.min(480, Math.max(300, Math.round(screenHeight * 0.56)))
+      : Math.min(420, Math.max(320, Math.round(heroWidth * 1.15)))
+    : isTablet
+      ? 340
+      : HERO_HEIGHT;
   const [calendar] = useCalendars();
   const { isAuthenticated } = useAuth();
   const { activeAddressId } = useSelectedAddress();
@@ -173,10 +204,23 @@ export default function ProductDetailScreen() {
   const handleHeroScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = event.nativeEvent.contentOffset.x;
     const nextIndex = Math.round(offsetX / Math.max(1, heroWidth));
-    if (nextIndex !== activeImageIndex) {
+    if (nextIndex !== activeImageIndexRef.current) {
+      activeImageIndexRef.current = nextIndex;
       setActiveImageIndex(nextIndex);
     }
   };
+
+  useEffect(() => {
+    activeImageIndexRef.current = activeImageIndex;
+  }, [activeImageIndex]);
+
+  useEffect(() => {
+    if (!heroScrollRef.current) return;
+    heroScrollRef.current.scrollTo({
+      x: activeImageIndexRef.current * heroWidth,
+      animated: false,
+    });
+  }, [heroWidth]);
 
   const handleApiError = (err: unknown) => {
     const msg = getArabicErrorMessage(err);
@@ -343,14 +387,21 @@ export default function ProductDetailScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingTop: isLargeTablet ? spacing.xl : 0,
+          paddingTop: useSplitLayout ? spacing.xl : 0,
           paddingBottom: spacing.xxl,
         }}>
         <ResponsiveContainer
-          variant={isLargeTablet ? 'wide' : 'reading'}
+          variant={useSplitLayout ? 'wide' : 'reading'}
           style={
-            isLargeTablet
-              ? [styles.tabletSplitRow, { paddingHorizontal: horizontalPadding, gap: spacing.xl }]
+            useSplitLayout
+              ? [
+                  styles.tabletSplitRow,
+                  {
+                    paddingLeft: padLeft,
+                    paddingRight: padRight,
+                    gap: spacing.xl,
+                  },
+                ]
               : undefined
           }>
         {/* Hero Image */}
@@ -363,35 +414,44 @@ export default function ProductDetailScreen() {
           }}
           style={[
             styles.heroWrap,
-            isLargeTablet ? styles.heroTabletCol : null,
-            isLargeTablet
-              ? { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.surface.sunken }
+            useSplitLayout ? styles.heroTabletCol : null,
+            useSplitLayout
+              ? {
+                  borderRadius: radius.xl,
+                  overflow: 'hidden',
+                  backgroundColor: colors.surface.sunken,
+                  borderWidth: 1,
+                  borderColor: colors.border.default,
+                }
               : null,
           ]}>
           {resolvedImages.length > 0 ? (
-            <ScrollView
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              onMomentumScrollEnd={handleHeroScroll}
-              style={{ backgroundColor: colors.surface.sunken, height: heroHeight }}>
-              {resolvedImages.map((uri, index) => (
-                <Image
-                  key={`${uri}-${index}`}
-                  source={{ uri }}
-                  style={{ width: heroWidth, height: heroHeight }}
-                  contentFit="cover"
-                  transition={150}
-                />
-              ))}
-            </ScrollView>
+            <View style={styles.ltrCarousel}>
+              <ScrollView
+                ref={heroScrollRef}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                onMomentumScrollEnd={handleHeroScroll}
+                style={{ backgroundColor: colors.surface.sunken, height: heroHeight }}>
+                {resolvedImages.map((uri, index) => (
+                  <Image
+                    key={`${uri}-${index}`}
+                    source={{ uri }}
+                    style={{ width: heroWidth, height: heroHeight }}
+                    contentFit="cover"
+                    transition={150}
+                  />
+                ))}
+              </ScrollView>
+            </View>
           ) : (
             <MediaThumb
               url={null}
-              borderRadius={isLargeTablet ? radius.xl : 0}
+              borderRadius={useSplitLayout ? radius.xl : 0}
               fallbackIcon="basket-outline"
               fallbackIconSize={52}
-              style={{ height: isLargeTablet ? heroHeight : 220 }}
+              style={{ height: heroHeight }}
             />
           )}
 
@@ -405,7 +465,7 @@ export default function ProductDetailScreen() {
             <View
               style={[
                 styles.dotsRow,
-                { bottom: isLargeTablet ? spacing.md : 38, gap: spacing.xs },
+                { bottom: useSplitLayout ? spacing.md : 38, gap: spacing.xs },
               ]}>
               {resolvedImages.map((_, idx) => {
                 const active = idx === activeImageIndex;
@@ -432,25 +492,27 @@ export default function ProductDetailScreen() {
 
         <View
           style={[
-            isLargeTablet ? styles.detailsTabletCol : null,
+            useSplitLayout ? styles.detailsTabletCol : null,
             {
-              paddingHorizontal: isLargeTablet ? 0 : horizontalPadding,
-              marginTop: isLargeTablet ? 0 : -28,
-              gap: spacing.md,
+              paddingLeft: useSplitLayout ? 0 : padLeft,
+              paddingRight: useSplitLayout ? 0 : padRight,
+              marginTop: useSplitLayout ? 0 : -28,
+              gap: spacing.lg,
             },
           ]}>
           {/* Overlapping Product & Store Card */}
           <Card
             elevated
-            padding="lg"
-            style={{ borderRadius: radius.xl, gap: spacing.md }}>
+            padding={useSplitLayout ? 'lg' : 'md'}
+            style={{ borderRadius: radius.xl, gap: spacing.sm }}>
             <View style={[styles.rowBetween, { gap: spacing.sm }]}>
               <Pressable
                 onPress={() => push(`/store/${store.id}`)}
                 style={[
                   styles.storePill,
                   {
-                    backgroundColor: colors.surface.sunken,
+                    backgroundColor: colors.surface.subtle,
+                    borderColor: colors.border.default,
                     borderRadius: radius.full,
                     paddingHorizontal: spacing.md,
                     paddingVertical: spacing.xs,
@@ -458,7 +520,7 @@ export default function ProductDetailScreen() {
                   },
                 ]}>
                 <Ionicons name="storefront-outline" size={14} color={colors.brand.primary} />
-                <ThemedText variant="small" color="primary" numberOfLines={1}>
+                <ThemedText variant="small" color="secondary" numberOfLines={1}>
                   {store.name}
                 </ThemedText>
               </Pressable>
@@ -496,23 +558,16 @@ export default function ProductDetailScreen() {
                     selectedDiscounted ? selectedVariant.pricePiasters : null
                   }
                   layout="row"
-                  variant="subtitle"
+                  variant="h2"
                   align="end"
                 />
               ) : null}
             </View>
 
-            {selectedDiscountLabel || selectedDiscountEndsLabel ? (
-              <View style={[styles.discountMetaRow, { gap: spacing.sm }]}>
-                {selectedDiscountLabel ? (
-                  <Badge label={selectedDiscountLabel} tone="secondary" />
-                ) : null}
-                {selectedDiscountEndsLabel ? (
-                  <ThemedText variant="small" color="danger">
-                    {selectedDiscountEndsLabel}
-                  </ThemedText>
-                ) : null}
-              </View>
+            {selectedDiscountEndsLabel ? (
+              <ThemedText variant="small" color="danger">
+                {selectedDiscountEndsLabel}
+              </ThemedText>
             ) : null}
 
             {!product.isAvailable ? (
@@ -520,12 +575,63 @@ export default function ProductDetailScreen() {
             ) : null}
           </Card>
 
-          {/* About Product Card */}
-          {product.description || product.maxQtyPerOrder || product.barcode ? (
+          {/* Variants Card (only shown when more than one variant exists) */}
+          {product.variants.length > 1 ? (
             <Card
               elevated
-              padding="lg"
-              style={{ borderRadius: radius.xl, gap: spacing.sm }}>
+              padding="md"
+              style={{ borderRadius: radius.md, gap: spacing.sm }}>
+              <ThemedText variant="subtitle">{APP_STRINGS.product.variantsTitle}</ThemedText>
+              <View style={[styles.variantsWrap, { gap: spacing.sm }]}>
+                {product.variants.map((variant) => {
+                  const selected = variant.id === selectedVariant?.id;
+                  return (
+                    <Pressable
+                      key={variant.id}
+                      disabled={!variant.isAvailable}
+                      onPress={() => setSelectedVariantId(variant.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        selected,
+                        disabled: !variant.isAvailable,
+                      }}
+                      style={[
+                        styles.variantChip,
+                        {
+                          backgroundColor: selected
+                            ? colors.brand.primary
+                            : colors.surface.subtle,
+                          borderColor: selected
+                            ? colors.brand.primary
+                            : colors.border.default,
+                          borderRadius: radius.full,
+                          paddingHorizontal: spacing.md,
+                          paddingVertical: spacing.sm,
+                          opacity: variant.isAvailable ? 1 : 0.45,
+                        },
+                      ]}>
+                      <ThemedText
+                        variant="small"
+                        color={selected ? 'onPrimary' : 'secondary'}
+                        style={[
+                          styles.tabularText,
+                          !variant.isAvailable ? styles.strikethrough : undefined,
+                        ]}>
+                        {`${variant.label} (${formatPricePiasters(variant.finalPricePiasters)})`}
+                      </ThemedText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </Card>
+          ) : null}
+
+          {/* About Product Card */}
+          {product.description || product.maxQtyPerOrder ? (
+            <Card
+              elevated
+              padding="md"
+              style={{ borderRadius: radius.md, gap: spacing.sm }}>
               <ThemedText variant="subtitle">
                 {APP_STRINGS.product.aboutProductTitle}
               </ThemedText>
@@ -536,7 +642,7 @@ export default function ProductDetailScreen() {
                 </ThemedText>
               ) : null}
 
-              {product.maxQtyPerOrder || product.barcode ? (
+              {product.maxQtyPerOrder ? (
                 <View
                   style={[
                     styles.metaDivider,
@@ -544,83 +650,13 @@ export default function ProductDetailScreen() {
                       borderTopColor: colors.border.subtle,
                       paddingTop: spacing.sm,
                       marginTop: spacing.xxs,
-                      gap: spacing.xs,
                     },
                   ]}>
-                  {product.maxQtyPerOrder ? (
-                    <ThemedText variant="small" color="muted">
-                      {`${APP_STRINGS.product.maxQtyHint} ${product.maxQtyPerOrder}`}
-                    </ThemedText>
-                  ) : null}
-                  {product.barcode ? (
-                    <ThemedText variant="small" color="muted">
-                      {`${APP_STRINGS.product.barcodeLabel} ${product.barcode}`}
-                    </ThemedText>
-                  ) : null}
+                  <ThemedText variant="small" color="muted">
+                    {`${APP_STRINGS.product.maxQtyHint} ${product.maxQtyPerOrder}`}
+                  </ThemedText>
                 </View>
               ) : null}
-            </Card>
-          ) : null}
-
-          {/* Variants Card (only shown when more than one variant exists) */}
-          {product.variants.length > 1 ? (
-            <Card
-              elevated
-              padding="lg"
-              style={{ borderRadius: radius.xl, gap: spacing.sm }}>
-              <ThemedText variant="subtitle">{APP_STRINGS.product.variantsTitle}</ThemedText>
-              {product.variants.map((variant) => {
-                const selected = variant.id === selectedVariant?.id;
-                const variantDiscountLabel = getProductDiscountLabel(variant);
-                const discounted = Boolean(variantDiscountLabel);
-                const variantDiscountEndsLabel = variantDiscountLabel
-                  ? getDiscountEndsLabel(variant.discountEndsAt, calendar?.uses24hourClock, true)
-                  : null;
-                return (
-                  <Pressable
-                    key={variant.id}
-                    disabled={!variant.isAvailable}
-                    onPress={() => setSelectedVariantId(variant.id)}
-                    style={[
-                      styles.variantCard,
-                      {
-                        backgroundColor: selected
-                          ? colors.brand.primarySoft
-                          : colors.surface.default,
-                        borderColor: selected ? colors.border.focus : colors.border.default,
-                        borderRadius: radius.md,
-                        padding: spacing.md,
-                        opacity: variant.isAvailable ? 1 : 0.5,
-                      },
-                    ]}>
-                    <View style={[styles.flex, { gap: spacing.xxs }]}>
-                      <View style={[styles.discountMetaRow, { gap: spacing.xs }]}>
-                        <ThemedText variant="bodyMedium">{variant.label}</ThemedText>
-                        {variantDiscountLabel ? (
-                          <Badge label={variantDiscountLabel} tone="secondary" />
-                        ) : null}
-                      </View>
-                      {!variant.isAvailable ? (
-                        <ThemedText variant="small" color="muted">
-                          {APP_STRINGS.store.unavailableBadge}
-                        </ThemedText>
-                      ) : null}
-                      {variantDiscountEndsLabel ? (
-                        <ThemedText variant="small" color="danger">
-                          {variantDiscountEndsLabel}
-                        </ThemedText>
-                      ) : null}
-                    </View>
-
-                    <PriceTag
-                      pricePiasters={variant.finalPricePiasters}
-                      originalPricePiasters={discounted ? variant.pricePiasters : null}
-                      layout="row"
-                      align="end"
-                    />
-                  </Pressable>
-                );
-              })}
             </Card>
           ) : null}
 
@@ -636,12 +672,13 @@ export default function ProductDetailScreen() {
           {
             backgroundColor: colors.surface.raised,
             borderTopColor: colors.border.subtle,
-            paddingHorizontal: horizontalPadding,
+            paddingLeft: padLeft,
+            paddingRight: padRight,
             paddingTop: spacing.md,
             paddingBottom: Math.max(insets.bottom, spacing.md),
           },
         ]}>
-        <ResponsiveContainer variant={isLargeTablet ? 'wide' : 'reading'}>
+        <ResponsiveContainer variant={useSplitLayout ? 'wide' : 'reading'}>
         <View style={styles.footerRow}>
           <Animated.View
             pointerEvents={isInCart ? 'auto' : 'none'}
@@ -705,15 +742,20 @@ const styles = StyleSheet.create({
   heroWrap: {
     position: 'relative',
   },
+  ltrCarousel: {
+    direction: 'ltr',
+  },
   tabletSplitRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
   },
   heroTabletCol: {
-    flex: 1,
+    flex: 5,
+    minWidth: 0,
   },
   detailsTabletCol: {
-    flex: 1.15,
+    flex: 7,
+    minWidth: 0,
   },
   dotsRow: {
     position: 'absolute',
@@ -747,6 +789,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 1,
+    borderWidth: 1,
     borderCurve: 'continuous',
   },
   infoMainRow: {
@@ -757,12 +800,21 @@ const styles = StyleSheet.create({
   metaDivider: {
     borderTopWidth: 1,
   },
-  variantCard: {
+  variantsWrap: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+  },
+  variantChip: {
     borderWidth: 1,
     borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabularText: {
+    fontVariant: ['tabular-nums'],
+  },
+  strikethrough: {
+    textDecorationLine: 'line-through',
   },
   footer: {
     borderTopWidth: 1,

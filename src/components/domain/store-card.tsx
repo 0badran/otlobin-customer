@@ -19,9 +19,14 @@ import {
 interface StoreCardProps {
   store: StoreListItem;
   onPress: (storeId: number) => void;
+  fillHeight?: boolean;
 }
 
-export const StoreCard = memo(function StoreCard({ store, onPress }: StoreCardProps) {
+export const StoreCard = memo(function StoreCard({
+  store,
+  onPress,
+  fillHeight = false,
+}: StoreCardProps) {
   const { colors, spacing } = useTheme();
   const [calendar] = useCalendars();
   const isClosed = !store.isOpen;
@@ -60,8 +65,16 @@ export const StoreCard = memo(function StoreCard({ store, onPress }: StoreCardPr
   }
 
   return (
-    <Pressable onPress={() => onPress(store.id)}>
-      <Card elevated padding="md" style={isClosed ? styles.closedCard : undefined}>
+    <Pressable
+      style={fillHeight ? styles.flex : undefined}
+      onPress={() => onPress(store.id)}>
+      <Card
+        elevated
+        padding="md"
+        style={[
+          isClosed ? styles.closedCard : undefined,
+          fillHeight ? styles.flex : undefined,
+        ]}>
         <View style={[styles.row, { gap: spacing.md }]}>
           <MediaThumb
             url={store.logoUrl}
@@ -116,6 +129,9 @@ export const StoreCard = memo(function StoreCard({ store, onPress }: StoreCardPr
 });
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   closedCard: {
     opacity: 0.78,
   },
@@ -128,6 +144,7 @@ const styles = StyleSheet.create({
   },
   info: {
     flex: 1,
+    minWidth: 0,
   },
   metaRow: {
     flexDirection: 'row',

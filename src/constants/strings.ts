@@ -110,7 +110,7 @@ export const APP_STRINGS = {
     storesTitle: "المتاجر المتاحة",
     nearbyStoresTitle: "محلات قريبة تصلك سريعاً",
     viewStoresAction: "عرض المحلات",
-    featuredProductsTitle: "مختارات طازجة اليوم",
+    featuredProductsTitle: "منتجات مميزة اليوم",
     browseStoresAction: "تصفح المحلات",
     allStoresTitle: "المحلات",
     shortMinutesUnit: "د",

@@ -9,7 +9,7 @@ export interface PriceTagProps {
   pricePiasters: number;
   originalPricePiasters?: number | null;
   layout?: 'row' | 'column';
-  variant?: 'price' | 'subtitle';
+  variant?: 'price' | 'subtitle' | 'h2';
   align?: 'start' | 'end';
 }
 

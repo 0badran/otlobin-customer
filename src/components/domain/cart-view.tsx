@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTopHeader } from '@/components/domain/app-top-header';
@@ -53,9 +53,9 @@ function CodPaymentCard() {
 export function CartView({ isTab = false }: { isTab?: boolean }) {
   const { push } = useRouter();
   const { colors, layout, radius, spacing } = useTheme();
-  const { horizontalPadding, isLargeTablet } = useResponsive();
+  const { horizontalPadding, isLargeTablet, useTopNav } = useResponsive();
   const insets = useSafeAreaInsets();
-  const hasBottomTabBar = isTab && !(Platform.OS === 'ios' && Platform.isPad);
+  const hasBottomTabBar = isTab && !useTopNav;
   const footerBottomPadding = hasBottomTabBar
     ? insets.bottom + layout.bottomTabInset + spacing.xs
     : Math.max(insets.bottom, spacing.md);

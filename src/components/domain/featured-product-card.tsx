@@ -20,7 +20,7 @@ interface FeaturedProductCardProps {
 }
 
 /**
- * 2-column grid card for `featuredProducts` from `GET /api/v1/customer/home`.
+ * Responsive grid card for `featuredProducts` from `GET /api/v1/customer/home`.
  */
 export const FeaturedProductCard = memo(function FeaturedProductCard({
   item,
@@ -28,20 +28,31 @@ export const FeaturedProductCard = memo(function FeaturedProductCard({
   onPressStore,
 }: FeaturedProductCardProps) {
   const { colors, radius, spacing } = useTheme();
-  const discountLabel = getProductDiscountLabel({
-    pricePiasters: item.pricePiasters,
-    finalPricePiasters: item.startingPricePiasters,
-    discountType: item.discountType,
-    discountValue: item.discountValue,
-    discountEndsAt: item.discountEndsAt,
-  });
-  const hasDiscount = Boolean(discountLabel);
+  const hasPricePair =
+    item.pricePiasters !== null && item.startingPricePiasters !== null;
+  const discountLabel =
+    hasPricePair &&
+    item.discountType !== null &&
+    item.discountValue !== null
+      ? getProductDiscountLabel({
+          pricePiasters: item.pricePiasters!,
+          finalPricePiasters: item.startingPricePiasters!,
+          discountType: item.discountType,
+          discountValue: item.discountValue,
+          discountEndsAt: item.discountEndsAt,
+        })
+      : null;
+  const hasDiscount =
+    hasPricePair && item.startingPricePiasters! < item.pricePiasters!;
   const discountEndsLabel = discountLabel
     ? getDiscountEndsSoonLabel(item.discountEndsAt)
     : null;
 
   return (
-    <Pressable style={styles.flex} onPress={() => onPressProduct(item.productId)}>
+    <Pressable
+      accessibilityRole="button"
+      style={styles.flex}
+      onPress={() => onPressProduct(item.productId)}>
       <Card elevated padding="md" style={[styles.card, { gap: spacing.sm }]}>
         <MediaThumb url={item.imageUrl} aspectRatio={1.25} fallbackIconSize={28}>
           {item.featuredLabel ? (
@@ -80,14 +91,18 @@ export const FeaturedProductCard = memo(function FeaturedProductCard({
 
         <View style={styles.footerRow}>
           <View style={styles.priceGroup}>
-            <PriceTag
-              pricePiasters={item.startingPricePiasters}
-              originalPricePiasters={hasDiscount ? item.pricePiasters : null}
-              layout="row"
-            />
+            {item.startingPricePiasters !== null ? (
+              <PriceTag
+                pricePiasters={item.startingPricePiasters}
+                originalPricePiasters={hasDiscount ? item.pricePiasters : null}
+                layout="row"
+              />
+            ) : null}
           </View>
 
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={item.storeName}
             hitSlop={6}
             onPress={(e) => {
               e.stopPropagation();
@@ -97,7 +112,7 @@ export const FeaturedProductCard = memo(function FeaturedProductCard({
               styles.storeBtn,
               {
                 backgroundColor: colors.brand.primarySoft,
-                borderRadius: radius.md,
+                borderRadius: radius.full,
               },
             ]}>
             <Ionicons name="storefront-outline" size={18} color={colors.brand.primary} />

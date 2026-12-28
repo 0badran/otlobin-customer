@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -19,6 +19,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { ThemedText } from "@/components/ui/themed-text";
 import { APP_STRINGS } from "@/constants/strings";
 import { useAuth } from "@/contexts/auth-context";
+import { useCartItemsCount } from "@/hooks/fetch-hooks/use-cart";
 import {
   useAppSettings,
   useDeliveryAreas,
@@ -53,9 +54,56 @@ export function AppTopHeader({
   baseDeliveryMinutes,
   bottomSlot,
 }: AppTopHeaderProps) {
-  const { push } = useRouter();
+  const { push, navigate } = useRouter();
+  const pathname = usePathname();
   const { colors, layout, radius, spacing } = useTheme();
-  const { isTablet, horizontalPadding } = useResponsive();
+  const { isTablet, useTopNav } = useResponsive();
+  const totalCartItems = useCartItemsCount();
+  const headerPaddingX = isTablet ? spacing.xl : spacing.lg;
+
+  const tabletNavItems: {
+    key: string;
+    label: string;
+    href: Href;
+    active: boolean;
+    icon: keyof typeof Ionicons.glyphMap;
+    activeIcon: keyof typeof Ionicons.glyphMap;
+    badgeCount?: number;
+  }[] = [
+    {
+      key: "home",
+      label: APP_STRINGS.tabs.home,
+      href: "/",
+      active: pathname === "/" || pathname === "/index",
+      icon: "home-outline",
+      activeIcon: "home",
+    },
+    {
+      key: "stores",
+      label: APP_STRINGS.tabs.stores,
+      href: "/(tabs)/stores",
+      active: pathname === "/stores",
+      icon: "storefront-outline",
+      activeIcon: "storefront",
+    },
+    {
+      key: "cart",
+      label: APP_STRINGS.tabs.cart,
+      href: "/(tabs)/cart",
+      active: pathname === "/cart",
+      icon: "basket-outline",
+      activeIcon: "basket",
+      badgeCount: totalCartItems,
+    },
+    {
+      key: "profile",
+      label: APP_STRINGS.tabs.profile,
+      href: "/(tabs)/profile",
+      active: pathname === "/profile",
+      icon: "person-outline",
+      activeIcon: "person",
+    },
+  ];
   const {
     isAuthenticated,
     selectedAreaId,
@@ -172,7 +220,7 @@ export function AppTopHeader({
           {
             backgroundColor: colors.surface.raised,
             borderBottomColor: colors.border.subtle,
-            paddingHorizontal: horizontalPadding,
+            paddingHorizontal: headerPaddingX,
             paddingTop: spacing.sm,
             paddingBottom: spacing.md,
           },
@@ -189,9 +237,9 @@ export function AppTopHeader({
         >
         <View style={[styles.topBar, { gap: spacing.sm }]}>
           <View style={[styles.brandCluster, { gap: spacing.sm }]}>
-            <BrandAvatar size={52} />
+            <BrandAvatar size={useTopNav ? 44 : 52} />
             <View style={[styles.brandMeta, { gap: spacing.xxs }]}>
-              <View style={[styles.wordmarkLine, { gap: spacing.sm }]}>
+              <View style={[styles.wordmarkLine, { gap: spacing.xs }]}>
                 <BrandWordmark />
                 {deliveryTimeBadgeLabel ? (
                   <View
@@ -207,7 +255,10 @@ export function AppTopHeader({
                   >
                     <ThemedText
                       variant="small"
-                      style={{ color: colors.status.onSuccessSoft }}
+                      style={[
+                        styles.tabularText,
+                        { color: colors.status.onSuccessSoft },
+                      ]}
                     >
                       {deliveryTimeBadgeLabel}
                     </ThemedText>
@@ -227,7 +278,10 @@ export function AppTopHeader({
                   >
                     <ThemedText
                       variant="small"
-                      style={{ color: colors.status.onWarningSoft }}
+                      style={[
+                        styles.tabularText,
+                        { color: colors.status.onWarningSoft },
+                      ]}
                     >
                       {formatPricePiasters(headerDeliveryFeePiasters)}
                     </ThemedText>
@@ -284,6 +338,55 @@ export function AppTopHeader({
               </Pressable>
             </View>
           </View>
+
+          {useTopNav ? (
+            <View style={[styles.tabletNav, { gap: spacing.lg }]}>
+              {tabletNavItems.map((navItem) => {
+                const tint = navItem.active
+                  ? colors.brand.primary
+                  : colors.text.secondary;
+                return (
+                  <Pressable
+                    key={navItem.key}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: navItem.active }}
+                    hitSlop={8}
+                    onPress={() => navigate(navItem.href)}
+                    style={[styles.tabletNavItem, { gap: spacing.xs }]}
+                  >
+                    <Ionicons
+                      name={navItem.active ? navItem.activeIcon : navItem.icon}
+                      size={18}
+                      color={tint}
+                    />
+                    <ThemedText variant="label" style={{ color: tint }}>
+                      {navItem.label}
+                    </ThemedText>
+                    {navItem.badgeCount && navItem.badgeCount > 0 ? (
+                      <View
+                        style={[
+                          styles.navBadge,
+                          {
+                            backgroundColor: colors.brand.primary,
+                            borderRadius: radius.full,
+                            paddingHorizontal: spacing.xs,
+                          },
+                        ]}
+                      >
+                        <ThemedText
+                          variant="small"
+                          color="onPrimary"
+                          style={styles.tabularText}
+                        >
+                          {navItem.badgeCount}
+                        </ThemedText>
+                      </View>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
 
           <Pressable
             onPress={() =>
@@ -648,16 +751,37 @@ const styles = StyleSheet.create({
   },
   brandCluster: {
     flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
   },
   brandMeta: {
     flex: 1,
+    minWidth: 0,
     alignItems: "flex-start",
   },
   wordmarkLine: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
+  },
+  tabletNav: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexShrink: 0,
+  },
+  tabletNavItem: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  navBadge: {
+    minWidth: 20,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabularText: {
+    fontVariant: ["tabular-nums"],
   },
   deliveryBadge: {
     borderCurve: "continuous",

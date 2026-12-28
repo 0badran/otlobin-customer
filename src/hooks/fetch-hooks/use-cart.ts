@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/hooks/fetch-hooks/query-keys';
 import { apiRequest } from '@/services/api/client';
+import { useAppStore } from '@/stores/app-store';
 import type {
   AddCartItemPayload,
   CartResponse,
@@ -19,6 +20,24 @@ export function useCart(addressId?: number | null) {
       }),
     enabled: isAuthenticated,
   });
+}
+
+export function useCartItemsCount(): number {
+  const { isAuthenticated, selectedAddressId } = useAuth();
+  const guestCartItems = useAppStore((s) => s.guestCartItems);
+  const { data: cartData } = useCart(selectedAddressId);
+
+  if (isAuthenticated) {
+    return (
+      cartData?.cart.stores.reduce(
+        (sum, store) =>
+          sum + store.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
+        0,
+      ) ?? 0
+    );
+  }
+
+  return guestCartItems.reduce((sum, item) => sum + item.quantity, 0);
 }
 
 export function useAddCartItem() {

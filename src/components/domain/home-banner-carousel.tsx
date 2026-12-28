@@ -4,9 +4,11 @@ import {
   FlatList,
   StyleSheet,
   View,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useResponsive } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
@@ -34,9 +36,21 @@ export function HomeBannerCarousel({
   autoPlayMs = 4000,
 }: HomeBannerCarouselProps) {
   const { colors, radius, spacing } = useTheme();
-  const { contentWidth, horizontalPadding, isTablet } = useResponsive();
-  const slideWidth = Math.max(contentWidth - horizontalPadding * 2, 240);
-  const slideHeight = Math.min(Math.round(slideWidth * 0.46), isTablet ? 280 : 240);
+  const { contentWidth, isTablet, bannerHeight } = useResponsive();
+  const fallbackPadding = isTablet ? spacing.xl : spacing.lg;
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const slideWidth = Math.max(
+    measuredWidth || contentWidth - fallbackPadding * 2,
+    240
+  );
+  const slideHeight = bannerHeight;
+
+  const handleWrapperLayout = useCallback((event: LayoutChangeEvent) => {
+    const nextWidth = Math.round(event.nativeEvent.layout.width);
+    if (nextWidth > 0) {
+      setMeasuredWidth((prev) => (prev === nextWidth ? prev : nextWidth));
+    }
+  }, []);
 
   const sortedBanners = useMemo(
     () => [...banners].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -82,6 +96,14 @@ export function HomeBannerCarousel({
   }, [sortedBanners.length, setSafeActiveIndex]);
 
   useEffect(() => {
+    if (sortedBanners.length === 0) return;
+    listRef.current?.scrollToOffset({
+      offset: activeIndexRef.current * slideWidth,
+      animated: false,
+    });
+  }, [slideWidth, sortedBanners.length]);
+
+  useEffect(() => {
     if (sortedBanners.length <= 1 || isDragging) return;
     const timer = setInterval(() => {
       const next = (activeIndexRef.current + 1) % sortedBanners.length;
@@ -121,9 +143,11 @@ export function HomeBannerCarousel({
 
   return (
     <View
+      onLayout={handleWrapperLayout}
       style={[
         styles.wrapper,
         {
+          height: slideHeight,
           borderRadius: radius.lg,
           backgroundColor: colors.surface.sunken,
         },
@@ -131,6 +155,7 @@ export function HomeBannerCarousel({
       <FlatList
         ref={listRef}
         data={sortedBanners}
+        extraData={`${slideWidth}x${slideHeight}`}
         keyExtractor={(item) => String(item.id)}
         horizontal
         pagingEnabled
@@ -163,8 +188,39 @@ export function HomeBannerCarousel({
         }}
       />
 
+      <View
+        pointerEvents="none"
+        style={[styles.overlay, { width: slideWidth, height: slideHeight }]}>
+        <Svg
+          key={`scrim-${slideWidth}x${slideHeight}`}
+          width={slideWidth}
+          height={slideHeight}
+          viewBox={`0 0 ${slideWidth} ${slideHeight}`}>
+          <Defs>
+            <LinearGradient
+              id="bannerBottomScrim"
+              x1={0}
+              y1={0}
+              x2={0}
+              y2={slideHeight}
+              gradientUnits="userSpaceOnUse">
+              <Stop offset={0} stopColor={colors.surface.overlay} stopOpacity={0} />
+              <Stop offset={0.55} stopColor={colors.surface.overlay} stopOpacity={0.15} />
+              <Stop offset={1} stopColor={colors.surface.overlay} stopOpacity={0.6} />
+            </LinearGradient>
+          </Defs>
+          <Rect
+            x={0}
+            y={0}
+            width={slideWidth}
+            height={slideHeight}
+            fill="url(#bannerBottomScrim)"
+          />
+        </Svg>
+      </View>
+
       {sortedBanners.length > 1 ? (
-        <View style={[styles.dotsRow, { gap: spacing.xs, bottom: spacing.sm }]}>
+        <View style={[styles.dotsRow, { gap: spacing.xs, bottom: spacing.md }]}>
           {sortedBanners.map((banner, index) => {
             const active = index === safeActiveIndex;
             return (
@@ -177,7 +233,7 @@ export function HomeBannerCarousel({
                     backgroundColor: active
                       ? colors.brand.secondarySoft
                       : colors.text.inverse,
-                    opacity: active ? 1 : 0.72,
+                    opacity: active ? 1 : 0.6,
                     borderRadius: radius.full,
                   },
                 ]}
@@ -199,6 +255,11 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
+  },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
   },
   dotsRow: {
     position: 'absolute',

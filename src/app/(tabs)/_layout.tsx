@@ -1,9 +1,8 @@
 import { NativeTabs } from "expo-router/native-tabs";
 import { APP_STRINGS } from "@/constants/strings";
-import { useAuth } from "@/contexts/auth-context";
-import { useCart } from "@/hooks/fetch-hooks/use-cart";
+import { useCartItemsCount } from "@/hooks/fetch-hooks/use-cart";
+import { useResponsive } from "@/hooks/use-responsive";
 import { useTheme } from "@/hooks/use-theme";
-import { useAppStore } from "@/stores/app-store";
 
 export const unstable_settings = {
   anchor: "index",
@@ -11,26 +10,14 @@ export const unstable_settings = {
 
 export default function TabsLayout() {
   const { colors } = useTheme();
-  const { isAuthenticated, selectedAddressId } = useAuth();
-  const guestCartItems = useAppStore((s) => s.guestCartItems);
-  const { data: cartData } = useCart(selectedAddressId);
-
-  const serverItemsCount =
-    cartData?.cart.stores.reduce(
-      (sum, store) =>
-        sum + store.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
-      0,
-    ) ?? 0;
-
-  const guestItemsCount = guestCartItems.reduce(
-    (sum, item) => sum + item.quantity,
-    0,
-  );
-  const totalItems = isAuthenticated ? serverItemsCount : guestItemsCount;
+  const { useTopNav } = useResponsive();
+  const totalItems = useCartItemsCount();
 
   return (
     <NativeTabs
-      sidebarAdaptable
+      hidden={useTopNav}
+      disableHiddenAnimation
+      sidebarAdaptable={false}
       backgroundColor={colors.surface.raised}
       indicatorColor={colors.brand.primarySoft}
       badgeBackgroundColor={colors.brand.primary}

@@ -135,14 +135,14 @@ export interface FeaturedProductItem {
   storeName: string;
   categoryId: number;
   imageUrl: string | null;
-  variantId: number;
-  variantLabel: string;
+  variantId: number | null;
+  variantLabel: string | null;
   variantCount: number;
   unitType: UnitType;
-  pricePiasters: number;
-  startingPricePiasters: number;
-  discountType: DiscountType;
-  discountValue: number;
+  pricePiasters: number | null;
+  startingPricePiasters: number | null;
+  discountType: DiscountType | null;
+  discountValue: number | null;
   discountEndsAt: string | null;
   isOpen: boolean;
 }

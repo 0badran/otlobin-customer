@@ -38,7 +38,14 @@ import { getArabicErrorMessage } from "@/utils/api-errors";
 export default function HomeScreen() {
   const { push } = useRouter();
   const { colors, radius, spacing } = useTheme();
-  const { horizontalPadding, productColumns, storeColumns } = useResponsive();
+  const {
+    isTablet,
+    useTopNav,
+    categorySize,
+    productColumns,
+    storeColumns,
+  } = useResponsive();
+  const sectionPaddingX = isTablet ? spacing.xl : spacing.lg;
   const { isAuthenticated } = useAuth();
   const { selectedAddress, isLoading: isAddressesLoading } = useSelectedAddress();
   const { refetch: refetchNotifs } = useNotificationsInfinite();
@@ -79,7 +86,7 @@ export default function HomeScreen() {
       lat: selectedAddress?.lat,
       lng: selectedAddress?.lng,
       storesLimit: 10,
-      featuredLimit: 10,
+      featuredLimit: 6,
     }),
     [selectedAddress?.lat, selectedAddress?.lng],
   );
@@ -135,7 +142,7 @@ export default function HomeScreen() {
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView
-        edges={["top"]}
+        edges={["top", "left", "right"]}
         style={[styles.flex, { backgroundColor: colors.surface.raised }]}
       >
         <AppTopHeader
@@ -155,8 +162,8 @@ export default function HomeScreen() {
             <ScrollView
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{
-                paddingTop: spacing.md,
-                paddingBottom: spacing.xxxl + 40,
+                paddingTop: isTablet ? spacing.lg : spacing.md,
+                paddingBottom: useTopNav ? spacing.xl : spacing.xxxl + 40,
               }}
               refreshControl={
                 <RefreshControl
@@ -166,9 +173,12 @@ export default function HomeScreen() {
                 />
               }
             >
-              <ResponsiveContainer variant="wide" style={{ gap: spacing.xl }}>
+              <ResponsiveContainer
+                variant="wide"
+                style={{ gap: isTablet ? spacing.section : spacing.xl }}
+              >
               {outOfCoverageBannerMessage ? (
-                <View style={{ paddingHorizontal: horizontalPadding }}>
+                <View style={{ paddingHorizontal: sectionPaddingX }}>
                   <NoticeBanner
                     tone="warning"
                     message={outOfCoverageBannerMessage}
@@ -181,7 +191,7 @@ export default function HomeScreen() {
               ) : null}
 
               {/* Search Bar */}
-              <View style={{ paddingHorizontal: horizontalPadding }}>
+              <View style={{ paddingHorizontal: sectionPaddingX }}>
                 <Pressable
                   onPress={() => push("/search")}
                   style={[
@@ -210,55 +220,106 @@ export default function HomeScreen() {
 
               {/* Banners Carousel */}
               {banners.length > 0 ? (
-                <View style={{ paddingHorizontal: horizontalPadding }}>
+                <View style={{ paddingHorizontal: sectionPaddingX }}>
                   <HomeBannerCarousel banners={banners} />
                 </View>
               ) : null}
 
               {/* Circular Categories Row */}
               {categories.length > 0 ? (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{
-                    paddingHorizontal: horizontalPadding,
-                    gap: spacing.md,
-                  }}
-                >
-                  {categories.map((cat) => (
-                    <Pressable
-                      key={cat.id}
-                      onPress={() =>
-                        push({
-                          pathname: "/(tabs)/stores",
-                          params: { categoryId: String(cat.id) },
-                        })
-                      }
-                      style={[styles.categoryItem, { gap: spacing.xs }]}
-                    >
-                      <MediaThumb
-                        url={cat.iconUrl}
-                        size={68}
-                        borderRadius={radius.full}
-                        bordered
-                        fallbackIcon="storefront-outline"
-                        fallbackIconSize={26}
-                        fallbackIconColor={colors.brand.secondary}
-                      />
-                      <ThemedText
-                        variant="small"
-                        numberOfLines={1}
-                        style={styles.categoryLabel}
+                isTablet && categories.length <= 4 ? (
+                  <View
+                    style={[
+                      styles.categoryGridRow,
+                      {
+                        paddingHorizontal: sectionPaddingX,
+                        gap: spacing.lg,
+                      },
+                    ]}
+                  >
+                    {categories.map((cat) => (
+                      <Pressable
+                        key={cat.id}
+                        onPress={() =>
+                          push({
+                            pathname: "/(tabs)/stores",
+                            params: { categoryId: String(cat.id) },
+                          })
+                        }
+                        style={[styles.categoryGridItem, { gap: spacing.xs }]}
                       >
-                        {cat.name}
-                      </ThemedText>
-                    </Pressable>
-                  ))}
-                </ScrollView>
+                        <MediaThumb
+                          url={cat.iconUrl}
+                          size={categorySize}
+                          borderRadius={radius.full}
+                          bordered
+                          fallbackIcon="storefront-outline"
+                          fallbackIconSize={28}
+                          fallbackIconColor={colors.brand.secondary}
+                        />
+                        <ThemedText
+                          variant="small"
+                          numberOfLines={1}
+                          style={styles.categoryLabel}
+                        >
+                          {cat.name}
+                        </ThemedText>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={[
+                      isTablet ? styles.categoryScrollTablet : null,
+                      {
+                        paddingHorizontal: sectionPaddingX,
+                        gap: isTablet ? spacing.lg : spacing.md,
+                      },
+                    ]}
+                  >
+                    {categories.map((cat) => (
+                      <Pressable
+                        key={cat.id}
+                        onPress={() =>
+                          push({
+                            pathname: "/(tabs)/stores",
+                            params: { categoryId: String(cat.id) },
+                          })
+                        }
+                        style={[
+                          styles.categoryItem,
+                          {
+                            width: isTablet ? categorySize + 12 : 74,
+                            gap: spacing.xs,
+                          },
+                        ]}
+                      >
+                        <MediaThumb
+                          url={cat.iconUrl}
+                          size={isTablet ? categorySize : 68}
+                          borderRadius={radius.full}
+                          bordered
+                          fallbackIcon="storefront-outline"
+                          fallbackIconSize={isTablet ? 28 : 26}
+                          fallbackIconColor={colors.brand.secondary}
+                        />
+                        <ThemedText
+                          variant="small"
+                          numberOfLines={1}
+                          style={styles.categoryLabel}
+                        >
+                          {cat.name}
+                        </ThemedText>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                )
               ) : null}
 
               {/* Nearby Stores Section */}
-              <View style={{ paddingHorizontal: horizontalPadding, gap: spacing.md }}>
+              <View style={{ paddingHorizontal: sectionPaddingX, gap: spacing.md }}>
                 <SectionHeader
                   title={APP_STRINGS.home.nearbyStoresTitle}
                   actionLabel={APP_STRINGS.home.viewStoresAction}
@@ -282,6 +343,7 @@ export default function HomeScreen() {
                           <View key={store.id} style={styles.flex}>
                             <StoreCard
                               store={store}
+                              fillHeight
                               onPress={(id) => push(`/store/${id}`)}
                             />
                           </View>
@@ -298,7 +360,7 @@ export default function HomeScreen() {
               {/* Featured Products Responsive Grid Section */}
               {featuredRows.length > 0 ? (
                 <View
-                  style={{ paddingHorizontal: horizontalPadding, gap: spacing.md }}
+                  style={{ paddingHorizontal: sectionPaddingX, gap: spacing.md }}
                 >
                   <SectionHeader
                     title={APP_STRINGS.home.featuredProductsTitle}
@@ -351,6 +413,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderCurve: "continuous",
     minHeight: 46,
+  },
+  categoryGridRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+  categoryGridItem: {
+    flex: 1,
+    alignItems: "center",
+  },
+  categoryScrollTablet: {
+    minWidth: "100%",
+    justifyContent: "space-evenly",
   },
   categoryItem: {
     width: 74,

@@ -24,9 +24,12 @@ export default function StoresTabScreen() {
   const { categoryId: categoryParam } = useLocalSearchParams<{ categoryId?: string }>();
   const { push, setParams } = useRouter();
   const { colors, layout, spacing } = useTheme();
-  const { width, horizontalPadding, storeColumns } = useResponsive();
-  const sideMargin = Math.max(0, (width - layout.maxContentWidth) / 2);
-  const effectivePaddingX = sideMargin + horizontalPadding;
+  const { width, isTablet, useTopNav, storeColumns } = useResponsive();
+  const [listContainerWidth, setListContainerWidth] = useState(0);
+  const sectionPaddingX = isTablet ? spacing.xl : spacing.lg;
+  const effectiveWidth = listContainerWidth > 0 ? listContainerWidth : width;
+  const sideMargin = Math.max(0, (effectiveWidth - layout.maxContentWidth) / 2);
+  const effectivePaddingX = sideMargin + sectionPaddingX;
   const gridGap = storeColumns > 1 ? spacing.md / 2 : 0;
 
   const selectedCategoryId = useMemo(() => {
@@ -62,11 +65,18 @@ export default function StoresTabScreen() {
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView
-        edges={['top']}
+        edges={['top', 'left', 'right']}
         style={[styles.flex, { backgroundColor: colors.surface.raised }]}>
         <AppTopHeader />
 
-        <ThemedView style={styles.flex}>
+        <ThemedView
+          style={styles.flex}
+          onLayout={(e) => {
+            const nextWidth = Math.round(e.nativeEvent.layout.width);
+            if (nextWidth > 0 && nextWidth !== listContainerWidth) {
+              setListContainerWidth(nextWidth);
+            }
+          }}>
           <FlashList
             key={`stores-cols-${storeColumns}`}
             data={stores}
@@ -78,7 +88,7 @@ export default function StoresTabScreen() {
             contentContainerStyle={{
               paddingHorizontal: effectivePaddingX - gridGap,
               paddingTop: spacing.lg,
-              paddingBottom: spacing.xxxl + 40,
+              paddingBottom: useTopNav ? spacing.xl : spacing.xxxl + 40,
             }}
             ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
             refreshControl={
@@ -91,8 +101,8 @@ export default function StoresTabScreen() {
             ListHeaderComponent={
               <View
                 style={{
-                  gap: spacing.md,
-                  marginBottom: spacing.md,
+                  gap: isTablet ? spacing.lg : spacing.md,
+                  marginBottom: isTablet ? spacing.lg : spacing.md,
                   paddingHorizontal: gridGap,
                 }}>
                 {/* Title + live store count */}
@@ -147,7 +157,11 @@ export default function StoresTabScreen() {
             }
             renderItem={({ item }) => (
               <View style={storeColumns > 1 ? { flex: 1, paddingHorizontal: gridGap } : undefined}>
-                <StoreCard store={item} onPress={(id) => push(`/store/${id}`)} />
+                <StoreCard
+                  store={item}
+                  fillHeight={storeColumns > 1}
+                  onPress={(id) => push(`/store/${id}`)}
+                />
               </View>
             )}
             ListEmptyComponent={

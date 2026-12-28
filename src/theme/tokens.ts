@@ -197,10 +197,11 @@ export const shadows = {
 export const layout = {
   breakpoints: {
     tablet: 600,
+    tabletNav: 768,
     tabletLg: 840,
-    desktop: 1080,
+    desktop: 1024,
   },
-  maxContentWidth: 1080,
+  maxContentWidth: 1280,
   maxReadingWidth: 720,
   maxFormWidth: 560,
   maxAuthWidth: 480,
