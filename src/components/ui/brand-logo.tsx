@@ -3,6 +3,8 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/ui/themed-text';
+import { APP_STRINGS } from '@/constants/strings';
+import { useAppSettings } from '@/hooks/fetch-hooks/use-catalog';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -32,10 +34,12 @@ export function BrandAvatar({ size = 42 }: { size?: number }) {
 }
 
 /**
- * Compact horizontal أطلب إن wordmark matching the brand identity.
+ * Compact horizontal إنجز wordmark matching the brand identity.
  */
 export function BrandWordmark() {
   const { colors, fontFamily } = useTheme();
+  const { data: appSettings } = useAppSettings();
+  const brandNameAr = appSettings?.brandNameAr?.trim() || APP_STRINGS.appName;
 
   return (
     <View style={[styles.wordmarkRow, styles.wordmarkRowRtl]}>
@@ -45,16 +49,7 @@ export function BrandWordmark() {
           styles.wordmarkTextRtl,
           { fontFamily: fontFamily.bold, color: colors.brand.primary },
         ]}>
-        {'أطلب'}
-      </ThemedText>
-      <ThemedText
-        style={[
-          styles.wordmarkText,
-          styles.wordmarkTextRtl,
-          { fontFamily: fontFamily.bold, color: colors.brand.secondarySoft },
-        ]}>
-        {' '}
-        {'إن'}
+        {brandNameAr}
       </ThemedText>
     </View>
   );

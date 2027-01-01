@@ -1,27 +1,34 @@
-import { APP_STRINGS } from '@/constants/strings';
-import type { DiscountType } from '@/types/api/otlobin';
+import { APP_STRINGS } from "@/constants/strings";
+import type { DiscountType } from "@/types/api";
 import {
   formatArabicPercent,
   formatDateTimeArabic,
   formatPricePiasters,
   formatStoreRatingCount,
-} from '@/utils/formatters';
+} from "@/utils/formatters";
 
 const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
 
 export interface ProductDiscountInput {
-  pricePiasters: number;
-  finalPricePiasters: number;
-  discountType: DiscountType;
-  discountValue: number;
+  pricePiasters: number | null;
+  finalPricePiasters: number | null;
+  discountType: DiscountType | null;
+  discountValue: number | null;
   discountEndsAt: string | null;
 }
 
 export function isProductDiscountActive(
   input: ProductDiscountInput,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): boolean {
-  if (input.discountType === 'none' || input.discountValue <= 0) {
+  if (
+    !input.discountType ||
+    input.discountType === "none" ||
+    input.discountValue === null ||
+    input.discountValue <= 0 ||
+    input.pricePiasters === null ||
+    input.finalPricePiasters === null
+  ) {
     return false;
   }
   if (input.finalPricePiasters >= input.pricePiasters) {
@@ -38,13 +45,18 @@ export function isProductDiscountActive(
 
 export function getProductDiscountLabel(
   input: ProductDiscountInput,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): string | null {
-  if (!isProductDiscountActive(input, nowMs)) {
+  if (
+    !isProductDiscountActive(input, nowMs) ||
+    input.pricePiasters === null ||
+    input.finalPricePiasters === null ||
+    input.discountValue === null
+  ) {
     return null;
   }
 
-  if (input.discountType === 'percentage') {
+  if (input.discountType === "percentage") {
     const pct = Math.min(100, Math.round(input.discountValue));
     if (pct >= 1) {
       return `${APP_STRINGS.store.discountPrefix} ${formatArabicPercent(pct)}`;
@@ -61,10 +73,11 @@ export function getProductDiscountLabel(
 }
 
 export function getSearchPriceDiscountLabel(
-  pricePiasters: number,
-  startingPricePiasters: number | null
+  pricePiasters: number | null,
+  startingPricePiasters: number | null,
 ): string | null {
   if (
+    pricePiasters === null ||
     startingPricePiasters === null ||
     !Number.isFinite(pricePiasters) ||
     pricePiasters <= 0 ||
@@ -87,7 +100,7 @@ export function getDiscountEndsLabel(
   discountEndsAt: string | null | undefined,
   uses24Hour?: boolean | null,
   short = false,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): string | null {
   if (!discountEndsAt) return null;
   const endsAtMs = new Date(discountEndsAt).getTime();
@@ -104,7 +117,7 @@ export function getDiscountEndsLabel(
  */
 export function getDiscountEndsSoonLabel(
   discountEndsAt: string | null | undefined,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): string | null {
   if (!discountEndsAt) return null;
   const endsAtMs = new Date(discountEndsAt).getTime();
@@ -117,21 +130,23 @@ export function getDiscountEndsSoonLabel(
 
   const diffMin = Math.floor(diffMs / 60000);
   if (diffMin < 1) {
-    return 'ينتهي قريباً';
+    return "هيخلص قريب";
   }
   if (diffMin < 60) {
-    if (diffMin === 1) return 'ينتهي خلال دقيقة';
-    if (diffMin === 2) return 'ينتهي خلال دقيقتين';
+    if (diffMin === 1) return "هيخلص خلال دقيقة";
+    if (diffMin === 2) return "هيخلص خلال دقيقتين";
     const num = formatStoreRatingCount(diffMin);
-    return diffMin <= 10 ? `ينتهي خلال ${num} دقائق` : `ينتهي خلال ${num} دقيقة`;
+    return diffMin <= 10
+      ? `هيخلص خلال ${num} دقايق`
+      : `هيخلص خلال ${num} دقيقة`;
   }
 
   const diffHours = Math.floor(diffMin / 60);
   if (diffHours >= 24) {
-    return 'ينتهي غداً';
+    return "هيخلص بكرة";
   }
-  if (diffHours === 1) return 'ينتهي خلال ساعة';
-  if (diffHours === 2) return 'ينتهي خلال ساعتين';
+  if (diffHours === 1) return "هيخلص خلال ساعة";
+  if (diffHours === 2) return "هيخلص خلال ساعتين";
   const num = formatStoreRatingCount(diffHours);
-  return diffHours <= 10 ? `ينتهي خلال ${num} ساعات` : `ينتهي خلال ${num} ساعة`;
+  return diffHours <= 10 ? `هيخلص خلال ${num} ساعات` : `هيخلص خلال ${num} ساعة`;
 }

@@ -1,31 +1,27 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from "@tanstack/react-query";
 
-import { useAuth } from '@/contexts/auth-context';
-import { apiRequest } from '@/services/api/client';
+import { useAuth } from "@/contexts/auth-context";
+import { apiFetchClient, unwrapApiResult } from "@/services/api/client";
 import type {
   AppleAuthPayload,
-  AuthMessageResponse,
-  CustomerAuthResponse,
   CustomerLoginPayload,
   DeviceTokenPayload,
   GoogleAuthPayload,
-  OtpSentResponse,
   RegisterCustomerPayload,
   SendOtpPayload,
-  VerifyCustomerOtpResponse,
   VerifyOtpPayload,
-} from '@/types/api/otlobin';
-import { tokenStorage } from '@/utils/token-storage';
+} from "@/types/api";
+import { tokenStorage } from "@/utils/token-storage";
 
 export function useCustomerLogin() {
   const { signIn } = useAuth();
   return useMutation({
-    mutationFn: (payload: CustomerLoginPayload) =>
-      apiRequest<CustomerAuthResponse>('/api/v1/auth/customer/login', {
-        method: 'POST',
-        body: payload,
-        auth: false,
-      }),
+    mutationFn: async (payload: CustomerLoginPayload) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/auth/customer/login", {
+          body: payload,
+        }),
+      ),
     onSuccess: async (data) => {
       await signIn(data);
     },
@@ -34,26 +30,26 @@ export function useCustomerLogin() {
 
 export function useSendOtp() {
   return useMutation({
-    mutationFn: (payload: SendOtpPayload) =>
-      apiRequest<OtpSentResponse>('/api/v1/auth/customer/send-otp', {
-        method: 'POST',
-        body: payload,
-        auth: false,
-      }),
+    mutationFn: async (payload: SendOtpPayload) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/auth/customer/send-otp", {
+          body: payload,
+        }),
+      ),
   });
 }
 
 export function useVerifyOtp() {
   const { signIn } = useAuth();
   return useMutation({
-    mutationFn: (payload: VerifyOtpPayload) =>
-      apiRequest<VerifyCustomerOtpResponse>('/api/v1/auth/customer/verify-otp', {
-        method: 'POST',
-        body: payload,
-        auth: false,
-      }),
+    mutationFn: async (payload: VerifyOtpPayload) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/auth/customer/verify-otp", {
+          body: payload,
+        }),
+      ),
     onSuccess: async (data) => {
-      if (!data.isNewUser) {
+      if (!("registrationToken" in data)) {
         await signIn(data);
       }
     },
@@ -63,12 +59,12 @@ export function useVerifyOtp() {
 export function useRegisterCustomer() {
   const { signIn } = useAuth();
   return useMutation({
-    mutationFn: (payload: RegisterCustomerPayload) =>
-      apiRequest<CustomerAuthResponse>('/api/v1/auth/customer/register', {
-        method: 'POST',
-        body: payload,
-        auth: false,
-      }),
+    mutationFn: async (payload: RegisterCustomerPayload) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/auth/customer/register", {
+          body: payload,
+        }),
+      ),
     onSuccess: async (data) => {
       await signIn(data);
     },
@@ -78,12 +74,12 @@ export function useRegisterCustomer() {
 export function useGoogleSignIn() {
   const { signIn } = useAuth();
   return useMutation({
-    mutationFn: (payload: GoogleAuthPayload) =>
-      apiRequest<CustomerAuthResponse>('/api/v1/auth/customer/google', {
-        method: 'POST',
-        body: payload,
-        auth: false,
-      }),
+    mutationFn: async (payload: GoogleAuthPayload) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/auth/customer/google", {
+          body: payload,
+        }),
+      ),
     onSuccess: async (data) => {
       await signIn(data);
     },
@@ -93,12 +89,12 @@ export function useGoogleSignIn() {
 export function useAppleSignIn() {
   const { signIn } = useAuth();
   return useMutation({
-    mutationFn: (payload: AppleAuthPayload) =>
-      apiRequest<CustomerAuthResponse>('/api/v1/auth/customer/apple', {
-        method: 'POST',
-        body: payload,
-        auth: false,
-      }),
+    mutationFn: async (payload: AppleAuthPayload) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/auth/customer/apple", {
+          body: payload,
+        }),
+      ),
     onSuccess: async (data) => {
       await signIn(data);
     },
@@ -108,10 +104,11 @@ export function useAppleSignIn() {
 export function useRegisterDeviceToken() {
   return useMutation({
     mutationFn: async (payload: DeviceTokenPayload) => {
-      const res = await apiRequest<AuthMessageResponse>('/api/v1/auth/device-tokens', {
-        method: 'POST',
-        body: payload,
-      });
+      const res = unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/auth/device-tokens", {
+          body: payload,
+        }),
+      );
       await tokenStorage.setDeviceToken(payload.token);
       return res;
     },
@@ -125,15 +122,14 @@ export function useLogout() {
       try {
         const deviceToken = await tokenStorage.getDeviceToken();
         if (deviceToken) {
-          await apiRequest<AuthMessageResponse>('/api/v1/auth/device-tokens', {
-            method: 'DELETE',
-            body: { token: deviceToken },
-          }).catch(() => undefined);
+          await apiFetchClient
+            .DELETE("/api/v1/auth/device-tokens", {
+              body: { token: deviceToken },
+            })
+            .catch(() => undefined);
           await tokenStorage.clearDeviceToken();
         }
-        return await apiRequest<AuthMessageResponse>('/api/v1/auth/logout', {
-          method: 'POST',
-        });
+        return unwrapApiResult(await apiFetchClient.POST("/api/v1/auth/logout"));
       } finally {
         await clearSession();
       }

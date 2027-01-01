@@ -28,6 +28,7 @@ import {
   clearPendingRegistration,
   setPendingRegistration,
 } from '@/stores/pending-registration';
+import { showToast } from '@/stores/feedback-store';
 import { getArabicErrorMessage } from '@/utils/api-errors';
 import { normalizeDigits } from '@/utils/digits';
 import { syncGuestCartAndNavigate } from '@/utils/sync-guest-cart';
@@ -97,7 +98,7 @@ export default function OtpScreen() {
         deviceLabel: `${Platform.OS}-customer`,
       });
 
-      if (res.isNewUser) {
+      if ('registrationToken' in res) {
         setPendingRegistration({
           email: res.email,
           registrationToken: res.registrationToken,
@@ -126,10 +127,13 @@ export default function OtpScreen() {
   const handleResend = async () => {
     if (!email || cooldown > 0 || isResending) return;
     try {
-      await resendOtp({ email });
+      const res = await resendOtp({ email });
       setCooldown(60);
-    } catch {
-      // Handled silently on resend
+      if (res.message) {
+        showToast({ message: res.message, tone: 'success' });
+      }
+    } catch (err) {
+      showToast({ message: getArabicErrorMessage(err), tone: 'danger' });
     }
   };
 

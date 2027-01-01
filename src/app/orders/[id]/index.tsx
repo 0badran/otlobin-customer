@@ -123,10 +123,10 @@ export default function OrderDetailScreen() {
       const res = await reorder(order.id);
       const summary =
         res.skipped.length > 0
-          ? `تمت إضافة ${res.added.length} صنف للسلة. تم تخطي ${res.skipped.length} صنف:\n${res.skipped
+          ? `ضفنا ${res.added.length} صنف للسلة. وفيه ${res.skipped.length} صنف متضافوش:\n${res.skipped
               .map((s) => `• ${s.productName}: ${s.message}`)
               .join('\n')}`
-          : `تمت إضافة ${res.added.length} صنف إلى السلة.`;
+          : `ضفنا ${res.added.length} صنف للسلة.`;
       showDialog({
         title: APP_STRINGS.orders.reorder,
         message: summary,

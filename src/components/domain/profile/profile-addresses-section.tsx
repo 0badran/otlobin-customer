@@ -54,8 +54,8 @@ export function ProfileAddressesSection() {
           variant: 'danger',
           onPress: async () => {
             try {
-              await deleteAddress(addressId);
-              showToast({ message: APP_STRINGS.profile.addressDeletedSuccess, tone: 'info' });
+              const res = await deleteAddress(addressId);
+              showToast({ message: res.message || APP_STRINGS.profile.addressDeletedSuccess, tone: 'info' });
             } catch (err) {
               showToast({ message: getArabicErrorMessage(err), tone: 'danger' });
             }

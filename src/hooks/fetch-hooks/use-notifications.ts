@@ -1,23 +1,24 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 
-import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/hooks/fetch-hooks/query-keys';
-import { apiRequest } from '@/services/api/client';
-import type {
-  MarkAllReadResponse,
-  NotificationListResponse,
-  NotificationResponse,
-} from '@/types/api/otlobin';
+import { useAuth } from "@/contexts/auth-context";
+import { queryKeys } from "@/hooks/fetch-hooks/query-keys";
+import { apiFetchClient, unwrapApiResult } from "@/services/api/client";
 
 export function useNotificationsInfinite() {
   const { isAuthenticated } = useAuth();
   return useInfiniteQuery({
     queryKey: queryKeys.notifications,
     initialPageParam: undefined as number | undefined,
-    queryFn: ({ pageParam }) =>
-      apiRequest<NotificationListResponse>('/api/v1/notifications', {
-        query: { cursor: pageParam, limit: 20 },
-      }),
+    queryFn: async ({ pageParam }) =>
+      unwrapApiResult(
+        await apiFetchClient.GET("/api/v1/notifications", {
+          params: { query: { cursor: pageParam, limit: 20 } },
+        }),
+      ),
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: isAuthenticated,
   });
@@ -26,10 +27,12 @@ export function useNotificationsInfinite() {
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (notificationId: number) =>
-      apiRequest<NotificationResponse>(`/api/v1/notifications/${notificationId}/read`, {
-        method: 'POST',
-      }),
+    mutationFn: async (notificationId: number) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/notifications/{id}/read", {
+          params: { path: { id: notificationId } },
+        }),
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
     },
@@ -39,10 +42,10 @@ export function useMarkNotificationRead() {
 export function useMarkAllNotificationsRead() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      apiRequest<MarkAllReadResponse>('/api/v1/notifications/read-all', {
-        method: 'POST',
-      }),
+    mutationFn: async () =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/notifications/read-all"),
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
     },

@@ -1,10 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
-import { Stack, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
+import { Stack, useRouter } from "expo-router";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,42 +12,39 @@ import {
   ScrollView,
   StyleSheet,
   View,
-} from 'react-native';
+} from "react-native";
 
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { FormTextField } from '@/components/ui/form-text-field';
-import { NoticeBanner } from '@/components/ui/notice-banner';
-import { ResponsiveContainer } from '@/components/ui/responsive-container';
-import { ErrorState, LoadingState } from '@/components/ui/states';
-import { ThemedText } from '@/components/ui/themed-text';
-import { ThemedView } from '@/components/ui/themed-view';
-import { APP_STRINGS } from '@/constants/strings';
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { FormTextField } from "@/components/ui/form-text-field";
+import { NoticeBanner } from "@/components/ui/notice-banner";
+import { ResponsiveContainer } from "@/components/ui/responsive-container";
+import { ErrorState, LoadingState } from "@/components/ui/states";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
+import { APP_STRINGS } from "@/constants/strings";
 import {
   useCustomerMe,
   useUpdateCustomerProfile,
-} from '@/hooks/fetch-hooks/use-customer';
-import { useResponsive } from '@/hooks/use-responsive';
-import { useTheme } from '@/hooks/use-theme';
-import { editProfileSchema, type EditProfileFormValues } from '@/schemas/forms';
-import { API_BASE_URL } from '@/services/api/client';
-import { showToast } from '@/stores/feedback-store';
+} from "@/hooks/fetch-hooks/use-customer";
+import { useResponsive } from "@/hooks/use-responsive";
+import { useTheme } from "@/hooks/use-theme";
+import { editProfileSchema, type EditProfileFormValues } from "@/schemas/forms";
+import { API_BASE_URL } from "@/services/api/client";
+import { showToast } from "@/stores/feedback-store";
 import type {
   CustomerProfile,
   UpdateCustomerProfilePayload,
-} from '@/types/api/otlobin';
-import { getArabicErrorMessage } from '@/utils/api-errors';
-import { normalizeDigits } from '@/utils/digits';
-import { resolveImageUrl } from '@/utils/formatters';
+} from "@/types/api";
+import { applyApiFieldErrors, getArabicErrorMessage } from "@/utils/api-errors";
+import { normalizeDigits } from "@/utils/digits";
+import { resolveImageUrl } from "@/utils/formatters";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
 function getInitials(name: string): string {
-  const parts = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 0) return '؟';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "؟";
   if (parts.length === 1) return parts[0].charAt(0);
   return `${parts[0].charAt(0)} ${parts[1].charAt(0)}`;
 }
@@ -73,11 +70,11 @@ function EditProfileForm({
     reset: resetMutationError,
   } = useUpdateCustomerProfile();
 
-  const { control, handleSubmit } = useForm<EditProfileFormValues>({
+  const { control, handleSubmit, setError } = useForm<EditProfileFormValues>({
     resolver: zodResolver(editProfileSchema),
     defaultValues: {
       name: customer.name,
-      phone: customer.phone ?? '',
+      phone: customer.phone ?? "",
     },
   });
 
@@ -86,13 +83,13 @@ function EditProfileForm({
     if (!perm.granted) {
       showToast({
         message: APP_STRINGS.issues.photoPermissionWarning,
-        tone: 'warning',
+        tone: "warning",
       });
       return;
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+      mediaTypes: ["images"],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.8,
@@ -101,7 +98,7 @@ function EditProfileForm({
     if (result.canceled || !result.assets[0]) return;
     const asset = result.assets[0];
     if (asset.fileSize && asset.fileSize > MAX_AVATAR_BYTES) {
-      showToast({ message: APP_STRINGS.orders.photoTooLarge, tone: 'warning' });
+      showToast({ message: APP_STRINGS.orders.photoTooLarge, tone: "warning" });
       return;
     }
 
@@ -109,7 +106,7 @@ function EditProfileForm({
     setSelectedAvatar({
       uri: asset.uri,
       name: asset.fileName ?? `avatar-${Date.now()}.jpg`,
-      type: asset.mimeType ?? 'image/jpeg',
+      type: asset.mimeType ?? "image/jpeg",
     });
   };
 
@@ -122,8 +119,8 @@ function EditProfileForm({
 
     const currentPhone = customer.phone
       ? normalizeDigits(customer.phone).trim()
-      : '';
-    if (values.phone !== '' && values.phone !== currentPhone) {
+      : "";
+    if (values.phone !== "" && values.phone !== currentPhone) {
       payload.phone = values.phone;
     }
 
@@ -140,11 +137,11 @@ function EditProfileForm({
       await updateProfile(payload);
       showToast({
         message: APP_STRINGS.profile.profileUpdatedSuccess,
-        tone: 'success',
+        tone: "success",
       });
       onSuccess();
-    } catch {
-      // Displayed below via NoticeBanner
+    } catch (err) {
+      applyApiFieldErrors(err, ["name", "phone"], setError);
     }
   };
 
@@ -157,7 +154,8 @@ function EditProfileForm({
         <View style={styles.avatarContainer}>
           <Pressable
             onPress={() => void handlePickAvatar()}
-            style={styles.avatarPressable}>
+            style={styles.avatarPressable}
+          >
             {previewUri ? (
               <Image
                 source={{ uri: previewUri }}
@@ -179,8 +177,12 @@ function EditProfileForm({
                     borderRadius: radius.full,
                     backgroundColor: colors.brand.primary,
                   },
-                ]}>
-                <ThemedText variant="h1" style={{ color: colors.brand.onPrimary }}>
+                ]}
+              >
+                <ThemedText
+                  variant="h1"
+                  style={{ color: colors.brand.onPrimary }}
+                >
                   {getInitials(customer.name)}
                 </ThemedText>
               </View>
@@ -194,7 +196,8 @@ function EditProfileForm({
                   borderColor: colors.border.subtle,
                   borderRadius: radius.full,
                 },
-              ]}>
+              ]}
+            >
               <Ionicons
                 name="camera-outline"
                 size={16}
@@ -216,12 +219,9 @@ function EditProfileForm({
                   borderColor: colors.surface.raised,
                   borderRadius: radius.full,
                 },
-              ]}>
-              <Ionicons
-                name="close"
-                size={14}
-                color={colors.brand.onPrimary}
-              />
+              ]}
+            >
+              <Ionicons name="close" size={14} color={colors.brand.onPrimary} />
             </Pressable>
           ) : null}
         </View>
@@ -288,13 +288,15 @@ export default function EditProfileScreen() {
       ) : (
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
           <ScrollView
             contentContainerStyle={{
               paddingHorizontal: horizontalPadding,
               paddingVertical: spacing.lg,
             }}
-            keyboardShouldPersistTaps="handled">
+            keyboardShouldPersistTaps="handled"
+          >
             <ResponsiveContainer variant="form" style={{ gap: spacing.lg }}>
               <EditProfileForm customer={data.customer} onSuccess={back} />
             </ResponsiveContainer>
@@ -310,44 +312,44 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   avatarSection: {
-    alignItems: 'center',
+    alignItems: "center",
   },
   avatarContainer: {
-    position: 'relative',
+    position: "relative",
   },
   avatarPressable: {
-    position: 'relative',
+    position: "relative",
   },
   avatar: {
     width: 88,
     height: 88,
   },
   initialsCircle: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   cameraBadge: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     left: 0,
     width: 30,
     height: 30,
     borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   removeBadge: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     right: 0,
     width: 24,
     height: 24,
     borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   ltrInput: {
-    textAlign: 'left',
-    writingDirection: 'ltr',
+    textAlign: "left",
+    writingDirection: "ltr",
   },
 });

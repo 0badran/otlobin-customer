@@ -1,24 +1,24 @@
-import { UNIT_TYPE_LABELS } from '@/constants/strings';
-import type { CatalogVariant } from '@/types/api/otlobin';
+import { UNIT_TYPE_LABELS } from "@/constants/strings";
+import type { CatalogVariant } from "@/types/api";
 
 const GENERIC_VARIANT_LABELS = new Set<string>([
   ...Object.values(UNIT_TYPE_LABELS),
-  'عبوة 1',
-  'بالمبلغ',
-  'عبوة بمبلغ',
+  "عبوة 1",
+  "بالمبلغ",
+  "عبوة بمبلغ",
 ]);
 
 function normalizeLabel(label: string): string {
   return label
     .trim()
-    .replace(/\s+/g, ' ')
+    .replace(/\s+/g, " ")
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ة/g, 'ه');
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه");
 }
 
 const NORMALIZED_GENERIC_LABELS = new Set(
-  Array.from(GENERIC_VARIANT_LABELS, normalizeLabel)
+  Array.from(GENERIC_VARIANT_LABELS, normalizeLabel),
 );
 
 /**
@@ -28,7 +28,7 @@ const NORMALIZED_GENERIC_LABELS = new Set(
  */
 export function getSingleVariantSubtitle(
   label: string | null | undefined,
-  productName?: string
+  productName?: string,
 ): string | null {
   const trimmed = label?.trim();
   if (!trimmed) return null;
@@ -52,7 +52,7 @@ export function getSingleVariantSubtitle(
 export function getVariantDisplayLabel(
   label: string | null | undefined,
   productName?: string,
-  variantCount?: number | null
+  variantCount?: number | null,
 ): string | null {
   const trimmed = label?.trim();
   if (!trimmed) return null;
@@ -69,7 +69,7 @@ export function joinMetaParts(...parts: (string | null | undefined)[]): string {
   return parts
     .map((part) => part?.trim())
     .filter((part): part is string => Boolean(part))
-    .join(' • ');
+    .join(" • ");
 }
 
 /**
@@ -77,13 +77,16 @@ export function joinMetaParts(...parts: (string | null | undefined)[]): string {
  * variant overall when none are available.
  */
 export function getStartingVariant(
-  variants: CatalogVariant[]
+  variants: CatalogVariant[],
 ): CatalogVariant | undefined {
   const available = variants.filter((variant) => variant.isAvailable);
   const pool = available.length > 0 ? available : variants;
   if (pool.length === 0) return undefined;
 
   return pool.reduce((cheapest, current) =>
-    current.finalPricePiasters < cheapest.finalPricePiasters ? current : cheapest
+    (current.finalPricePiasters ?? Number.POSITIVE_INFINITY) <
+    (cheapest.finalPricePiasters ?? Number.POSITIVE_INFINITY)
+      ? current
+      : cheapest,
   );
 }

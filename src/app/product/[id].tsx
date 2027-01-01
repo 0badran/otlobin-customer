@@ -243,8 +243,8 @@ export default function ProductDetailScreen() {
         storeId: store.id,
         storeName: store.name,
         isStoreOpen: store.isOpen,
-        unitPricePiasters: selectedVariant.pricePiasters,
-        finalUnitPricePiasters: selectedVariant.finalPricePiasters,
+        unitPricePiasters: selectedVariant.pricePiasters ?? 0,
+        finalUnitPricePiasters: selectedVariant.finalPricePiasters ?? 0,
         imageUrl: product.images[0] ?? null,
         quantity: 1,
         notes: null,
@@ -252,9 +252,10 @@ export default function ProductDetailScreen() {
       });
 
       if (!result.ok && result.errorCode) {
-        const msg = getArabicErrorMessage({
-          error: { code: result.errorCode, message: result.errorCode },
-        });
+        const msg =
+          result.errorCode === 'MAX_STORES_EXCEEDED'
+            ? APP_STRINGS.cart.maxStoresExceeded
+            : APP_STRINGS.cart.maxQtyExceeded;
         setSubmitError(msg);
         showToast({ message: msg, tone: 'warning' });
         return;
@@ -369,9 +370,10 @@ export default function ProductDetailScreen() {
     selectedVariant && selectedDiscountLabel
       ? getDiscountEndsLabel(selectedVariant.discountEndsAt, calendar?.uses24hourClock)
       : null;
-  const ctaPricePiasters = selectedVariant
-    ? selectedVariant.finalPricePiasters * (isInCart ? inCartQty : 1)
-    : null;
+  const ctaPricePiasters =
+    selectedVariant && selectedVariant.finalPricePiasters !== null
+      ? selectedVariant.finalPricePiasters * (isInCart ? inCartQty : 1)
+      : null;
   const productSubtitle = selectedVariant
     ? getVariantDisplayLabel(
         selectedVariant.label,

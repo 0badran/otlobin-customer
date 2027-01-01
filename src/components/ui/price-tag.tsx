@@ -6,7 +6,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatPricePiasters } from '@/utils/formatters';
 
 export interface PriceTagProps {
-  pricePiasters: number;
+  pricePiasters: number | null | undefined;
   originalPricePiasters?: number | null;
   layout?: 'row' | 'column';
   variant?: 'price' | 'subtitle' | 'h2';
@@ -22,6 +22,8 @@ export function PriceTag({
 }: PriceTagProps) {
   const { colors, spacing } = useTheme();
   const hasDiscount =
+    pricePiasters !== null &&
+    pricePiasters !== undefined &&
     originalPricePiasters !== null &&
     originalPricePiasters !== undefined &&
     originalPricePiasters > pricePiasters;

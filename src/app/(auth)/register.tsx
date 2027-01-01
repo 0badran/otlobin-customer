@@ -36,7 +36,7 @@ import {
   clearPendingRegistration,
   getPendingRegistration,
 } from '@/stores/pending-registration';
-import { ApiClientError, getArabicErrorMessage } from '@/utils/api-errors';
+import { ApiClientError, applyApiFieldErrors, getArabicErrorMessage } from '@/utils/api-errors';
 import { syncGuestCartAndNavigate } from '@/utils/sync-guest-cart';
 
 export default function CompleteRegistrationScreen() {
@@ -69,6 +69,7 @@ export default function CompleteRegistrationScreen() {
   const {
     control,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<CompleteRegistrationFormValues>({
     resolver: zodResolver(completeRegistrationSchema),
@@ -129,11 +130,12 @@ export default function CompleteRegistrationScreen() {
       });
     } catch (err) {
       setIsSyncingCart(false);
+      applyApiFieldErrors(err, ['name', 'password'], setError);
       if (err instanceof ApiClientError) {
         if (err.code === 'INVALID_REGISTRATION_TOKEN') {
           clearPendingRegistration();
           showToast({
-            message: APP_STRINGS.auth.registrationSessionExpired,
+            message: getArabicErrorMessage(err, APP_STRINGS.auth.registrationSessionExpired),
             tone: 'warning',
           });
           replace({

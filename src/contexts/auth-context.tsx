@@ -1,9 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
-import React, { useCallback, useEffect } from 'react';
+import { useQueryClient } from "@tanstack/react-query";
+import React, { useCallback, useEffect } from "react";
 
-import { setOnAuthExpiredListener } from '@/services/api/client';
-import { useAppStore } from '@/stores/app-store';
-import type { CustomerAuthResponse } from '@/types/api/otlobin';
+import { setOnAuthExpiredListener } from "@/services/api/client";
+import { useAppStore } from "@/stores/app-store";
+import type { CustomerAuthResponse } from "@/types/api";
 
 /**
  * Bootstraps the Zustand app store on mount and synchronizes React Query cache
@@ -49,7 +49,7 @@ export function useAuth() {
       await storeSignIn(auth);
       await queryClient.invalidateQueries();
     },
-    [queryClient, storeSignIn]
+    [queryClient, storeSignIn],
   );
 
   const clearSession = useCallback(async () => {

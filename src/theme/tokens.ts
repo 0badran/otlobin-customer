@@ -1,7 +1,7 @@
-import { Platform } from 'react-native';
+import { Platform } from "react-native";
 
-import { palette } from '@/theme/palette';
-import type { CustomerDisplayStatus } from '@/types/api/otlobin';
+import { palette } from "@/theme/palette";
+import type { CustomerDisplayStatus } from "@/types/api";
 
 /**
  * Tier 2 — Semantic Color Tokens.
@@ -83,7 +83,10 @@ export const colors = {
       text: palette.orderCancelledText,
       border: palette.orderCancelledBorder,
     },
-  } satisfies Record<CustomerDisplayStatus, { bg: string; text: string; border: string }>,
+  } satisfies Record<
+    CustomerDisplayStatus,
+    { bg: string; text: string; border: string }
+  >,
 } as const;
 
 export type ThemeColors = typeof colors;
@@ -92,11 +95,11 @@ export type ThemeColors = typeof colors;
  * Tier 3 — Scale & Layout Tokens.
  */
 export const fontFamily = {
-  regular: 'IBMPlexSansArabic_400Regular',
-  medium: 'IBMPlexSansArabic_500Medium',
-  semibold: 'IBMPlexSansArabic_600SemiBold',
-  bold: 'IBMPlexSansArabic_700Bold',
-  mono: 'SourceCodePro_600SemiBold',
+  regular: "IBMPlexSansArabic_400Regular",
+  medium: "IBMPlexSansArabic_500Medium",
+  semibold: "IBMPlexSansArabic_600SemiBold",
+  bold: "IBMPlexSansArabic_700Bold",
+  mono: "SourceCodePro_600SemiBold",
 } as const;
 
 export const typography = {
@@ -159,7 +162,7 @@ export const typography = {
     fontFamily: fontFamily.mono,
     fontSize: 12,
     lineHeight: 16,
-    fontVariant: ['tabular-nums'],
+    fontVariant: ["tabular-nums"],
   },
 } as const;
 
@@ -188,10 +191,10 @@ export const radius = {
 } as const;
 
 export const shadows = {
-  none: 'none',
-  sm: '0 1px 3px rgba(24, 24, 27, 0.06)',
-  md: '0 4px 12px rgba(24, 24, 27, 0.08)',
-  lg: '0 8px 24px rgba(24, 24, 27, 0.12)',
+  none: "none",
+  sm: "0 1px 3px rgba(24, 24, 27, 0.06)",
+  md: "0 4px 12px rgba(24, 24, 27, 0.08)",
+  lg: "0 8px 24px rgba(24, 24, 27, 0.12)",
 } as const;
 
 export const layout = {

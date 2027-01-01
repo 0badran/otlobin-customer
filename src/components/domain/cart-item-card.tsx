@@ -32,7 +32,7 @@ export interface CartItemCardProps {
 }
 
 /**
- * Independent cart product card matching the Otlob In Cart redesign.
+ * Independent cart product card matching the EngZz Cart redesign.
  * Shared between guest and authenticated carts.
  */
 export function CartItemCard({

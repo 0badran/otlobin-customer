@@ -1,23 +1,17 @@
-import React from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
-import { OrderStatusBadge } from '@/components/ui/badge';
-import { ThemedText } from '@/components/ui/themed-text';
-import { APP_STRINGS } from '@/constants/strings';
-import { useTheme } from '@/hooks/use-theme';
-import type { CustomerOrderListItem } from '@/types/api/otlobin';
-import { formatPricePiasters } from '@/utils/formatters';
+import { OrderStatusBadge } from "@/components/ui/badge";
+import { ThemedText } from "@/components/ui/themed-text";
+import { APP_STRINGS } from "@/constants/strings";
+import { useTheme } from "@/hooks/use-theme";
+import type { CustomerOrderListItem } from "@/types/api";
+import { formatPricePiasters } from "@/utils/formatters";
 import {
   formatOrderListDate,
   formatOrderSummaryLine,
   getOrderListCardStyle,
-} from '@/utils/order-list';
-import { isEndedCustomerOrderStatus } from '@/utils/order-tracking';
+} from "@/utils/order-list";
+import { isEndedCustomerOrderStatus } from "@/utils/order-tracking";
 
 interface OrderListCardProps {
   order: CustomerOrderListItem;
@@ -42,7 +36,7 @@ export function OrderListCard({
   const visuals = getOrderListCardStyle(order.displayStatus, colors);
   const isEnded = isEndedCustomerOrderStatus(order.displayStatus);
   const hasCancelReason =
-    order.displayStatus === 'cancelled' && Boolean(order.cancelReason?.trim());
+    order.displayStatus === "cancelled" && Boolean(order.cancelReason?.trim());
 
   return (
     <Pressable
@@ -57,14 +51,16 @@ export function OrderListCard({
           gap: spacing.sm,
           opacity: pressed ? 0.92 : 1,
         },
-      ]}>
+      ]}
+    >
       {/* Row 1: Order number + date | Status badge */}
       <View style={[styles.rowBetween, { gap: spacing.sm }]}>
         <View style={[styles.metaRow, { gap: spacing.xs, flex: 1 }]}>
           <ThemedText
             variant="mono"
             style={{ color: visuals.orderNumberColor }}
-            numberOfLines={1}>
+            numberOfLines={1}
+          >
             {`#${order.orderNumber}`}
           </ThemedText>
           <ThemedText variant="small" color="muted">
@@ -111,7 +107,8 @@ export function OrderListCard({
                   borderRadius: radius.full,
                   paddingHorizontal: spacing.md,
                 },
-              ]}>
+              ]}
+            >
               <ThemedText variant="small" color="primary">
                 {APP_STRINGS.orders.viewCancelReason}
               </ThemedText>
@@ -134,7 +131,8 @@ export function OrderListCard({
                   borderRadius: radius.full,
                   paddingHorizontal: spacing.md,
                 },
-              ]}>
+              ]}
+            >
               <ThemedText variant="small" color="primary">
                 {APP_STRINGS.orders.detailsShort}
               </ThemedText>
@@ -159,10 +157,12 @@ export function OrderListCard({
                   borderRadius: radius.full,
                   paddingHorizontal: spacing.md,
                 },
-              ]}>
+              ]}
+            >
               <ThemedText
                 variant="small"
-                style={{ color: colors.brand.onPrimary }}>
+                style={{ color: colors.brand.onPrimary }}
+              >
                 {APP_STRINGS.orders.trackShort}
               </ThemedText>
             </Pressable>
@@ -184,7 +184,8 @@ export function OrderListCard({
                   paddingHorizontal: spacing.md,
                   opacity: isReorderDisabled ? 0.55 : pressed ? 0.85 : 1,
                 },
-              ]}>
+              ]}
+            >
               {isReordering ? (
                 <ActivityIndicator
                   size="small"
@@ -193,7 +194,8 @@ export function OrderListCard({
               ) : (
                 <ThemedText
                   variant="small"
-                  style={{ color: colors.brand.onPrimarySoft }}>
+                  style={{ color: colors.brand.onPrimarySoft }}
+                >
                   {APP_STRINGS.orders.reorder}
                 </ThemedText>
               )}
@@ -208,32 +210,32 @@ export function OrderListCard({
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderCurve: 'continuous',
+    borderCurve: "continuous",
   },
   rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   priceRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
+    flexDirection: "row",
+    alignItems: "baseline",
     flexShrink: 1,
   },
   actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     flexShrink: 0,
   },
   pill: {
     minHeight: 32,
     borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderCurve: 'continuous',
+    alignItems: "center",
+    justifyContent: "center",
+    borderCurve: "continuous",
   },
 });

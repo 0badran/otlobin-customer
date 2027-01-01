@@ -32,7 +32,7 @@ export default function AddressesScreen() {
   const handleDelete = (addressId: number, label: string) => {
     showDialog({
       title: APP_STRINGS.common.delete,
-      message: `هل تريد حذف عنوان "${label}"؟`,
+      message: `متأكد إنك عايز تمسح عنوان "${label}"؟`,
       tone: 'danger',
       dismissible: false,
       actions: [

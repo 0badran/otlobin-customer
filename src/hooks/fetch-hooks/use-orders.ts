@@ -1,37 +1,42 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
-import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/hooks/fetch-hooks/query-keys';
-import { apiRequest } from '@/services/api/client';
+import { useAuth } from "@/contexts/auth-context";
+import { queryKeys } from "@/hooks/fetch-hooks/query-keys";
+import {
+  apiFetchClient,
+  apiRequest,
+  unwrapApiResult,
+} from "@/services/api/client";
 import type {
   CheckoutPayload,
-  CheckoutResponse,
   CustomerOrderFilter,
-  OrderDetailResponse,
   OrderIssueResponse,
-  OrderIssuesResponse,
   OrderIssueType,
-  OrderListResponse,
-  OrderResponse,
-  OrderTrackingResponse,
   RateOrderPayload,
-  RateOrderResponse,
-  ReorderResponse,
-} from '@/types/api/otlobin';
+} from "@/types/api";
 
 export function useOrdersInfinite(status?: CustomerOrderFilter | null) {
   const { isAuthenticated } = useAuth();
   return useInfiniteQuery({
     queryKey: queryKeys.orders(status),
     initialPageParam: undefined as number | undefined,
-    queryFn: ({ pageParam }) =>
-      apiRequest<OrderListResponse>('/api/v1/orders', {
-        query: {
-          cursor: pageParam,
-          limit: 30,
-          status: status ?? undefined,
-        },
-      }),
+    queryFn: async ({ pageParam }) =>
+      unwrapApiResult(
+        await apiFetchClient.GET("/api/v1/orders", {
+          params: {
+            query: {
+              cursor: pageParam,
+              limit: 30,
+              status: status ?? undefined,
+            },
+          },
+        }),
+      ),
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: isAuthenticated,
   });
@@ -41,7 +46,12 @@ export function useOrderDetail(orderId: number) {
   const { isAuthenticated } = useAuth();
   return useQuery({
     queryKey: queryKeys.orderDetail(orderId),
-    queryFn: () => apiRequest<OrderDetailResponse>(`/api/v1/orders/${orderId}`),
+    queryFn: async () =>
+      unwrapApiResult(
+        await apiFetchClient.GET("/api/v1/orders/{id}", {
+          params: { path: { id: orderId } },
+        }),
+      ),
     enabled: isAuthenticated && Number.isFinite(orderId) && orderId > 0,
   });
 }
@@ -50,24 +60,30 @@ export function useOrderTracking(orderId: number) {
   const { isAuthenticated } = useAuth();
   return useQuery({
     queryKey: queryKeys.orderTracking(orderId),
-    queryFn: () => apiRequest<OrderTrackingResponse>(`/api/v1/orders/${orderId}/tracking`),
+    queryFn: async () =>
+      unwrapApiResult(
+        await apiFetchClient.GET("/api/v1/orders/{id}/tracking", {
+          params: { path: { id: orderId } },
+        }),
+      ),
     enabled: isAuthenticated && Number.isFinite(orderId) && orderId > 0,
     staleTime: 0,
-    refetchOnMount: 'always',
+    refetchOnMount: "always",
   });
 }
 
 export function useCheckout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CheckoutPayload) =>
-      apiRequest<CheckoutResponse>('/api/v1/orders/checkout', {
-        method: 'POST',
-        body: payload,
-      }),
+    mutationFn: async (payload: CheckoutPayload) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/orders/checkout", {
+          body: payload,
+        }),
+      ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
-      void queryClient.invalidateQueries({ queryKey: ['orders'] });
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.me });
     },
   });
@@ -76,15 +92,21 @@ export function useCheckout() {
 export function useCancelOrder(orderId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (reason?: string) =>
-      apiRequest<OrderResponse>(`/api/v1/orders/${orderId}/cancel`, {
-        method: 'POST',
-        body: reason?.trim() ? { reason: reason.trim() } : {},
-      }),
+    mutationFn: async (reason?: string) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/orders/{id}/cancel", {
+          params: { path: { id: orderId } },
+          body: reason?.trim() ? { reason: reason.trim() } : {},
+        }),
+      ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orderTracking(orderId) });
-      void queryClient.invalidateQueries({ queryKey: ['orders'] });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.orderDetail(orderId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.orderTracking(orderId),
+      });
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 }
@@ -92,13 +114,17 @@ export function useCancelOrder(orderId: number) {
 export function useConfirmOrderReceipt(orderId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      apiRequest<OrderResponse>(`/api/v1/orders/${orderId}/confirm-receipt`, {
-        method: 'POST',
-      }),
+    mutationFn: async () =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/orders/{id}/confirm-receipt", {
+          params: { path: { id: orderId } },
+        }),
+      ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) });
-      void queryClient.invalidateQueries({ queryKey: ['orders'] });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.orderDetail(orderId),
+      });
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 }
@@ -106,12 +132,14 @@ export function useConfirmOrderReceipt(orderId: number) {
 export function useReorder() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (orderId: number) =>
-      apiRequest<ReorderResponse>(`/api/v1/orders/${orderId}/reorder`, {
-        method: 'POST',
-      }),
+    mutationFn: async (orderId: number) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/orders/{id}/reorder", {
+          params: { path: { id: orderId } },
+        }),
+      ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
   });
 }
@@ -119,13 +147,17 @@ export function useReorder() {
 export function useRateOrder(orderId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: RateOrderPayload) =>
-      apiRequest<RateOrderResponse>(`/api/v1/orders/${orderId}/rate`, {
-        method: 'POST',
-        body: payload,
-      }),
+    mutationFn: async (payload: RateOrderPayload) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/orders/{id}/rate", {
+          params: { path: { id: orderId } },
+          body: payload,
+        }),
+      ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orderDetail(orderId) });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.orderDetail(orderId),
+      });
     },
   });
 }
@@ -134,7 +166,12 @@ export function useOrderIssues(orderId: number) {
   const { isAuthenticated } = useAuth();
   return useQuery({
     queryKey: queryKeys.orderIssues(orderId),
-    queryFn: () => apiRequest<OrderIssuesResponse>(`/api/v1/orders/${orderId}/issues`),
+    queryFn: async () =>
+      unwrapApiResult(
+        await apiFetchClient.GET("/api/v1/orders/{id}/issues", {
+          params: { path: { id: orderId } },
+        }),
+      ),
     enabled: isAuthenticated && Number.isFinite(orderId) && orderId > 0,
   });
 }
@@ -149,23 +186,30 @@ export function useCreateOrderIssue(orderId: number) {
       photo?: { uri: string; name: string; type: string } | null;
     }) => {
       const formData = new FormData();
-      formData.append('issueType', payload.issueType);
-      formData.append('description', payload.description);
+      formData.append("issueType", payload.issueType);
+      formData.append("description", payload.description);
       if (payload.orderStopId) {
-        formData.append('orderStopId', String(payload.orderStopId));
+        formData.append("orderStopId", String(payload.orderStopId));
       }
       if (payload.photo) {
-        formData.append('photo', payload.photo as unknown as Blob);
+        formData.append("photo", payload.photo as unknown as Blob);
       }
-      return apiRequest<OrderIssueResponse>(`/api/v1/orders/${orderId}/issues`, {
-        method: 'POST',
-        body: formData,
-        isFormData: true,
-      });
+      return apiRequest<OrderIssueResponse>(
+        `/api/v1/orders/${orderId}/issues`,
+        {
+          method: "POST",
+          body: formData,
+          isFormData: true,
+        },
+      );
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.orderIssues(orderId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.customerIssues });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.orderIssues(orderId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.customerIssues,
+      });
     },
   });
 }

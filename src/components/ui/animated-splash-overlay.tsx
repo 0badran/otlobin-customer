@@ -81,7 +81,7 @@ function buildPivotMatrix(
 
 /**
  * Seamless assembly launch splash overlay: scattered vector parts glide smoothly
- * together into the Otlob in brand mark on a clean surface background, then fade out.
+ * together into the Engzz brand mark on a clean surface background, then fade out.
  */
 export function AnimatedSplashOverlay({
   isAppReady,
@@ -609,18 +609,7 @@ export function AnimatedSplashOverlay({
                   { fontFamily: fontFamily.bold, color: colors.brand.primary },
                 ]}
               >
-                أطلب
-              </ThemedText>
-              <ThemedText
-                style={[
-                  styles.wordmarkText,
-                  {
-                    fontFamily: fontFamily.bold,
-                    color: colors.brand.secondarySoft,
-                  },
-                ]}
-              >
-                إن
+                إنجز
               </ThemedText>
             </Animated.View>
           ) : (

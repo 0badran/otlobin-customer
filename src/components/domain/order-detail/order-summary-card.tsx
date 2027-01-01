@@ -1,15 +1,14 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from "react-native";
 
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { SummaryRow } from '@/components/ui/summary-row';
-import { ThemedText } from '@/components/ui/themed-text';
-import { APP_STRINGS } from '@/constants/strings';
-import { useTheme } from '@/hooks/use-theme';
-import type { CustomerOrder } from '@/types/api/otlobin';
-import { formatPricePiasters } from '@/utils/formatters';
-import { formatDeliveryFeeWithStopsLabel } from '@/utils/order-detail';
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { SummaryRow } from "@/components/ui/summary-row";
+import { ThemedText } from "@/components/ui/themed-text";
+import { APP_STRINGS } from "@/constants/strings";
+import { useTheme } from "@/hooks/use-theme";
+import type { CustomerOrder } from "@/types/api";
+import { formatPricePiasters } from "@/utils/formatters";
+import { formatDeliveryFeeWithStopsLabel } from "@/utils/order-detail";
 
 interface OrderSummaryCardProps {
   order: CustomerOrder;
@@ -58,8 +57,8 @@ export function OrderSummaryCard({ order }: OrderSummaryCardProps) {
 
 const styles = StyleSheet.create({
   rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
 });

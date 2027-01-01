@@ -1,20 +1,26 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { ThemedText } from '@/components/ui/themed-text';
-import { APP_STRINGS } from '@/constants/strings';
-import { useOrderTracking } from '@/hooks/fetch-hooks/use-orders';
-import { useTheme } from '@/hooks/use-theme';
-import type { CustomerOrderListItem } from '@/types/api/otlobin';
-import { formatEtaRange, formatPricePiasters, formatTimeArabic } from '@/utils/formatters';
+import { ThemedText } from "@/components/ui/themed-text";
+import { APP_STRINGS } from "@/constants/strings";
+import { useOrderTracking } from "@/hooks/fetch-hooks/use-orders";
+import { useTheme } from "@/hooks/use-theme";
+import type { CustomerOrderListItem } from "@/types/api";
+import {
+  formatEtaRange,
+  formatPricePiasters,
+  formatTimeArabic,
+} from "@/utils/formatters";
 
 interface ProfileActiveOrderBannerProps {
   order: CustomerOrderListItem;
   onPress: () => void;
 }
 
-export function ProfileActiveOrderBanner({ order, onPress }: ProfileActiveOrderBannerProps) {
+export function ProfileActiveOrderBanner({
+  order,
+  onPress,
+}: ProfileActiveOrderBannerProps) {
   const { colors, radius, spacing } = useTheme();
   const { data: trackingData } = useOrderTracking(order.id);
 
@@ -26,11 +32,14 @@ export function ProfileActiveOrderBanner({ order, onPress }: ProfileActiveOrderB
         ? `${APP_STRINGS.profile.arrivesInPrefix} ${formatTimeArabic(order.estimatedDeliveryAt)}`
         : null;
 
-  const subtitle = [etaText, formatPricePiasters(order.totalCustomerDuePiasters)]
+  const subtitle = [
+    etaText,
+    formatPricePiasters(order.totalCustomerDuePiasters),
+  ]
     .filter(Boolean)
-    .join(' • ');
+    .join(" • ");
 
-  const isOutForDelivery = order.displayStatus === 'out_for_delivery';
+  const isOutForDelivery = order.displayStatus === "out_for_delivery";
   const headline = isOutForDelivery
     ? `${APP_STRINGS.profile.activeOrderOnTheWay} #${order.orderNumber}`
     : `${APP_STRINGS.profile.activeOrderPreparing} #${order.orderNumber}`;
@@ -49,7 +58,8 @@ export function ProfileActiveOrderBanner({ order, onPress }: ProfileActiveOrderB
           gap: spacing.md,
           opacity: pressed ? 0.9 : 1,
         },
-      ]}>
+      ]}
+    >
       <View
         style={[
           styles.iconCircle,
@@ -57,16 +67,21 @@ export function ProfileActiveOrderBanner({ order, onPress }: ProfileActiveOrderB
             backgroundColor: colors.surface.raised,
             borderRadius: radius.full,
           },
-        ]}>
+        ]}
+      >
         <Ionicons
-          name={isOutForDelivery ? 'bicycle-outline' : 'cube-outline'}
+          name={isOutForDelivery ? "bicycle-outline" : "cube-outline"}
           size={22}
           color={colors.brand.primary}
         />
       </View>
 
       <View style={[styles.flex, { gap: spacing.xxs }]}>
-        <ThemedText variant="subtitle" numberOfLines={1} style={{ color: colors.brand.primary }}>
+        <ThemedText
+          variant="subtitle"
+          numberOfLines={1}
+          style={{ color: colors.brand.primary }}
+        >
           {headline}
         </ThemedText>
         <ThemedText variant="caption" color="secondary" numberOfLines={1}>
@@ -84,15 +99,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
-    borderCurve: 'continuous',
+    borderCurve: "continuous",
   },
   iconCircle: {
     width: 44,
     height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

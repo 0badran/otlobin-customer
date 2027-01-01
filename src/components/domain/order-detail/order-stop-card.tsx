@@ -1,18 +1,17 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from "react-native";
 
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { ThemedText } from '@/components/ui/themed-text';
-import { APP_STRINGS, STOP_STATUS_LABELS } from '@/constants/strings';
-import { useTheme } from '@/hooks/use-theme';
-import type { OrderDetailStop } from '@/types/api/otlobin';
-import { formatPricePiasters } from '@/utils/formatters';
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { ThemedText } from "@/components/ui/themed-text";
+import { APP_STRINGS, STOP_STATUS_LABELS } from "@/constants/strings";
+import { useTheme } from "@/hooks/use-theme";
+import type { OrderDetailStop } from "@/types/api";
+import { formatPricePiasters } from "@/utils/formatters";
 import {
   formatOrderItemLabel,
   getStopStatusColor,
   isDroppedStopStatus,
-} from '@/utils/order-detail';
+} from "@/utils/order-detail";
 
 interface OrderStopCardProps {
   stop: OrderDetailStop;
@@ -29,7 +28,8 @@ export function OrderStopCard({ stop }: OrderStopCardProps) {
       style={{
         gap: spacing.md,
         opacity: isDropped ? 0.72 : 1,
-      }}>
+      }}
+    >
       <View style={{ gap: spacing.xxs }}>
         <View style={[styles.rowBetween, { gap: spacing.sm }]}>
           <ThemedText variant="subtitle" style={styles.flex}>
@@ -52,7 +52,8 @@ export function OrderStopCard({ stop }: OrderStopCardProps) {
           borderTopColor: colors.border.subtle,
           paddingTop: spacing.sm,
           gap: spacing.sm,
-        }}>
+        }}
+      >
         {stop.items.map((item) => {
           const hasBadges = item.isRemovedByStore || item.isSubstituted;
           const hasNotes = Boolean(item.notes?.trim());
@@ -63,16 +64,18 @@ export function OrderStopCard({ stop }: OrderStopCardProps) {
               style={{
                 gap: spacing.xxs,
                 opacity: item.isRemovedByStore ? 0.55 : 1,
-              }}>
+              }}
+            >
               <View style={[styles.rowBetween, { gap: spacing.md }]}>
                 <ThemedText
                   variant="body"
                   style={[
                     styles.flex,
                     item.isRemovedByStore
-                      ? { textDecorationLine: 'line-through' }
+                      ? { textDecorationLine: "line-through" }
                       : undefined,
-                  ]}>
+                  ]}
+                >
                   {formatOrderItemLabel(item)}
                 </ThemedText>
                 <ThemedText variant="label">
@@ -115,13 +118,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   badgesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
   },
 });

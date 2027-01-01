@@ -32,7 +32,7 @@ import {
   type SetPasswordFormValues,
 } from '@/schemas/forms';
 import { showToast } from '@/stores/feedback-store';
-import { getArabicErrorMessage } from '@/utils/api-errors';
+import { applyApiFieldErrors, getArabicErrorMessage } from '@/utils/api-errors';
 
 function PasswordToggleIcon({
   visible,
@@ -61,24 +61,24 @@ function ChangePasswordForm({ onSuccess }: { onSuccess: () => void }) {
 
   const { mutateAsync: updatePassword, isPending, error } = useUpdatePassword();
 
-  const { control, handleSubmit } = useForm<ChangePasswordFormValues>({
+  const { control, handleSubmit, setError } = useForm<ChangePasswordFormValues>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
   });
 
   const onSubmit = async (values: ChangePasswordFormValues) => {
     try {
-      await updatePassword({
+      const res = await updatePassword({
         currentPassword: values.currentPassword,
         newPassword: values.newPassword,
       });
       showToast({
-        message: APP_STRINGS.profile.passwordUpdatedSuccess,
+        message: res.message || APP_STRINGS.profile.passwordUpdatedSuccess,
         tone: 'success',
       });
       onSuccess();
-    } catch {
-      // Displayed below via error banner
+    } catch (err) {
+      applyApiFieldErrors(err, ['currentPassword', 'newPassword'], setError);
     }
   };
 
@@ -164,21 +164,21 @@ function SetPasswordForm({ onSuccess }: { onSuccess: () => void }) {
 
   const { mutateAsync: updatePassword, isPending, error } = useUpdatePassword();
 
-  const { control, handleSubmit } = useForm<SetPasswordFormValues>({
+  const { control, handleSubmit, setError } = useForm<SetPasswordFormValues>({
     resolver: zodResolver(setPasswordSchema),
     defaultValues: { newPassword: '', confirmPassword: '' },
   });
 
   const onSubmit = async (values: SetPasswordFormValues) => {
     try {
-      await updatePassword({ newPassword: values.newPassword });
+      const res = await updatePassword({ newPassword: values.newPassword });
       showToast({
-        message: APP_STRINGS.profile.passwordSetSuccess,
+        message: res.message || APP_STRINGS.profile.passwordSetSuccess,
         tone: 'success',
       });
       onSuccess();
-    } catch {
-      // Displayed below via error banner
+    } catch (err) {
+      applyApiFieldErrors(err, ['newPassword'], setError);
     }
   };
 

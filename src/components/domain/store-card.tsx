@@ -1,20 +1,20 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useCalendars } from 'expo-localization';
-import React, { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useCalendars } from "expo-localization";
+import React, { memo } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { MediaThumb } from '@/components/ui/media-thumb';
-import { ThemedText } from '@/components/ui/themed-text';
-import { APP_STRINGS } from '@/constants/strings';
-import { useTheme } from '@/hooks/use-theme';
-import type { StoreListItem } from '@/types/api/otlobin';
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { MediaThumb } from "@/components/ui/media-thumb";
+import { ThemedText } from "@/components/ui/themed-text";
+import { APP_STRINGS } from "@/constants/strings";
+import { useTheme } from "@/hooks/use-theme";
+import type { StoreListItem } from "@/types/api";
 import {
   getStoreOfferLabel,
   getStoreRatingDisplay,
   getStoreScheduleLabel,
-} from '@/utils/store-card';
+} from "@/utils/store-card";
 
 interface StoreCardProps {
   store: StoreListItem;
@@ -45,18 +45,23 @@ export const StoreCard = memo(function StoreCard({
           size={14}
           color={isClosed ? colors.text.muted : colors.status.success}
         />
-        <ThemedText variant="small" color={isClosed ? 'muted' : 'secondary'}>
+        <ThemedText variant="small" color={isClosed ? "muted" : "secondary"}>
           {ratingDisplay.text}
         </ThemedText>
-      </View>
+      </View>,
     );
   }
 
   if (scheduleLabel) {
     metaItems.push(
-      <ThemedText key="schedule" variant="small" color="muted" numberOfLines={1}>
+      <ThemedText
+        key="schedule"
+        variant="small"
+        color="muted"
+        numberOfLines={1}
+      >
         {scheduleLabel}
-      </ThemedText>
+      </ThemedText>,
     );
   }
 
@@ -67,14 +72,16 @@ export const StoreCard = memo(function StoreCard({
   return (
     <Pressable
       style={fillHeight ? styles.flex : undefined}
-      onPress={() => onPress(store.id)}>
+      onPress={() => onPress(store.id)}
+    >
       <Card
         elevated
         padding="md"
         style={[
           isClosed ? styles.closedCard : undefined,
           fillHeight ? styles.flex : undefined,
-        ]}>
+        ]}
+      >
         <View style={[styles.row, { gap: spacing.md }]}>
           <MediaThumb
             url={store.logoUrl}
@@ -82,15 +89,18 @@ export const StoreCard = memo(function StoreCard({
             bordered
             fallbackIcon="storefront-outline"
             fallbackIconSize={26}
-            fallbackIconColor={isClosed ? colors.text.muted : colors.brand.secondary}
+            fallbackIconColor={
+              isClosed ? colors.text.muted : colors.brand.secondary
+            }
             style={isClosed ? styles.closedLogo : undefined}
           />
 
           <View style={[styles.info, { gap: spacing.xs }]}>
             <ThemedText
               variant="subtitle"
-              color={isClosed ? 'secondary' : 'primary'}
-              numberOfLines={1}>
+              color={isClosed ? "secondary" : "primary"}
+              numberOfLines={1}
+            >
               {store.name}
             </ThemedText>
 
@@ -118,8 +128,12 @@ export const StoreCard = memo(function StoreCard({
 
           <View style={styles.badgeWrap}>
             <Badge
-              label={store.isOpen ? APP_STRINGS.home.openShort : APP_STRINGS.home.closedCurrently}
-              tone={store.isOpen ? 'success' : 'neutral'}
+              label={
+                store.isOpen
+                  ? APP_STRINGS.home.openShort
+                  : APP_STRINGS.home.closedCurrently
+              }
+              tone={store.isOpen ? "success" : "neutral"}
             />
           </View>
         </View>
@@ -139,23 +153,23 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   info: {
     flex: 1,
     minWidth: 0,
   },
   metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
   },
   ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   badgeWrap: {
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
   },
 });

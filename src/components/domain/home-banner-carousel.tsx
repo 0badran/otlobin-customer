@@ -1,5 +1,11 @@
-import { Image } from 'expo-image';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Image } from "expo-image";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   FlatList,
   StyleSheet,
@@ -7,14 +13,14 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-} from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+} from "react-native";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { useResponsive } from '@/hooks/use-responsive';
-import { useTheme } from '@/hooks/use-theme';
-import { API_BASE_URL } from '@/services/api/client';
-import type { HomeBanner } from '@/types/api/otlobin';
-import { resolveImageUrl } from '@/utils/formatters';
+import { useResponsive } from "@/hooks/use-responsive";
+import { useTheme } from "@/hooks/use-theme";
+import { API_BASE_URL } from "@/services/api/client";
+import type { HomeBanner } from "@/types/api";
+import { resolveImageUrl } from "@/utils/formatters";
 
 interface HomeBannerCarouselProps {
   banners: HomeBanner[];
@@ -41,7 +47,7 @@ export function HomeBannerCarousel({
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const slideWidth = Math.max(
     measuredWidth || contentWidth - fallbackPadding * 2,
-    240
+    240,
   );
   const slideHeight = bannerHeight;
 
@@ -54,7 +60,7 @@ export function HomeBannerCarousel({
 
   const sortedBanners = useMemo(
     () => [...banners].sort((a, b) => a.sortOrder - b.sortOrder),
-    [banners]
+    [banners],
   );
 
   const listRef = useRef<FlatList<HomeBanner>>(null);
@@ -76,12 +82,16 @@ export function HomeBannerCarousel({
   }, []);
 
   const handleViewableItemsChanged = useCallback<
-    NonNullable<React.ComponentProps<typeof FlatList<HomeBanner>>['onViewableItemsChanged']>
+    NonNullable<
+      React.ComponentProps<
+        typeof FlatList<HomeBanner>
+      >["onViewableItemsChanged"]
+    >
   >(({ viewableItems }) => {
     const firstVisible = viewableItems.find(
-      (token) => token.isViewable && typeof token.index === 'number'
+      (token) => token.isViewable && typeof token.index === "number",
     );
-    if (firstVisible && typeof firstVisible.index === 'number') {
+    if (firstVisible && typeof firstVisible.index === "number") {
       activeIndexRef.current = firstVisible.index;
       setActiveIndex(firstVisible.index);
     }
@@ -117,7 +127,9 @@ export function HomeBannerCarousel({
     return () => clearInterval(timer);
   }, [autoPlayMs, isDragging, sortedBanners.length]);
 
-  const handleScrollEndDrag = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const handleScrollEndDrag = (
+    event: NativeSyntheticEvent<NativeScrollEvent>,
+  ) => {
     const velocityX = event.nativeEvent.velocity?.x ?? 0;
     if (Math.abs(velocityX) < 0.05) {
       setIsDragging(false);
@@ -151,7 +163,8 @@ export function HomeBannerCarousel({
           borderRadius: radius.lg,
           backgroundColor: colors.surface.sunken,
         },
-      ]}>
+      ]}
+    >
       <FlatList
         ref={listRef}
         data={sortedBanners}
@@ -190,12 +203,14 @@ export function HomeBannerCarousel({
 
       <View
         pointerEvents="none"
-        style={[styles.overlay, { width: slideWidth, height: slideHeight }]}>
+        style={[styles.overlay, { width: slideWidth, height: slideHeight }]}
+      >
         <Svg
           key={`scrim-${slideWidth}x${slideHeight}`}
           width={slideWidth}
           height={slideHeight}
-          viewBox={`0 0 ${slideWidth} ${slideHeight}`}>
+          viewBox={`0 0 ${slideWidth} ${slideHeight}`}
+        >
           <Defs>
             <LinearGradient
               id="bannerBottomScrim"
@@ -203,10 +218,23 @@ export function HomeBannerCarousel({
               y1={0}
               x2={0}
               y2={slideHeight}
-              gradientUnits="userSpaceOnUse">
-              <Stop offset={0} stopColor={colors.surface.overlay} stopOpacity={0} />
-              <Stop offset={0.55} stopColor={colors.surface.overlay} stopOpacity={0.15} />
-              <Stop offset={1} stopColor={colors.surface.overlay} stopOpacity={0.6} />
+              gradientUnits="userSpaceOnUse"
+            >
+              <Stop
+                offset={0}
+                stopColor={colors.surface.overlay}
+                stopOpacity={0}
+              />
+              <Stop
+                offset={0.55}
+                stopColor={colors.surface.overlay}
+                stopOpacity={0.15}
+              />
+              <Stop
+                offset={1}
+                stopColor={colors.surface.overlay}
+                stopOpacity={0.6}
+              />
             </LinearGradient>
           </Defs>
           <Rect
@@ -248,26 +276,26 @@ export function HomeBannerCarousel({
 
 const styles = StyleSheet.create({
   wrapper: {
-    overflow: 'hidden',
-    borderCurve: 'continuous',
-    direction: 'ltr',
+    overflow: "hidden",
+    borderCurve: "continuous",
+    direction: "ltr",
   },
   image: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   overlay: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
   },
   dotsRow: {
-    position: 'absolute',
+    position: "absolute",
     start: 0,
     end: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
   },
   dot: {
     height: 6,

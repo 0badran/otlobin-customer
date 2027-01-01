@@ -1,14 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { usePathname, useRouter, type Href } from "expo-router";
-import React, { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
 import { Badge } from "@/components/ui/badge";
 import { BrandAvatar, BrandWordmark } from "@/components/ui/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -28,13 +17,24 @@ import { useNotificationsInfinite } from "@/hooks/fetch-hooks/use-notifications"
 import { useResponsive } from "@/hooks/use-responsive";
 import { useSelectedAddress } from "@/hooks/use-selected-address";
 import { useTheme } from "@/hooks/use-theme";
-import type { DeliveryTimeInfo } from "@/types/api/otlobin";
+import type { DeliveryTimeInfo } from "@/types/api";
 import { getArabicErrorMessage } from "@/utils/api-errors";
 import { formatEtaRange, formatPricePiasters } from "@/utils/formatters";
 import {
   formatAddressLine,
   normalizeArabicForMatch,
 } from "@/utils/reverse-geocode";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { usePathname, useRouter, type Href } from "expo-router";
+import React, { useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 
 interface AppTopHeaderProps {
   /** Overrides delivery time info when already loaded by the parent feed (e.g. Home). */
@@ -46,7 +46,7 @@ interface AppTopHeaderProps {
 }
 
 /**
- * Shared top header matching the Otlob In Home & Stores designs:
+ * Shared top header matching the EngZz Home & Stores designs:
  * circular brand avatar, wordmark, backend delivery-time pill, address selector modal, and bell.
  */
 export function AppTopHeader({
@@ -128,10 +128,8 @@ export function AppTopHeader({
   );
 
   const resolvedDeliveryTime = deliveryTime ?? appSettings?.deliveryTime;
-  const resolvedMinMinutes =
-    resolvedDeliveryTime?.minMinutes ?? appSettings?.minMinutes;
-  const resolvedMaxMinutes =
-    resolvedDeliveryTime?.maxMinutes ?? appSettings?.maxMinutes;
+  const resolvedMinMinutes = resolvedDeliveryTime?.minMinutes;
+  const resolvedMaxMinutes = resolvedDeliveryTime?.maxMinutes;
   const resolvedMinutes =
     resolvedDeliveryTime?.baseDeliveryMinutes ??
     baseDeliveryMinutes ??
@@ -178,9 +176,7 @@ export function AppTopHeader({
   const activeArea = useMemo(() => {
     if (!areas.length) return null;
     if (selectedAddress) {
-      return (
-        areas.find((a) => a.id === selectedAddress.areaId) ?? selectedArea
-      );
+      return areas.find((a) => a.id === selectedAddress.areaId) ?? selectedArea;
     }
     return selectedArea;
   }, [areas, selectedAddress, selectedArea]);
@@ -235,190 +231,196 @@ export function AppTopHeader({
             },
           ]}
         >
-        <View style={[styles.topBar, { gap: spacing.sm }]}>
-          <View style={[styles.brandCluster, { gap: spacing.sm }]}>
-            <BrandAvatar size={useTopNav ? 44 : 52} />
-            <View style={[styles.brandMeta, { gap: spacing.xxs }]}>
-              <View style={[styles.wordmarkLine, { gap: spacing.xs }]}>
-                <BrandWordmark />
-                {deliveryTimeBadgeLabel ? (
-                  <View
-                    style={[
-                      styles.deliveryBadge,
-                      {
-                        backgroundColor: colors.status.successSoft,
-                        borderRadius: radius.full,
-                        paddingHorizontal: spacing.sm,
-                        paddingVertical: spacing.xxs,
-                      },
-                    ]}
-                  >
-                    <ThemedText
-                      variant="small"
+          <View style={[styles.topBar, { gap: spacing.sm }]}>
+            <View style={[styles.brandCluster, { gap: spacing.sm }]}>
+              <BrandAvatar size={useTopNav ? 44 : 52} />
+              <View style={[styles.brandMeta, { gap: spacing.xxs }]}>
+                <View style={[styles.wordmarkLine, { gap: spacing.xs }]}>
+                  <BrandWordmark />
+                  {deliveryTimeBadgeLabel ? (
+                    <View
                       style={[
-                        styles.tabularText,
-                        { color: colors.status.onSuccessSoft },
+                        styles.deliveryBadge,
+                        {
+                          backgroundColor: colors.status.successSoft,
+                          borderRadius: radius.full,
+                          paddingHorizontal: spacing.sm,
+                          paddingVertical: spacing.xxs,
+                        },
                       ]}
                     >
-                      {deliveryTimeBadgeLabel}
-                    </ThemedText>
-                  </View>
-                ) : null}
-                {headerDeliveryFeePiasters !== null ? (
-                  <View
-                    style={[
-                      styles.deliveryBadge,
-                      {
-                        backgroundColor: colors.status.warningSoft,
-                        borderRadius: radius.full,
-                        paddingHorizontal: spacing.sm,
-                        paddingVertical: spacing.xxs,
-                      },
-                    ]}
-                  >
-                    <ThemedText
-                      variant="small"
-                      style={[
-                        styles.tabularText,
-                        { color: colors.status.onWarningSoft },
-                      ]}
-                    >
-                      {formatPricePiasters(headerDeliveryFeePiasters)}
-                    </ThemedText>
-                  </View>
-                ) : null}
-              </View>
-
-              <Pressable
-                onPress={handleOpenLocationModal}
-                hitSlop={6}
-                style={[
-                  styles.locationBtn,
-                  !hasLocationLabel
-                    ? {
-                        backgroundColor: colors.brand.primarySoft,
-                        borderColor: colors.brand.inversePrimary,
-                        borderWidth: 1,
-                        borderRadius: radius.full,
-                        paddingHorizontal: spacing.sm,
-                        paddingVertical: spacing.xxs,
-                      }
-                    : null,
-                  { gap: spacing.xxs },
-                ]}
-              >
-                <Ionicons
-                  name="location-outline"
-                  size={14}
-                  color={
-                    hasLocationLabel ? colors.brand.secondary : colors.brand.primary
-                  }
-                />
-                <ThemedText
-                  variant="small"
-                  numberOfLines={1}
-                  style={[
-                    styles.locationText,
-                    {
-                      color: hasLocationLabel
-                        ? colors.text.secondary
-                        : colors.brand.primary,
-                    },
-                  ]}
-                >
-                  {locationLabel}
-                </ThemedText>
-                <Ionicons
-                  name="chevron-down"
-                  size={13}
-                  color={
-                    hasLocationLabel ? colors.text.muted : colors.brand.primary
-                  }
-                />
-              </Pressable>
-            </View>
-          </View>
-
-          {useTopNav ? (
-            <View style={[styles.tabletNav, { gap: spacing.lg }]}>
-              {tabletNavItems.map((navItem) => {
-                const tint = navItem.active
-                  ? colors.brand.primary
-                  : colors.text.secondary;
-                return (
-                  <Pressable
-                    key={navItem.key}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: navItem.active }}
-                    hitSlop={8}
-                    onPress={() => navigate(navItem.href)}
-                    style={[styles.tabletNavItem, { gap: spacing.xs }]}
-                  >
-                    <Ionicons
-                      name={navItem.active ? navItem.activeIcon : navItem.icon}
-                      size={18}
-                      color={tint}
-                    />
-                    <ThemedText variant="label" style={{ color: tint }}>
-                      {navItem.label}
-                    </ThemedText>
-                    {navItem.badgeCount && navItem.badgeCount > 0 ? (
-                      <View
+                      <ThemedText
+                        variant="small"
                         style={[
-                          styles.navBadge,
-                          {
-                            backgroundColor: colors.brand.primary,
-                            borderRadius: radius.full,
-                            paddingHorizontal: spacing.xs,
-                          },
+                          styles.tabularText,
+                          { color: colors.status.onSuccessSoft },
                         ]}
                       >
-                        <ThemedText
-                          variant="small"
-                          color="onPrimary"
-                          style={styles.tabularText}
-                        >
-                          {navItem.badgeCount}
-                        </ThemedText>
-                      </View>
-                    ) : null}
-                  </Pressable>
-                );
-              })}
+                        {deliveryTimeBadgeLabel}
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                  {headerDeliveryFeePiasters !== null ? (
+                    <View
+                      style={[
+                        styles.deliveryBadge,
+                        {
+                          backgroundColor: colors.status.warningSoft,
+                          borderRadius: radius.full,
+                          paddingHorizontal: spacing.sm,
+                          paddingVertical: spacing.xxs,
+                        },
+                      ]}
+                    >
+                      <ThemedText
+                        variant="small"
+                        style={[
+                          styles.tabularText,
+                          { color: colors.status.onWarningSoft },
+                        ]}
+                      >
+                        {formatPricePiasters(headerDeliveryFeePiasters)}
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                </View>
+
+                <Pressable
+                  onPress={handleOpenLocationModal}
+                  hitSlop={6}
+                  style={[
+                    styles.locationBtn,
+                    !hasLocationLabel
+                      ? {
+                          backgroundColor: colors.brand.primarySoft,
+                          borderColor: colors.brand.inversePrimary,
+                          borderWidth: 1,
+                          borderRadius: radius.full,
+                          paddingHorizontal: spacing.sm,
+                          paddingVertical: spacing.xxs,
+                        }
+                      : null,
+                    { gap: spacing.xxs },
+                  ]}
+                >
+                  <Ionicons
+                    name="location-outline"
+                    size={14}
+                    color={
+                      hasLocationLabel
+                        ? colors.brand.secondary
+                        : colors.brand.primary
+                    }
+                  />
+                  <ThemedText
+                    variant="small"
+                    numberOfLines={1}
+                    style={[
+                      styles.locationText,
+                      {
+                        color: hasLocationLabel
+                          ? colors.text.secondary
+                          : colors.brand.primary,
+                      },
+                    ]}
+                  >
+                    {locationLabel}
+                  </ThemedText>
+                  <Ionicons
+                    name="chevron-down"
+                    size={13}
+                    color={
+                      hasLocationLabel
+                        ? colors.text.muted
+                        : colors.brand.primary
+                    }
+                  />
+                </Pressable>
+              </View>
             </View>
-          ) : null}
 
-          <Pressable
-            onPress={() =>
-              push(isAuthenticated ? "/notifications" : "/(auth)/login")
-            }
-            hitSlop={6}
-            style={[
-              styles.bellBtn,
-              {
-                backgroundColor: colors.surface.subtle,
-                borderColor: colors.border.default,
-                borderRadius: radius.full,
-              },
-            ]}
-          >
-            <Ionicons
-              name="notifications-outline"
-              size={20}
-              color={colors.text.primary}
-            />
-            {unreadCount > 0 ? (
-              <View
-                style={[
-                  styles.unreadDot,
-                  { backgroundColor: colors.brand.primary },
-                ]}
-              />
+            {useTopNav ? (
+              <View style={[styles.tabletNav, { gap: spacing.lg }]}>
+                {tabletNavItems.map((navItem) => {
+                  const tint = navItem.active
+                    ? colors.brand.primary
+                    : colors.text.secondary;
+                  return (
+                    <Pressable
+                      key={navItem.key}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: navItem.active }}
+                      hitSlop={8}
+                      onPress={() => navigate(navItem.href)}
+                      style={[styles.tabletNavItem, { gap: spacing.xs }]}
+                    >
+                      <Ionicons
+                        name={
+                          navItem.active ? navItem.activeIcon : navItem.icon
+                        }
+                        size={18}
+                        color={tint}
+                      />
+                      <ThemedText variant="label" style={{ color: tint }}>
+                        {navItem.label}
+                      </ThemedText>
+                      {navItem.badgeCount && navItem.badgeCount > 0 ? (
+                        <View
+                          style={[
+                            styles.navBadge,
+                            {
+                              backgroundColor: colors.brand.primary,
+                              borderRadius: radius.full,
+                              paddingHorizontal: spacing.xs,
+                            },
+                          ]}
+                        >
+                          <ThemedText
+                            variant="small"
+                            color="onPrimary"
+                            style={styles.tabularText}
+                          >
+                            {navItem.badgeCount}
+                          </ThemedText>
+                        </View>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
             ) : null}
-          </Pressable>
-        </View>
 
-        {bottomSlot}
+            <Pressable
+              onPress={() =>
+                push(isAuthenticated ? "/notifications" : "/(auth)/login")
+              }
+              hitSlop={6}
+              style={[
+                styles.bellBtn,
+                {
+                  backgroundColor: colors.surface.subtle,
+                  borderColor: colors.border.default,
+                  borderRadius: radius.full,
+                },
+              ]}
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={20}
+                color={colors.text.primary}
+              />
+              {unreadCount > 0 ? (
+                <View
+                  style={[
+                    styles.unreadDot,
+                    { backgroundColor: colors.brand.primary },
+                  ]}
+                />
+              ) : null}
+            </Pressable>
+          </View>
+
+          {bottomSlot}
         </View>
       </View>
 
@@ -453,9 +455,7 @@ export function AppTopHeader({
           >
             <SectionHeader
               title={APP_STRINGS.home.deliveryAreaLabel}
-              rightSlot={
-                <CloseButton onPress={closeLocationModal} />
-              }
+              rightSlot={<CloseButton onPress={closeLocationModal} />}
             />
 
             <ScrollView
@@ -511,7 +511,10 @@ export function AppTopHeader({
                       >
                         <View style={[styles.flex, { gap: spacing.xxs }]}>
                           <View
-                            style={[styles.optionTitleRow, { gap: spacing.xs, flexWrap: "wrap" }]}
+                            style={[
+                              styles.optionTitleRow,
+                              { gap: spacing.xs, flexWrap: "wrap" },
+                            ]}
                           >
                             <ThemedText variant="bodyMedium">
                               {addr.label}

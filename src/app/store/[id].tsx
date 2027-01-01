@@ -3,12 +3,7 @@ import { Image } from "expo-image";
 import { useCalendars } from "expo-localization";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   cancelAnimation,
@@ -49,7 +44,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { API_BASE_URL } from "@/services/api/client";
 import { useAppStore } from "@/stores/app-store";
 import { showToast } from "@/stores/feedback-store";
-import type { CatalogProduct, CatalogVariant } from "@/types/api/otlobin";
+import type { CatalogProduct, CatalogVariant } from "@/types/api";
 import { getArabicErrorMessage } from "@/utils/api-errors";
 import {
   formatPricePiasters,
@@ -265,7 +260,9 @@ export default function StoreScreen() {
 
     barProgress.value = withTiming(hasCartItems ? 1 : 0, {
       duration: hasCartItems ? 260 : 200,
-      easing: hasCartItems ? Easing.out(Easing.cubic) : Easing.inOut(Easing.cubic),
+      easing: hasCartItems
+        ? Easing.out(Easing.cubic)
+        : Easing.inOut(Easing.cubic),
     });
   }, [isBarReady, hasCartItems, reducedMotion, barProgress]);
 
@@ -304,8 +301,8 @@ export default function StoreScreen() {
         storeId: storeSummary?.id ?? storeId,
         storeName: storeSummary?.name ?? "",
         isStoreOpen: storeSummary?.isOpen ?? true,
-        unitPricePiasters: variant.pricePiasters,
-        finalUnitPricePiasters: variant.finalPricePiasters,
+        unitPricePiasters: variant.pricePiasters ?? 0,
+        finalUnitPricePiasters: variant.finalPricePiasters ?? 0,
         imageUrl: product.images[0] ?? null,
         quantity: 1,
         notes: null,
@@ -313,9 +310,10 @@ export default function StoreScreen() {
       });
       if (!result.ok && result.errorCode) {
         showToast({
-          message: getArabicErrorMessage({
-            error: { code: result.errorCode, message: result.errorCode },
-          }),
+          message:
+            result.errorCode === "MAX_STORES_EXCEEDED"
+              ? APP_STRINGS.cart.maxStoresExceeded
+              : APP_STRINGS.cart.maxQtyExceeded,
           tone: "warning",
         });
       }
@@ -343,9 +341,7 @@ export default function StoreScreen() {
     const maxQty = product.maxQtyPerOrder ?? 99;
     if (nextQty > maxQty) {
       showToast({
-        message: getArabicErrorMessage({
-          error: { code: "MAX_QTY_EXCEEDED", message: "MAX_QTY_EXCEEDED" },
-        }),
+        message: APP_STRINGS.cart.maxQtyExceeded,
         tone: "warning",
       });
       return;
@@ -511,7 +507,9 @@ export default function StoreScreen() {
                 ) : null}
                 <PriceTag
                   pricePiasters={liveVariant.finalPricePiasters}
-                  originalPricePiasters={hasDiscount ? liveVariant.pricePiasters : null}
+                  originalPricePiasters={
+                    hasDiscount ? liveVariant.pricePiasters : null
+                  }
                   layout="row"
                 />
               </View>
@@ -546,8 +544,12 @@ export default function StoreScreen() {
                     size="sm"
                     plusVariant="primary"
                     stopPropagation
-                    onDecrement={() => void handleQuickDelta(item, liveVariant, -1)}
-                    onIncrement={() => void handleQuickDelta(item, liveVariant, 1)}
+                    onDecrement={() =>
+                      void handleQuickDelta(item, liveVariant, -1)
+                    }
+                    onIncrement={() =>
+                      void handleQuickDelta(item, liveVariant, 1)
+                    }
                   />
                 ) : (
                   <Pressable
@@ -656,7 +658,7 @@ export default function StoreScreen() {
                 const ratingDisplay = getStoreRatingDisplay(store);
                 const scheduleLabel = getStoreScheduleLabel(
                   store,
-                  calendar?.uses24hourClock
+                  calendar?.uses24hourClock,
                 );
                 const offerLabel = getStoreOfferLabel(store);
                 const metaItems: React.ReactNode[] = [];
@@ -671,13 +673,15 @@ export default function StoreScreen() {
                         name="star"
                         size={15}
                         color={
-                          store.isOpen ? colors.status.success : colors.text.muted
+                          store.isOpen
+                            ? colors.status.success
+                            : colors.text.muted
                         }
                       />
                       <ThemedText variant="label" color="secondary">
                         {ratingDisplay.text}
                       </ThemedText>
-                    </View>
+                    </View>,
                   );
                 }
 
@@ -685,13 +689,13 @@ export default function StoreScreen() {
                   metaItems.push(
                     <ThemedText key="schedule" variant="small" color="muted">
                       {scheduleLabel}
-                    </ThemedText>
+                    </ThemedText>,
                   );
                 }
 
                 if (offerLabel) {
                   metaItems.push(
-                    <Badge key="offer" label={offerLabel} tone="secondary" />
+                    <Badge key="offer" label={offerLabel} tone="secondary" />,
                   );
                 }
 
@@ -800,8 +804,13 @@ export default function StoreScreen() {
                           style={[styles.gridRow, { gap: spacing.md }]}
                         >
                           {row.map((product) => renderProductCard(product))}
-                          {Array.from({ length: productColumns - row.length }).map((_, i) => (
-                            <View key={`${section.key}-pad-${rowIndex}-${i}`} style={styles.flex} />
+                          {Array.from({
+                            length: productColumns - row.length,
+                          }).map((_, i) => (
+                            <View
+                              key={`${section.key}-pad-${rowIndex}-${i}`}
+                              style={styles.flex}
+                            />
                           ))}
                         </View>
                       ))}
@@ -817,7 +826,9 @@ export default function StoreScreen() {
       <Animated.View
         pointerEvents={hasCartItems ? "auto" : "none"}
         accessibilityElementsHidden={!hasCartItems}
-        importantForAccessibility={hasCartItems ? "auto" : "no-hide-descendants"}
+        importantForAccessibility={
+          hasCartItems ? "auto" : "no-hide-descendants"
+        }
         style={[styles.bottomCartOuter, barOuterAnimatedStyle]}
       >
         <Animated.View

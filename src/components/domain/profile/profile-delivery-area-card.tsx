@@ -61,10 +61,8 @@ export function ProfileDeliveryAreaCard() {
     [areas, activeAreaId]
   );
 
-  const resolvedMinMinutes =
-    appSettings?.deliveryTime?.minMinutes ?? appSettings?.minMinutes;
-  const resolvedMaxMinutes =
-    appSettings?.deliveryTime?.maxMinutes ?? appSettings?.maxMinutes;
+  const resolvedMinMinutes = appSettings?.deliveryTime?.minMinutes;
+  const resolvedMaxMinutes = appSettings?.deliveryTime?.maxMinutes;
   const resolvedMinutes =
     appSettings?.deliveryTime?.baseDeliveryMinutes ?? appSettings?.baseDeliveryMinutes;
 

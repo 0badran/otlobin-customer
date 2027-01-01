@@ -30,6 +30,7 @@ import { ThemedView } from '@/components/ui/themed-view';
 import { APP_STRINGS } from '@/constants/strings';
 import { useAuth } from '@/contexts/auth-context';
 import { useLogout } from '@/hooks/fetch-hooks/use-auth-mutations';
+import { useAppSettings } from '@/hooks/fetch-hooks/use-catalog';
 import { useCloseAccount, useCustomerMe } from '@/hooks/fetch-hooks/use-customer';
 import { useOrdersInfinite } from '@/hooks/fetch-hooks/use-orders';
 import { useResponsive } from '@/hooks/use-responsive';
@@ -109,6 +110,8 @@ export default function ProfileScreen() {
   const { horizontalPadding, isLargeTablet } = useResponsive();
   const { isAuthenticated } = useAuth();
 
+  const { data: appSettings } = useAppSettings();
+  const brandNameAr = appSettings?.brandNameAr?.trim() || APP_STRINGS.appName;
   const { data, isLoading, error, refetch, isRefetching } = useCustomerMe();
   const {
     data: activeOrdersData,
@@ -181,8 +184,8 @@ export default function ProfileScreen() {
           variant: 'danger',
           onPress: async () => {
             try {
-              await closeAccount(undefined);
-              showToast({ message: APP_STRINGS.profile.closeAccountSuccess, tone: 'info' });
+              const res = await closeAccount(undefined);
+              showToast({ message: res.message || APP_STRINGS.profile.closeAccountSuccess, tone: 'info' });
             } catch (err) {
               showToast({ message: getArabicErrorMessage(err), tone: 'danger' });
             }
@@ -202,16 +205,16 @@ export default function ProfileScreen() {
   const handleConfirmCloseWithPassword = async () => {
     const password = closePassword;
     if (!password) {
-      setCloseError(getArabicErrorMessage({ error: { code: 'PASSWORD_REQUIRED', message: '' } }));
+      setCloseError(APP_STRINGS.profile.passwordRequired);
       return;
     }
 
     setCloseError(null);
     try {
-      await closeAccount(password);
+      const res = await closeAccount(password);
       setCloseModalOpen(false);
       setClosePassword('');
-      showToast({ message: APP_STRINGS.profile.closeAccountSuccess, tone: 'info' });
+      showToast({ message: res.message || APP_STRINGS.profile.closeAccountSuccess, tone: 'info' });
     } catch (err) {
       setCloseError(getArabicErrorMessage(err));
     }
@@ -244,7 +247,7 @@ export default function ProfileScreen() {
             {!isAuthenticated ? (
               <>
                 <Card elevated style={{ gap: spacing.md }}>
-                  <ThemedText variant="title">{APP_STRINGS.profile.guestTitle}</ThemedText>
+                  <ThemedText variant="title">{`${APP_STRINGS.profile.guestTitlePrefix} ${brandNameAr}`}</ThemedText>
                   <ThemedText variant="body" color="secondary">
                     {APP_STRINGS.profile.guestSubtitle}
                   </ThemedText>

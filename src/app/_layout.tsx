@@ -96,9 +96,9 @@ function AppNavigator() {
           }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="(auth)" options={{ headerShown: false, presentation: 'modal' }} />
-          <Stack.Screen name="search" options={{ title: 'ابحث عن منتج' }} />
-          <Stack.Screen name="view-cart" options={{ title: 'سلة التسوق' }} />
-          <Stack.Screen name="store/[id]" options={{ title: 'المتجر' }} />
+          <Stack.Screen name="search" options={{ title: 'دوّر على منتج' }} />
+          <Stack.Screen name="view-cart" options={{ title: 'السلة' }} />
+          <Stack.Screen name="store/[id]" options={{ title: 'المحل' }} />
           <Stack.Screen name="product/[id]" options={{ title: 'تفاصيل المنتج' }} />
           <Stack.Screen name="checkout" options={{ title: 'إتمام الطلب' }} />
           <Stack.Screen name="orders/index" options={{ headerShown: false }} />
@@ -108,8 +108,8 @@ function AppNavigator() {
           <Stack.Screen name="addresses/index" options={{ title: 'عناويني' }} />
           <Stack.Screen name="addresses/form" options={{ title: 'بيانات العنوان' }} />
           <Stack.Screen name="profile/edit" options={{ title: 'تعديل بيانات الحساب' }} />
-          <Stack.Screen name="profile/change-email" options={{ title: 'تغيير البريد الإلكتروني' }} />
-          <Stack.Screen name="profile/change-password" options={{ title: 'تغيير كلمة المرور' }} />
+          <Stack.Screen name="profile/change-email" options={{ title: 'تغيير الإيميل' }} />
+          <Stack.Screen name="profile/change-password" options={{ title: 'تغيير كلمة السر' }} />
           <Stack.Screen name="issues/index" options={{ title: 'المساعدة والشكاوى' }} />
           <Stack.Screen name="notifications" options={{ title: 'الإشعارات' }} />
           <Stack.Screen name="support" options={{ title: 'الدعم والشروط' }} />

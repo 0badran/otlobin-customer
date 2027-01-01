@@ -1,16 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { StyleSheet, View } from "react-native";
 
-import { Card } from '@/components/ui/card';
-import { ThemedText } from '@/components/ui/themed-text';
+import { Card } from "@/components/ui/card";
+import { ThemedText } from "@/components/ui/themed-text";
 import {
   APP_STRINGS,
   SUBSTITUTION_PREFERENCE_OPTIONS,
-} from '@/constants/strings';
-import { useTheme } from '@/hooks/use-theme';
-import type { CustomerOrder } from '@/types/api/otlobin';
-import { formatDateTimeArabic } from '@/utils/formatters';
+} from "@/constants/strings";
+import { useTheme } from "@/hooks/use-theme";
+import type { CustomerOrder } from "@/types/api";
+import { formatDateTimeArabic } from "@/utils/formatters";
 
 interface OrderMetaCardProps {
   order: CustomerOrder;
@@ -20,7 +19,7 @@ interface OrderMetaCardProps {
 export function OrderMetaCard({ order, isEndedOrder }: OrderMetaCardProps) {
   const { colors, spacing } = useTheme();
   const substitutionLabel = SUBSTITUTION_PREFERENCE_OPTIONS.find(
-    (option) => option.value === order.substitutionPreference
+    (option) => option.value === order.substitutionPreference,
   )?.label;
 
   const addressLine = `${order.addressSnapshot.label}: ${order.addressSnapshot.areaName} — ${order.addressSnapshot.street}`;
@@ -46,13 +45,13 @@ export function OrderMetaCard({ order, isEndedOrder }: OrderMetaCardProps) {
           <Ionicons name="time-outline" size={16} color={colors.text.muted} />
           <ThemedText variant="caption" color="secondary" style={styles.flex}>
             {`${APP_STRINGS.store.estimatedDelivery}: ${formatDateTimeArabic(
-              order.estimatedDeliveryAt
+              order.estimatedDeliveryAt,
             )}`}
           </ThemedText>
         </View>
       ) : null}
 
-      {order.displayStatus === 'delivered' && order.deliveredAt ? (
+      {order.displayStatus === "delivered" && order.deliveredAt ? (
         <View style={[styles.row, { gap: spacing.sm }]}>
           <Ionicons
             name="checkmark-circle-outline"
@@ -61,7 +60,7 @@ export function OrderMetaCard({ order, isEndedOrder }: OrderMetaCardProps) {
           />
           <ThemedText variant="caption" color="success" style={styles.flex}>
             {`${APP_STRINGS.orders.deliveredAtPrefix} ${formatDateTimeArabic(
-              order.deliveredAt
+              order.deliveredAt,
             )}`}
           </ThemedText>
         </View>
@@ -85,8 +84,8 @@ export function OrderMetaCard({ order, isEndedOrder }: OrderMetaCardProps) {
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
   },
   flex: {
     flex: 1,

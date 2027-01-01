@@ -2,12 +2,12 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 const KEYS = {
-  accessToken: 'otlobin_access_token',
-  refreshToken: 'otlobin_refresh_token',
-  deviceToken: 'otlobin_device_token',
-  selectedAreaId: 'otlobin_selected_area_id',
-  selectedAddressId: 'otlobin_selected_address_id',
-  guestCart: 'otlobin_guest_cart',
+  accessToken: 'engzz_access_token',
+  refreshToken: 'engzz_refresh_token',
+  deviceToken: 'engzz_device_token',
+  selectedAreaId: 'engzz_selected_area_id',
+  selectedAddressId: 'engzz_selected_address_id',
+  guestCart: 'engzz_guest_cart',
 } as const;
 
 async function setItem(key: string, value: string): Promise<void> {

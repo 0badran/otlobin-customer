@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "أطلب إن",
-    "slug": "otlobin-customer",
+    "name": "إنجز",
+    "slug": "engzz-customer",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
-    "scheme": "otlobinapp",
+    "scheme": "engzzapp",
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/images/icon.png",
@@ -17,7 +17,7 @@
           "ar"
         ]
       },
-      "bundleIdentifier": "com.anonymous.otlobin-customer"
+      "bundleIdentifier": "com.anonymous.engzz-customer"
     },
     "android": {
       "adaptiveIcon": {
@@ -30,7 +30,7 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ],
-      "package": "com.anonymous.otlobincustomera"
+      "package": "com.anonymous.engzzcustomer"
     },
     "web": {
       "output": "server",
@@ -69,14 +69,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "يحتاج التطبيق الوصول إلى الصور لإرفاق صورة مع بلاغ الطلب.",
-          "cameraPermission": "يحتاج التطبيق الوصول إلى الكاميرا لتصوير المشكلة وإرفاقها بالبلاغ."
+          "photosPermission": "التطبيق محتاج صلاحية الصور عشان ترفق صورة مع بلاغ الطلب.",
+          "cameraPermission": "التطبيق محتاج صلاحية الكاميرا عشان تصوّر المشكلة وترفقها بالبلاغ."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "يحتاج التطبيق تحديد موقعك الحالي لتسهيل إضافة عنوان التوصيل."
+          "locationWhenInUsePermission": "التطبيق محتاج يحدد موقعك الحالي عشان يسهّل عليك إضافة عنوان التوصيل."
         }
       ],
       "expo-notifications"

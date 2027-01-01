@@ -1,54 +1,60 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from "react-native";
 
-import { ThemedText } from '@/components/ui/themed-text';
-import { DISPLAY_STATUS_LABELS } from '@/constants/strings';
-import { useTheme } from '@/hooks/use-theme';
-import type { CustomerDisplayStatus } from '@/types/api/otlobin';
+import { ThemedText } from "@/components/ui/themed-text";
+import { DISPLAY_STATUS_LABELS } from "@/constants/strings";
+import { useTheme } from "@/hooks/use-theme";
+import type { CustomerDisplayStatus } from "@/types/api";
 
-export type BadgeTone = 'brand' | 'secondary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+export type BadgeTone =
+  | "brand"
+  | "secondary"
+  | "success"
+  | "warning"
+  | "danger"
+  | "info"
+  | "neutral";
 
 interface BadgeProps {
   label: string;
   tone?: BadgeTone;
 }
 
-export function Badge({ label, tone = 'neutral' }: BadgeProps) {
+export function Badge({ label, tone = "neutral" }: BadgeProps) {
   const { colors, radius, spacing } = useTheme();
 
   const { bg, text, border } = (() => {
     switch (tone) {
-      case 'brand':
+      case "brand":
         return {
           bg: colors.brand.primarySoft,
           text: colors.brand.onPrimarySoft,
           border: colors.brand.inversePrimary,
         };
-      case 'secondary':
+      case "secondary":
         return {
           bg: colors.brand.secondarySoft,
           text: colors.brand.onSecondaryContainer,
           border: colors.brand.secondarySoft,
         };
-      case 'success':
+      case "success":
         return {
           bg: colors.status.successSoft,
           text: colors.status.onSuccessSoft,
           border: colors.status.successSoft,
         };
-      case 'warning':
+      case "warning":
         return {
           bg: colors.status.warningSoft,
           text: colors.status.onWarningSoft,
           border: colors.status.warningSoft,
         };
-      case 'danger':
+      case "danger":
         return {
           bg: colors.status.dangerSoft,
           text: colors.status.onDangerSoft,
           border: colors.status.dangerSoft,
         };
-      case 'info':
+      case "info":
         return {
           bg: colors.status.infoSoft,
           text: colors.status.info,
@@ -74,7 +80,8 @@ export function Badge({ label, tone = 'neutral' }: BadgeProps) {
           paddingHorizontal: spacing.sm,
           paddingVertical: spacing.xxs,
         },
-      ]}>
+      ]}
+    >
       <ThemedText variant="small" style={{ color: text }}>
         {label}
       </ThemedText>
@@ -82,7 +89,11 @@ export function Badge({ label, tone = 'neutral' }: BadgeProps) {
   );
 }
 
-export function OrderStatusBadge({ status }: { status: CustomerDisplayStatus }) {
+export function OrderStatusBadge({
+  status,
+}: {
+  status: CustomerDisplayStatus;
+}) {
   const { colors, radius, spacing } = useTheme();
   const palette = colors.orderStatus[status];
 
@@ -97,7 +108,8 @@ export function OrderStatusBadge({ status }: { status: CustomerDisplayStatus }) 
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.xs,
         },
-      ]}>
+      ]}
+    >
       <ThemedText variant="small" style={{ color: palette.text }}>
         {DISPLAY_STATUS_LABELS[status]}
       </ThemedText>
@@ -108,7 +120,7 @@ export function OrderStatusBadge({ status }: { status: CustomerDisplayStatus }) 
 const styles = StyleSheet.create({
   badge: {
     borderWidth: 1,
-    borderCurve: 'continuous',
-    alignSelf: 'flex-start',
+    borderCurve: "continuous",
+    alignSelf: "flex-start",
   },
 });

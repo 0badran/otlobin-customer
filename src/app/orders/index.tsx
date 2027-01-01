@@ -1,34 +1,31 @@
-import { FlashList } from '@shopify/flash-list';
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { FlashList } from "@shopify/flash-list";
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
-import { AuthGateCard } from '@/components/domain/auth-gate-card';
-import { OrderListCard } from '@/components/domain/order-list/order-list-card';
-import { OrdersHeader } from '@/components/domain/order-list/orders-header';
-import { FilterChip } from '@/components/ui/filter-chip';
-import { ResponsiveContainer } from '@/components/ui/responsive-container';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
-import { ThemedView } from '@/components/ui/themed-view';
-import { APP_STRINGS, ORDER_FILTER_LABELS } from '@/constants/strings';
-import { useAuth } from '@/contexts/auth-context';
-import { useCustomerMe } from '@/hooks/fetch-hooks/use-customer';
-import { useOrdersInfinite, useReorder } from '@/hooks/fetch-hooks/use-orders';
-import { useResponsive } from '@/hooks/use-responsive';
-import { useTheme } from '@/hooks/use-theme';
-import { showDialog, showToast } from '@/stores/feedback-store';
-import type {
-  CustomerOrderFilter,
-  CustomerOrderListItem,
-} from '@/types/api/otlobin';
-import { getArabicErrorMessage } from '@/utils/api-errors';
-import { formatDateTimeArabic } from '@/utils/formatters';
+import { AuthGateCard } from "@/components/domain/auth-gate-card";
+import { OrderListCard } from "@/components/domain/order-list/order-list-card";
+import { OrdersHeader } from "@/components/domain/order-list/orders-header";
+import { FilterChip } from "@/components/ui/filter-chip";
+import { ResponsiveContainer } from "@/components/ui/responsive-container";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
+import { ThemedView } from "@/components/ui/themed-view";
+import { APP_STRINGS, ORDER_FILTER_LABELS } from "@/constants/strings";
+import { useAuth } from "@/contexts/auth-context";
+import { useCustomerMe } from "@/hooks/fetch-hooks/use-customer";
+import { useOrdersInfinite, useReorder } from "@/hooks/fetch-hooks/use-orders";
+import { useResponsive } from "@/hooks/use-responsive";
+import { useTheme } from "@/hooks/use-theme";
+import { showDialog, showToast } from "@/stores/feedback-store";
+import type { CustomerOrderFilter, CustomerOrderListItem } from "@/types/api";
+import { getArabicErrorMessage } from "@/utils/api-errors";
+import { formatDateTimeArabic } from "@/utils/formatters";
 
 const STATUS_FILTERS: (CustomerOrderFilter | null)[] = [
   null,
-  'active',
-  'completed',
-  'cancelled',
+  "active",
+  "completed",
+  "cancelled",
 ];
 
 export default function OrdersScreen() {
@@ -40,7 +37,7 @@ export default function OrdersScreen() {
   const gridGap = ordersColumns > 1 ? spacing.md / 2 : 0;
   const { isAuthenticated } = useAuth();
   const [statusFilter, setStatusFilter] = useState<CustomerOrderFilter | null>(
-    null
+    null,
   );
 
   const { data: meData } = useCustomerMe();
@@ -62,7 +59,7 @@ export default function OrdersScreen() {
 
   const orders = useMemo(
     () => data?.pages.flatMap((p) => p.orders) ?? [],
-    [data]
+    [data],
   );
 
   const headerCount = useMemo(() => {
@@ -70,7 +67,9 @@ export default function OrdersScreen() {
       return null;
     }
     if (statusFilter === null) {
-      return meData?.customer.ordersCount ?? (!hasNextPage ? orders.length : null);
+      return (
+        meData?.customer.ordersCount ?? (!hasNextPage ? orders.length : null)
+      );
     }
     return !hasNextPage ? orders.length : null;
   }, [
@@ -88,25 +87,25 @@ export default function OrdersScreen() {
       const res = await reorder(orderId);
       const summary =
         res.skipped.length > 0
-          ? `تمت إضافة ${res.added.length} صنف للسلة. تم تخطي ${res.skipped.length} صنف:\n${res.skipped
+          ? `ضفنا ${res.added.length} صنف للسلة. وفيه ${res.skipped.length} صنف متضافوش:\n${res.skipped
               .map((s) => `• ${s.productName}: ${s.message}`)
-              .join('\n')}`
-          : `تمت إضافة ${res.added.length} صنف إلى السلة.`;
+              .join("\n")}`
+          : `ضفنا ${res.added.length} صنف للسلة.`;
       showDialog({
         title: APP_STRINGS.orders.reorder,
         message: summary,
-        tone: res.skipped.length > 0 ? 'warning' : 'success',
+        tone: res.skipped.length > 0 ? "warning" : "success",
         actions: [
-          { label: APP_STRINGS.common.close, variant: 'outline' },
+          { label: APP_STRINGS.common.close, variant: "outline" },
           {
             label: APP_STRINGS.tabs.cart,
-            variant: 'primary',
-            onPress: () => push('/view-cart'),
+            variant: "primary",
+            onPress: () => push("/view-cart"),
           },
         ],
       });
     } catch (err) {
-      showToast({ message: getArabicErrorMessage(err), tone: 'danger' });
+      showToast({ message: getArabicErrorMessage(err), tone: "danger" });
     }
   };
 
@@ -118,20 +117,20 @@ export default function OrdersScreen() {
     if (order.cancelledAt) {
       parts.push(
         `${APP_STRINGS.orders.cancelledAtPrefix} ${formatDateTimeArabic(
-          order.cancelledAt
-        )}`
+          order.cancelledAt,
+        )}`,
       );
     }
 
     showDialog({
       title: APP_STRINGS.orders.cancelReasonDialogTitle,
-      message: parts.join('\n'),
-      tone: 'danger',
+      message: parts.join("\n"),
+      tone: "danger",
       actions: [
-        { label: APP_STRINGS.common.close, variant: 'outline' },
+        { label: APP_STRINGS.common.close, variant: "outline" },
         {
           label: APP_STRINGS.orders.detailsShort,
-          variant: 'primary',
+          variant: "primary",
           onPress: () => push(`/orders/${order.id}`),
         },
       ],
@@ -160,25 +159,27 @@ export default function OrdersScreen() {
             paddingHorizontal: horizontalPadding,
             paddingVertical: spacing.md,
           },
-        ]}>
+        ]}
+      >
         <ResponsiveContainer variant="wide">
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: spacing.sm }}>
-          {STATUS_FILTERS.map((status) => (
-            <FilterChip
-              key={status ?? 'all'}
-              label={
-                status ? ORDER_FILTER_LABELS[status] : APP_STRINGS.common.all
-              }
-              active={statusFilter === status}
-              onPress={() => setStatusFilter(status)}
-              inactiveSurface="default"
-              size="md"
-            />
-          ))}
-        </ScrollView>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: spacing.sm }}
+          >
+            {STATUS_FILTERS.map((status) => (
+              <FilterChip
+                key={status ?? "all"}
+                label={
+                  status ? ORDER_FILTER_LABELS[status] : APP_STRINGS.common.all
+                }
+                active={statusFilter === status}
+                onPress={() => setStatusFilter(status)}
+                inactiveSurface="default"
+                size="md"
+              />
+            ))}
+          </ScrollView>
         </ResponsiveContainer>
       </View>
 
@@ -186,7 +187,10 @@ export default function OrdersScreen() {
         {isLoading ? (
           <LoadingState />
         ) : error ? (
-          <ErrorState message={getArabicErrorMessage(error)} onRetry={refetch} />
+          <ErrorState
+            message={getArabicErrorMessage(error)}
+            onRetry={refetch}
+          />
         ) : (
           <FlashList
             key={`orders-cols-${ordersColumns}`}
@@ -218,11 +222,19 @@ export default function OrdersScreen() {
             }}
             onEndReachedThreshold={0.4}
             renderItem={({ item }) => (
-              <View style={ordersColumns > 1 ? { flex: 1, paddingHorizontal: gridGap } : undefined}>
+              <View
+                style={
+                  ordersColumns > 1
+                    ? { flex: 1, paddingHorizontal: gridGap }
+                    : undefined
+                }
+              >
                 <OrderListCard
                   order={item}
                   isReordering={isReordering && reorderingOrderId === item.id}
-                  isReorderDisabled={isReordering && reorderingOrderId !== item.id}
+                  isReorderDisabled={
+                    isReordering && reorderingOrderId !== item.id
+                  }
                   onPressDetails={() => push(`/orders/${item.id}`)}
                   onPressTrack={() => push(`/orders/${item.id}/tracking`)}
                   onPressReorder={() => void handleReorder(item.id)}

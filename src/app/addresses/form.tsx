@@ -1,9 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as Location from 'expo-location';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as Location from "expo-location";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,49 +12,49 @@ import {
   StyleSheet,
   Switch,
   View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   AddressMapCard,
   type MapCoordinates,
-} from '@/components/domain/address-map-card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { FilterChip } from '@/components/ui/filter-chip';
-import { FormTextField } from '@/components/ui/form-text-field';
-import { HeaderBackButton } from '@/components/ui/header-back-button';
-import { NoticeBanner } from '@/components/ui/notice-banner';
-import { ResponsiveContainer } from '@/components/ui/responsive-container';
-import { ThemedText } from '@/components/ui/themed-text';
-import { ThemedView } from '@/components/ui/themed-view';
-import { APP_STRINGS } from '@/constants/strings';
-import { useAuth } from '@/contexts/auth-context';
+} from "@/components/domain/address-map-card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { FilterChip } from "@/components/ui/filter-chip";
+import { FormTextField } from "@/components/ui/form-text-field";
+import { HeaderBackButton } from "@/components/ui/header-back-button";
+import { NoticeBanner } from "@/components/ui/notice-banner";
+import { ResponsiveContainer } from "@/components/ui/responsive-container";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
+import { APP_STRINGS } from "@/constants/strings";
+import { useAuth } from "@/contexts/auth-context";
 import {
   useCheckServiceAreaMutation,
   useReverseGeocode,
-} from '@/hooks/fetch-hooks/use-catalog';
+} from "@/hooks/fetch-hooks/use-catalog";
 import {
   useAddresses,
   useCreateAddress,
   useUpdateAddress,
-} from '@/hooks/fetch-hooks/use-customer';
-import { useResponsive } from '@/hooks/use-responsive';
-import { useTheme } from '@/hooks/use-theme';
-import { addressFormSchema, type AddressFormValues } from '@/schemas/forms';
-import { showToast } from '@/stores/feedback-store';
+} from "@/hooks/fetch-hooks/use-customer";
+import { useResponsive } from "@/hooks/use-responsive";
+import { useTheme } from "@/hooks/use-theme";
+import { addressFormSchema, type AddressFormValues } from "@/schemas/forms";
+import { showToast } from "@/stores/feedback-store";
 import type {
   CreateAddressPayload,
   GeoDeliveryAreaPreview,
   UpdateAddressPayload,
-} from '@/types/api/otlobin';
-import { getArabicErrorMessage } from '@/utils/api-errors';
-import { formatPricePiasters } from '@/utils/formatters';
+} from "@/types/api";
+import { applyApiFieldErrors, getArabicErrorMessage } from "@/utils/api-errors";
+import { formatPricePiasters } from "@/utils/formatters";
 import {
   extractAddressFromGeoReverse,
   reverseGeocodeCoordinates,
-} from '@/utils/reverse-geocode';
+} from "@/utils/reverse-geocode";
 
 const DEFAULT_LAT = 31.095;
 const DEFAULT_LNG = 31.3035;
@@ -89,14 +89,16 @@ export default function AddressFormScreen() {
     : undefined;
 
   const [previewArea, setPreviewArea] = useState<GeoDeliveryAreaPreview | null>(
-    null
+    null,
   );
   const [coverageState, setCoverageState] = useState<{
     supported: boolean;
     message: string | null;
   } | null>(null);
   const [locating, setLocating] = useState(false);
-  const [resolvedLocationLabel, setResolvedLocationLabel] = useState<string | null>(null);
+  const [resolvedLocationLabel, setResolvedLocationLabel] = useState<
+    string | null
+  >(null);
   const [resolvingAddress, setResolvingAddress] = useState(false);
   const geocodeSeqRef = useRef(0);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -114,7 +116,11 @@ export default function AddressFormScreen() {
   }, []);
 
   useEffect(() => {
-    if (!isEditing || !existing || checkedExistingIdRef.current === existing.id) {
+    if (
+      !isEditing ||
+      !existing ||
+      checkedExistingIdRef.current === existing.id
+    ) {
       return;
     }
     checkedExistingIdRef.current = existing.id;
@@ -163,17 +169,18 @@ export default function AddressFormScreen() {
     control,
     handleSubmit,
     setValue,
+    setError,
     formState: { errors },
   } = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema),
     defaultValues: {
-      label: existing?.label ?? 'المنزل',
-      street: existing?.street ?? '',
-      building: existing?.building ?? '',
-      floor: existing?.floor ?? '',
-      apartment: existing?.apartment ?? '',
-      phone: existing?.phone ?? '',
-      secondaryPhone: existing?.secondaryPhone ?? '',
+      label: existing?.label ?? "البيت",
+      street: existing?.street ?? "",
+      building: existing?.building ?? "",
+      floor: existing?.floor ?? "",
+      apartment: existing?.apartment ?? "",
+      phone: existing?.phone ?? "",
+      secondaryPhone: existing?.secondaryPhone ?? "",
       lat: existing ? String(existing.lat) : String(DEFAULT_LAT),
       lng: existing ? String(existing.lng) : String(DEFAULT_LNG),
       isDefault: existing?.isDefault ?? false,
@@ -182,7 +189,7 @@ export default function AddressFormScreen() {
 
   const [currentLat, currentLng, currentLabel] = useWatch({
     control,
-    name: ['lat', 'lng', 'label'],
+    name: ["lat", "lng", "label"],
   });
 
   const parsedLat = Number.isFinite(Number(currentLat))
@@ -202,7 +209,7 @@ export default function AddressFormScreen() {
       }).catch(() => null);
       if (reqId !== geocodeSeqRef.current) return;
 
-      if (apiRes && typeof apiRes.supported === 'boolean') {
+      if (apiRes && typeof apiRes.supported === "boolean") {
         setCoverageState({
           supported: apiRes.supported,
           message: apiRes.coverageMessage,
@@ -220,7 +227,7 @@ export default function AddressFormScreen() {
             message: checkRes.message,
           });
           setPreviewArea(
-            checkRes.supported ? (checkRes.deliveryArea ?? null) : null
+            checkRes.supported ? (checkRes.deliveryArea ?? null) : null,
           );
         }
       }
@@ -234,13 +241,13 @@ export default function AddressFormScreen() {
         setResolvedLocationLabel(parsed.shortLabel);
       }
       if (parsed.street && parsed.street.length >= 2) {
-        setValue('street', parsed.street, {
+        setValue("street", parsed.street, {
           shouldValidate: true,
           shouldDirty: true,
         });
       }
       if (parsed.building) {
-        setValue('building', parsed.building, {
+        setValue("building", parsed.building, {
           shouldValidate: true,
           shouldDirty: true,
         });
@@ -253,11 +260,11 @@ export default function AddressFormScreen() {
   };
 
   const handleChangeLocation = (coords: MapCoordinates) => {
-    setValue('lat', String(coords.latitude), {
+    setValue("lat", String(coords.latitude), {
       shouldValidate: true,
       shouldDirty: true,
     });
-    setValue('lng', String(coords.longitude), {
+    setValue("lng", String(coords.longitude), {
       shouldValidate: true,
       shouldDirty: true,
     });
@@ -274,8 +281,8 @@ export default function AddressFormScreen() {
     setLocating(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        showToast({ message: APP_STRINGS.addresses.gpsError, tone: 'danger' });
+      if (status !== "granted") {
+        showToast({ message: APP_STRINGS.addresses.gpsError, tone: "danger" });
         return null;
       }
       const pos = await Location.getCurrentPositionAsync({});
@@ -284,10 +291,10 @@ export default function AddressFormScreen() {
         longitude: pos.coords.longitude,
       };
       handleChangeLocation(coords);
-      showToast({ message: APP_STRINGS.addresses.gpsSuccess, tone: 'success' });
+      showToast({ message: APP_STRINGS.addresses.gpsSuccess, tone: "success" });
       return coords;
     } catch {
-      showToast({ message: APP_STRINGS.addresses.gpsError, tone: 'danger' });
+      showToast({ message: APP_STRINGS.addresses.gpsError, tone: "danger" });
       return null;
     } finally {
       setLocating(false);
@@ -313,14 +320,15 @@ export default function AddressFormScreen() {
       if (isEditing && existing) {
         const patchPayload: UpdateAddressPayload = {};
         if (labelTrimmed !== existing.label) patchPayload.label = labelTrimmed;
-        if (streetTrimmed !== existing.street) patchPayload.street = streetTrimmed;
-        if (buildingTrimmed !== (existing.building ?? '')) {
+        if (streetTrimmed !== existing.street)
+          patchPayload.street = streetTrimmed;
+        if (buildingTrimmed !== (existing.building ?? "")) {
           patchPayload.building = buildingTrimmed;
         }
-        if (floorTrimmed !== (existing.floor ?? '')) {
+        if (floorTrimmed !== (existing.floor ?? "")) {
           patchPayload.floor = floorTrimmed;
         }
-        if (apartmentTrimmed !== (existing.apartment ?? '')) {
+        if (apartmentTrimmed !== (existing.apartment ?? "")) {
           patchPayload.apartment = apartmentTrimmed;
         }
         if (phoneTrimmed !== existing.phone) patchPayload.phone = phoneTrimmed;
@@ -354,8 +362,22 @@ export default function AddressFormScreen() {
         await setSelectedAddressId(res.address.id);
       }
       back();
-    } catch {
-      // Handled via error display
+    } catch (err) {
+      applyApiFieldErrors(
+        err,
+        [
+          "label",
+          "street",
+          "building",
+          "floor",
+          "apartment",
+          "phone",
+          "secondaryPhone",
+          "lat",
+          "lng",
+        ],
+        setError,
+      );
     }
   };
 
@@ -366,7 +388,7 @@ export default function AddressFormScreen() {
     <ThemedView style={styles.flex}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <SafeAreaView edges={['top', 'bottom']} style={styles.flex}>
+      <SafeAreaView edges={["top", "bottom"]} style={styles.flex}>
         {/* Custom Header matching reference layout */}
         <View
           style={[
@@ -377,10 +399,12 @@ export default function AddressFormScreen() {
               paddingHorizontal: horizontalPadding,
               paddingVertical: spacing.md,
             },
-          ]}>
+          ]}
+        >
           <ResponsiveContainer
             variant="form"
-            style={[styles.headerInner, { gap: spacing.md }]}>
+            style={[styles.headerInner, { gap: spacing.md }]}
+          >
             <HeaderBackButton />
             <View style={[styles.headerText, { gap: spacing.xxs }]}>
               <ThemedText variant="h2">
@@ -399,247 +423,262 @@ export default function AddressFormScreen() {
 
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
           <ScrollView
             contentContainerStyle={{
               paddingHorizontal: horizontalPadding,
               paddingVertical: spacing.lg,
               paddingBottom: spacing.xxl,
             }}
-            keyboardShouldPersistTaps="handled">
+            keyboardShouldPersistTaps="handled"
+          >
             <ResponsiveContainer variant="form" style={{ gap: spacing.lg }}>
-            {/* Card 1: Map Location Picker */}
-            <AddressMapCard
-              latitude={parsedLat}
-              longitude={parsedLng}
-              areaName={previewArea?.displayName ?? null}
-              locationLabel={resolvedLocationLabel}
-              resolvingAddress={resolvingAddress}
-              locating={locating}
-              error={coordsError}
-              onChangeLocation={handleChangeLocation}
-              onUseCurrentLocation={handleUseGps}
-            />
-
-            {isOutOfCoverage ? (
-              <NoticeBanner
-                tone="warning"
-                message={
-                  coverageState.message ??
-                  APP_STRINGS.addresses.outOfCoverageNotice
-                }
+              {/* Card 1: Map Location Picker */}
+              <AddressMapCard
+                latitude={parsedLat}
+                longitude={parsedLng}
+                areaName={previewArea?.displayName ?? null}
+                locationLabel={resolvedLocationLabel}
+                resolvingAddress={resolvingAddress}
+                locating={locating}
+                error={coordsError}
+                onChangeLocation={handleChangeLocation}
+                onUseCurrentLocation={handleUseGps}
               />
-            ) : null}
 
-            {/* Card 2: Delivery Address Details */}
-            <Card elevated style={{ gap: spacing.md }}>
-              <View style={[styles.sectionTitleRow, { gap: spacing.sm }]}>
-                <View
-                  style={[
-                    styles.sectionIconBadge,
-                    {
-                      backgroundColor: colors.brand.primarySoft,
-                      borderRadius: radius.full,
-                    },
-                  ]}>
-                  <Ionicons
-                    name="home-outline"
-                    size={18}
-                    color={colors.brand.primary}
-                  />
-                </View>
-                <ThemedText variant="subtitle">
-                  {APP_STRINGS.addresses.detailsSectionTitle}
-                </ThemedText>
-              </View>
-
-              {/* Auto-detected Delivery Area (Read-only) */}
-              {!isOutOfCoverage && (resolvingAddress || previewArea) ? (
-                <View style={{ gap: spacing.xs }}>
-                  <ThemedText variant="label" color="primary">
-                    {APP_STRINGS.addresses.detectedAreaLabel}
-                  </ThemedText>
-                  <View
-                    style={[
-                      styles.areaPickerTrigger,
-                      {
-                        backgroundColor: colors.surface.sunken,
-                        borderColor: colors.border.subtle,
-                        borderRadius: radius.md,
-                        paddingHorizontal: spacing.md,
-                        paddingVertical: spacing.md,
-                        gap: spacing.sm,
-                      },
-                    ]}>
-                    {resolvingAddress && !previewArea ? (
-                      <>
-                        <ActivityIndicator
-                          size="small"
-                          color={colors.brand.primary}
-                        />
-                        <ThemedText variant="small" color="muted">
-                          {APP_STRINGS.addresses.checkingCoverage}
-                        </ThemedText>
-                      </>
-                    ) : previewArea ? (
-                      <>
-                        <Ionicons
-                          name="location"
-                          size={18}
-                          color={colors.brand.primary}
-                        />
-                        <View style={[styles.flex, { gap: spacing.xxs }]}>
-                          <View style={[styles.detectedTitleRow, { gap: spacing.xs }]}>
-                            <ThemedText
-                              variant="bodyMedium"
-                              color="primary"
-                              numberOfLines={1}>
-                              {previewArea.displayName}
-                            </ThemedText>
-                            {previewArea.matchType === 'nearest' ? (
-                              <Badge
-                                label={APP_STRINGS.addresses.nearestAreaBadge}
-                                tone="info"
-                              />
-                            ) : null}
-                          </View>
-                          <ThemedText variant="small" color="muted" numberOfLines={1}>
-                            {typeof previewArea.baseDeliveryFeePiasters === 'number'
-                              ? `${previewArea.zoneName} • ${APP_STRINGS.addresses.baseDeliveryFeeLabel} ${formatPricePiasters(previewArea.baseDeliveryFeePiasters)}`
-                              : previewArea.zoneName}
-                          </ThemedText>
-                        </View>
-                      </>
-                    ) : null}
-                  </View>
-                </View>
+              {isOutOfCoverage ? (
+                <NoticeBanner
+                  tone="warning"
+                  message={
+                    coverageState.message ??
+                    APP_STRINGS.addresses.outOfCoverageNotice
+                  }
+                />
               ) : null}
 
-              {/* Address Label (Required) + Quick Presets */}
-              <View style={{ gap: spacing.sm }}>
-                <FormTextField
-                  control={control}
-                  name="label"
-                  label={APP_STRINGS.addresses.labelField}
-                  placeholder={APP_STRINGS.addresses.labelPlaceholder}
-                  required
-                  surface="sunken"
-                  maxLength={60}
-                />
-                <View style={[styles.wrapRow, { gap: spacing.sm }]}>
-                  {APP_STRINGS.addresses.labelPresets.map((preset) => (
-                    <FilterChip
-                      key={preset}
-                      label={preset}
-                      active={currentLabel?.trim() === preset}
-                      inactiveSurface="default"
-                      onPress={() =>
-                        setValue('label', preset, { shouldValidate: true })
-                      }
-                      size="sm"
+              {/* Card 2: Delivery Address Details */}
+              <Card elevated style={{ gap: spacing.md }}>
+                <View style={[styles.sectionTitleRow, { gap: spacing.sm }]}>
+                  <View
+                    style={[
+                      styles.sectionIconBadge,
+                      {
+                        backgroundColor: colors.brand.primarySoft,
+                        borderRadius: radius.full,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name="home-outline"
+                      size={18}
+                      color={colors.brand.primary}
                     />
-                  ))}
+                  </View>
+                  <ThemedText variant="subtitle">
+                    {APP_STRINGS.addresses.detailsSectionTitle}
+                  </ThemedText>
                 </View>
-              </View>
 
-              {/* District & Street (Required) */}
-              <FormTextField
-                control={control}
-                name="street"
-                label={APP_STRINGS.addresses.streetField}
-                placeholder={APP_STRINGS.addresses.streetPlaceholder}
-                required
-                surface="sunken"
-                maxLength={255}
-              />
+                {/* Auto-detected Delivery Area (Read-only) */}
+                {!isOutOfCoverage && (resolvingAddress || previewArea) ? (
+                  <View style={{ gap: spacing.xs }}>
+                    <ThemedText variant="label" color="primary">
+                      {APP_STRINGS.addresses.detectedAreaLabel}
+                    </ThemedText>
+                    <View
+                      style={[
+                        styles.areaPickerTrigger,
+                        {
+                          backgroundColor: colors.surface.sunken,
+                          borderColor: colors.border.subtle,
+                          borderRadius: radius.md,
+                          paddingHorizontal: spacing.md,
+                          paddingVertical: spacing.md,
+                          gap: spacing.sm,
+                        },
+                      ]}
+                    >
+                      {resolvingAddress && !previewArea ? (
+                        <>
+                          <ActivityIndicator
+                            size="small"
+                            color={colors.brand.primary}
+                          />
+                          <ThemedText variant="small" color="muted">
+                            {APP_STRINGS.addresses.checkingCoverage}
+                          </ThemedText>
+                        </>
+                      ) : previewArea ? (
+                        <>
+                          <Ionicons
+                            name="location"
+                            size={18}
+                            color={colors.brand.primary}
+                          />
+                          <View style={[styles.flex, { gap: spacing.xxs }]}>
+                            <View
+                              style={[
+                                styles.detectedTitleRow,
+                                { gap: spacing.xs },
+                              ]}
+                            >
+                              <ThemedText
+                                variant="bodyMedium"
+                                color="primary"
+                                numberOfLines={1}
+                              >
+                                {previewArea.displayName}
+                              </ThemedText>
+                              {previewArea.matchType === "nearest" ? (
+                                <Badge
+                                  label={APP_STRINGS.addresses.nearestAreaBadge}
+                                  tone="info"
+                                />
+                              ) : null}
+                            </View>
+                            <ThemedText
+                              variant="small"
+                              color="muted"
+                              numberOfLines={1}
+                            >
+                              {typeof previewArea.baseDeliveryFeePiasters ===
+                              "number"
+                                ? `${previewArea.zoneName} • ${APP_STRINGS.addresses.baseDeliveryFeeLabel} ${formatPricePiasters(previewArea.baseDeliveryFeePiasters)}`
+                                : previewArea.zoneName}
+                            </ThemedText>
+                          </View>
+                        </>
+                      ) : null}
+                    </View>
+                  </View>
+                ) : null}
 
-              {/* Building / Floor / Apartment (Optional 3-column Row) */}
-              <View style={[styles.row, { gap: spacing.sm }]}>
-                <View style={styles.flex}>
+                {/* Address Label (Required) + Quick Presets */}
+                <View style={{ gap: spacing.sm }}>
                   <FormTextField
                     control={control}
-                    name="building"
-                    label={APP_STRINGS.addresses.buildingField}
+                    name="label"
+                    label={APP_STRINGS.addresses.labelField}
+                    placeholder={APP_STRINGS.addresses.labelPlaceholder}
+                    required
                     surface="sunken"
                     maxLength={60}
                   />
+                  <View style={[styles.wrapRow, { gap: spacing.sm }]}>
+                    {APP_STRINGS.addresses.labelPresets.map((preset) => (
+                      <FilterChip
+                        key={preset}
+                        label={preset}
+                        active={currentLabel?.trim() === preset}
+                        inactiveSurface="default"
+                        onPress={() =>
+                          setValue("label", preset, { shouldValidate: true })
+                        }
+                        size="sm"
+                      />
+                    ))}
+                  </View>
                 </View>
-                <View style={styles.flex}>
-                  <FormTextField
-                    control={control}
-                    name="floor"
-                    label={APP_STRINGS.addresses.floorField}
-                    surface="sunken"
-                    maxLength={20}
-                  />
-                </View>
-                <View style={styles.flex}>
-                  <FormTextField
-                    control={control}
-                    name="apartment"
-                    label={APP_STRINGS.addresses.apartmentField}
-                    surface="sunken"
-                    maxLength={20}
-                  />
-                </View>
-              </View>
 
-              {/* Primary Phone (Required) */}
-              <FormTextField
-                control={control}
-                name="phone"
-                label={APP_STRINGS.addresses.phoneField}
-                placeholder={APP_STRINGS.auth.phonePlaceholder}
-                required
-                surface="sunken"
-                keyboardType="phone-pad"
-                maxLength={11}
-                style={styles.phoneInput}
-              />
+                {/* District & Street (Required) */}
+                <FormTextField
+                  control={control}
+                  name="street"
+                  label={APP_STRINGS.addresses.streetField}
+                  placeholder={APP_STRINGS.addresses.streetPlaceholder}
+                  required
+                  surface="sunken"
+                  maxLength={255}
+                />
 
-              {/* Secondary Phone (Optional) */}
-              <FormTextField
-                control={control}
-                name="secondaryPhone"
-                label={APP_STRINGS.addresses.secondaryPhoneField}
-                placeholder={APP_STRINGS.auth.phonePlaceholder}
-                surface="sunken"
-                keyboardType="phone-pad"
-                maxLength={11}
-                style={styles.phoneInput}
-              />
-            </Card>
-
-            {/* Card 3: Set as Default Address */}
-            <Card elevated padding="md">
-              <Controller
-                control={control}
-                name="isDefault"
-                render={({ field: { value, onChange } }) => (
-                  <View style={styles.rowBetween}>
-                    <ThemedText variant="bodyMedium">
-                      {APP_STRINGS.addresses.setDefaultLabel}
-                    </ThemedText>
-                    <Switch
-                      value={value}
-                      onValueChange={onChange}
-                      trackColor={{
-                        false: colors.border.default,
-                        true: colors.brand.primaryPressed,
-                      }}
-                      thumbColor={colors.surface.raised}
+                {/* Building / Floor / Apartment (Optional 3-column Row) */}
+                <View style={[styles.row, { gap: spacing.sm }]}>
+                  <View style={styles.flex}>
+                    <FormTextField
+                      control={control}
+                      name="building"
+                      label={APP_STRINGS.addresses.buildingField}
+                      surface="sunken"
+                      maxLength={60}
                     />
                   </View>
-                )}
-              />
-            </Card>
+                  <View style={styles.flex}>
+                    <FormTextField
+                      control={control}
+                      name="floor"
+                      label={APP_STRINGS.addresses.floorField}
+                      surface="sunken"
+                      maxLength={20}
+                    />
+                  </View>
+                  <View style={styles.flex}>
+                    <FormTextField
+                      control={control}
+                      name="apartment"
+                      label={APP_STRINGS.addresses.apartmentField}
+                      surface="sunken"
+                      maxLength={20}
+                    />
+                  </View>
+                </View>
 
-            {activeError ? (
-              <NoticeBanner
-                tone="danger"
-                message={getArabicErrorMessage(activeError)}
-              />
-            ) : null}
+                {/* Primary Phone (Required) */}
+                <FormTextField
+                  control={control}
+                  name="phone"
+                  label={APP_STRINGS.addresses.phoneField}
+                  placeholder={APP_STRINGS.auth.phonePlaceholder}
+                  required
+                  surface="sunken"
+                  keyboardType="phone-pad"
+                  maxLength={11}
+                  style={styles.phoneInput}
+                />
+
+                {/* Secondary Phone (Optional) */}
+                <FormTextField
+                  control={control}
+                  name="secondaryPhone"
+                  label={APP_STRINGS.addresses.secondaryPhoneField}
+                  placeholder={APP_STRINGS.auth.phonePlaceholder}
+                  surface="sunken"
+                  keyboardType="phone-pad"
+                  maxLength={11}
+                  style={styles.phoneInput}
+                />
+              </Card>
+
+              {/* Card 3: Set as Default Address */}
+              <Card elevated padding="md">
+                <Controller
+                  control={control}
+                  name="isDefault"
+                  render={({ field: { value, onChange } }) => (
+                    <View style={styles.rowBetween}>
+                      <ThemedText variant="bodyMedium">
+                        {APP_STRINGS.addresses.setDefaultLabel}
+                      </ThemedText>
+                      <Switch
+                        value={value}
+                        onValueChange={onChange}
+                        trackColor={{
+                          false: colors.border.default,
+                          true: colors.brand.primaryPressed,
+                        }}
+                        thumbColor={colors.surface.raised}
+                      />
+                    </View>
+                  )}
+                />
+              </Card>
+
+              {activeError ? (
+                <NoticeBanner
+                  tone="danger"
+                  message={getArabicErrorMessage(activeError)}
+                />
+              ) : null}
             </ResponsiveContainer>
           </ScrollView>
 
@@ -653,7 +692,8 @@ export default function AddressFormScreen() {
                 paddingHorizontal: horizontalPadding,
                 paddingVertical: spacing.md,
               },
-            ]}>
+            ]}
+          >
             <ResponsiveContainer variant="form">
               <Button
                 title={
@@ -690,50 +730,50 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   headerInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   headerText: {
     flex: 1,
   },
   sectionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   sectionIconBadge: {
     width: 34,
     height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   wrapRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
   },
   rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   detectedTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
   },
   areaPickerTrigger: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
-    borderCurve: 'continuous',
+    borderCurve: "continuous",
     minHeight: 48,
   },
   phoneInput: {
-    textAlign: 'right',
-    writingDirection: 'ltr',
+    textAlign: "right",
+    writingDirection: "ltr",
   },
   footer: {
     borderTopWidth: 1,

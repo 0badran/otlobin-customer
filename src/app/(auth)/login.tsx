@@ -35,7 +35,7 @@ import {
 } from '@/schemas/forms';
 import { useAppStore } from '@/stores/app-store';
 import { showToast } from '@/stores/feedback-store';
-import { ApiClientError, getArabicErrorMessage } from '@/utils/api-errors';
+import { ApiClientError, applyApiFieldErrors, getArabicErrorMessage } from '@/utils/api-errors';
 import { syncGuestCartAndNavigate } from '@/utils/sync-guest-cart';
 
 type AuthMode = 'password' | 'otp';
@@ -119,8 +119,9 @@ export default function LoginScreen() {
         redirect,
         replace,
       });
-    } catch {
+    } catch (err) {
       setIsSyncingCart(false);
+      applyApiFieldErrors(err, ['email', 'password'], passwordForm.setError);
     }
   };
 
@@ -135,8 +136,8 @@ export default function LoginScreen() {
           redirect,
         },
       });
-    } catch {
-      // Displayed inline below
+    } catch (err) {
+      applyApiFieldErrors(err, ['email'], otpForm.setError);
     }
   };
 

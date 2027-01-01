@@ -1,7 +1,7 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
-import type { CustomerAuthResponse, UnitType } from '@/types/api/otlobin';
-import { tokenStorage } from '@/utils/token-storage';
+import type { CustomerAuthResponse, UnitType } from "@/types/api";
+import { tokenStorage } from "@/utils/token-storage";
 
 export interface GuestCartItem {
   variantId: number;
@@ -23,7 +23,7 @@ export interface GuestCartItem {
 
 export interface AddGuestCartResult {
   ok: boolean;
-  errorCode?: 'MAX_STORES_EXCEEDED' | 'MAX_QTY_EXCEEDED';
+  errorCode?: "MAX_STORES_EXCEEDED" | "MAX_QTY_EXCEEDED";
 }
 
 export interface AppStoreState {
@@ -38,7 +38,10 @@ export interface AppStoreState {
   setSelectedAreaId: (id: number | null) => Promise<void>;
   setSelectedAddressId: (id: number | null) => Promise<void>;
   addGuestCartItem: (item: GuestCartItem) => Promise<AddGuestCartResult>;
-  updateGuestCartItemQty: (variantId: number, quantity: number) => Promise<void>;
+  updateGuestCartItemQty: (
+    variantId: number,
+    quantity: number,
+  ) => Promise<void>;
   removeGuestCartItem: (variantId: number) => Promise<void>;
   clearGuestCart: () => Promise<void>;
 }
@@ -51,12 +54,13 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   guestCartItems: [],
 
   hydrate: async () => {
-    const [{ accessToken, refreshToken }, areaId, addressId, guestCartItems] = await Promise.all([
-      tokenStorage.getTokens(),
-      tokenStorage.getSelectedAreaId(),
-      tokenStorage.getSelectedAddressId(),
-      tokenStorage.getGuestCart<GuestCartItem>(),
-    ]);
+    const [{ accessToken, refreshToken }, areaId, addressId, guestCartItems] =
+      await Promise.all([
+        tokenStorage.getTokens(),
+        tokenStorage.getSelectedAreaId(),
+        tokenStorage.getSelectedAddressId(),
+        tokenStorage.getGuestCart<GuestCartItem>(),
+      ]);
     set({
       isAuthenticated: Boolean(accessToken && refreshToken),
       selectedAreaId: areaId,
@@ -88,14 +92,16 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
 
   addGuestCartItem: async (item) => {
     const current = get().guestCartItems;
-    const existingIndex = current.findIndex((x) => x.variantId === item.variantId);
+    const existingIndex = current.findIndex(
+      (x) => x.variantId === item.variantId,
+    );
 
     if (existingIndex >= 0) {
       const existing = current[existingIndex];
       const maxQty = item.maxQtyPerOrder ?? existing.maxQtyPerOrder ?? 99;
       const nextQty = existing.quantity + item.quantity;
       if (nextQty > maxQty) {
-        return { ok: false, errorCode: 'MAX_QTY_EXCEEDED' };
+        return { ok: false, errorCode: "MAX_QTY_EXCEEDED" };
       }
       const next = current.map((x, idx) =>
         idx === existingIndex
@@ -107,7 +113,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
               finalUnitPricePiasters: item.finalUnitPricePiasters,
               unitPricePiasters: item.unitPricePiasters,
             }
-          : x
+          : x,
       );
       set({ guestCartItems: next });
       await tokenStorage.setGuestCart(next);
@@ -116,11 +122,11 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
 
     const distinctStores = new Set(current.map((x) => x.storeId));
     if (!distinctStores.has(item.storeId) && distinctStores.size >= 4) {
-      return { ok: false, errorCode: 'MAX_STORES_EXCEEDED' };
+      return { ok: false, errorCode: "MAX_STORES_EXCEEDED" };
     }
 
     if (item.maxQtyPerOrder !== null && item.quantity > item.maxQtyPerOrder) {
-      return { ok: false, errorCode: 'MAX_QTY_EXCEEDED' };
+      return { ok: false, errorCode: "MAX_QTY_EXCEEDED" };
     }
 
     const next = [...current, item];
@@ -134,7 +140,9 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     const next =
       quantity <= 0
         ? current.filter((x) => x.variantId !== variantId)
-        : current.map((x) => (x.variantId === variantId ? { ...x, quantity } : x));
+        : current.map((x) =>
+            x.variantId === variantId ? { ...x, quantity } : x,
+          );
     set({ guestCartItems: next });
     await tokenStorage.setGuestCart(next);
   },

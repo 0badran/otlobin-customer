@@ -1,15 +1,14 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import React from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInUp, LinearTransition } from 'react-native-reanimated';
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeInUp, LinearTransition } from "react-native-reanimated";
 
-import { Card } from '@/components/ui/card';
-import { ThemedText } from '@/components/ui/themed-text';
-import { APP_STRINGS } from '@/constants/strings';
-import { useTheme } from '@/hooks/use-theme';
-import { showToast } from '@/stores/feedback-store';
-import type { TrackingDriver } from '@/types/api/otlobin';
-import { getArabicErrorMessage } from '@/utils/api-errors';
+import { Card } from "@/components/ui/card";
+import { ThemedText } from "@/components/ui/themed-text";
+import { APP_STRINGS } from "@/constants/strings";
+import { useTheme } from "@/hooks/use-theme";
+import { showToast } from "@/stores/feedback-store";
+import type { TrackingDriver } from "@/types/api";
+import { getArabicErrorMessage } from "@/utils/api-errors";
 
 interface TrackingDriverCardProps {
   driver: TrackingDriver | null;
@@ -24,28 +23,34 @@ export function TrackingDriverCard({ driver }: TrackingDriverCardProps) {
     try {
       await Linking.openURL(`tel:${driverPhone}`);
     } catch (err) {
-      showToast({ message: getArabicErrorMessage(err), tone: 'danger' });
+      showToast({ message: getArabicErrorMessage(err), tone: "danger" });
     }
   };
 
   return (
     <Animated.View
       entering={FadeInUp.duration(260)}
-      layout={LinearTransition.springify().damping(18).stiffness(140)}>
+      layout={LinearTransition.springify().damping(18).stiffness(140)}
+    >
       <Card elevated>
         <View style={[styles.row, { gap: spacing.md }]}>
           <View
             style={[
               styles.driverAvatar,
               {
-                backgroundColor: driver ? colors.brand.secondarySoft : colors.surface.sunken,
+                backgroundColor: driver
+                  ? colors.brand.secondarySoft
+                  : colors.surface.sunken,
                 borderRadius: radius.full,
               },
-            ]}>
+            ]}
+          >
             <Ionicons
               name="person-outline"
               size={22}
-              color={driver ? colors.brand.onSecondaryContainer : colors.text.muted}
+              color={
+                driver ? colors.brand.onSecondaryContainer : colors.text.muted
+              }
             />
           </View>
 
@@ -54,7 +59,9 @@ export function TrackingDriverCard({ driver }: TrackingDriverCardProps) {
               {driver ? driver.name : APP_STRINGS.orders.driverTitle}
             </ThemedText>
             <ThemedText variant="small" color="muted">
-              {driver ? APP_STRINGS.orders.driverSubtitle : APP_STRINGS.orders.driverDetailsSoon}
+              {driver
+                ? APP_STRINGS.orders.driverSubtitle
+                : APP_STRINGS.orders.driverDetailsSoon}
             </ThemedText>
           </View>
 
@@ -71,7 +78,8 @@ export function TrackingDriverCard({ driver }: TrackingDriverCardProps) {
                   borderRadius: radius.full,
                   opacity: pressed ? 0.85 : 1,
                 },
-              ]}>
+              ]}
+            >
               <Ionicons
                 name="call-outline"
                 size={20}
@@ -87,8 +95,8 @@ export function TrackingDriverCard({ driver }: TrackingDriverCardProps) {
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   infoStack: {
     flex: 1,
@@ -97,13 +105,13 @@ const styles = StyleSheet.create({
   driverAvatar: {
     width: 48,
     height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   callButton: {
     width: 44,
     height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

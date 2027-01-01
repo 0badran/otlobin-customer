@@ -17,7 +17,7 @@ export const palette = {
   borderSubtle: '#F0ECE8',
   borderStrong: '#71717A',
 
-  // Otlob In Brand Identity — Crimson, Gold & Fresh Green
+  // EngZz Brand Identity — Crimson, Gold & Fresh Green
   brandPrimary: '#C8102E',
   brandPrimaryPressed: '#A80D26',
   brandPrimarySoft: '#FFE5E9',

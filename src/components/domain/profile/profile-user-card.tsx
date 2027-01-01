@@ -1,16 +1,15 @@
-import { Image } from 'expo-image';
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image } from "expo-image";
+import { StyleSheet, View } from "react-native";
 
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { NoticeBanner } from '@/components/ui/notice-banner';
-import { ThemedText } from '@/components/ui/themed-text';
-import { APP_STRINGS } from '@/constants/strings';
-import { useTheme } from '@/hooks/use-theme';
-import { API_BASE_URL } from '@/services/api/client';
-import type { CustomerProfile } from '@/types/api/otlobin';
-import { formatPricePiasters, resolveImageUrl } from '@/utils/formatters';
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { NoticeBanner } from "@/components/ui/notice-banner";
+import { ThemedText } from "@/components/ui/themed-text";
+import { APP_STRINGS } from "@/constants/strings";
+import { useTheme } from "@/hooks/use-theme";
+import { API_BASE_URL } from "@/services/api/client";
+import type { CustomerProfile } from "@/types/api";
+import { formatPricePiasters, resolveImageUrl } from "@/utils/formatters";
 
 interface ProfileUserCardProps {
   customer: CustomerProfile;
@@ -18,11 +17,8 @@ interface ProfileUserCardProps {
 }
 
 function getInitials(name: string): string {
-  const parts = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 0) return '؟';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "؟";
   if (parts.length === 1) return parts[0].charAt(0);
   return `${parts[0].charAt(0)} ${parts[1].charAt(0)}`;
 }
@@ -55,8 +51,12 @@ export function ProfileUserCard({ customer, onEdit }: ProfileUserCardProps) {
                 borderRadius: radius.full,
                 backgroundColor: colors.brand.primary,
               },
-            ]}>
-            <ThemedText variant="title" style={{ color: colors.brand.onPrimary }}>
+            ]}
+          >
+            <ThemedText
+              variant="title"
+              style={{ color: colors.brand.onPrimary }}
+            >
               {getInitials(customer.name)}
             </ThemedText>
           </View>
@@ -101,15 +101,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   avatar: {
     width: 56,
     height: 56,
   },
   initialsCircle: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

@@ -1,23 +1,21 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/hooks/fetch-hooks/query-keys';
-import { apiRequest } from '@/services/api/client';
-import { useAppStore } from '@/stores/app-store';
-import type {
-  AddCartItemPayload,
-  CartResponse,
-  UpdateCartItemPayload,
-} from '@/types/api/otlobin';
+import { useAuth } from "@/contexts/auth-context";
+import { queryKeys } from "@/hooks/fetch-hooks/query-keys";
+import { apiFetchClient, unwrapApiResult } from "@/services/api/client";
+import { useAppStore } from "@/stores/app-store";
+import type { AddCartItemPayload, UpdateCartItemPayload } from "@/types/api";
 
 export function useCart(addressId?: number | null) {
   const { isAuthenticated } = useAuth();
   return useQuery({
     queryKey: queryKeys.cart(addressId),
-    queryFn: () =>
-      apiRequest<CartResponse>('/api/v1/cart', {
-        query: { addressId: addressId ?? undefined },
-      }),
+    queryFn: async () =>
+      unwrapApiResult(
+        await apiFetchClient.GET("/api/v1/cart", {
+          params: { query: { addressId: addressId ?? undefined } },
+        }),
+      ),
     enabled: isAuthenticated,
   });
 }
@@ -31,7 +29,8 @@ export function useCartItemsCount(): number {
     return (
       cartData?.cart.stores.reduce(
         (sum, store) =>
-          sum + store.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
+          sum +
+          store.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
         0,
       ) ?? 0
     );
@@ -43,13 +42,14 @@ export function useCartItemsCount(): number {
 export function useAddCartItem() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: AddCartItemPayload) =>
-      apiRequest<CartResponse>('/api/v1/cart/items', {
-        method: 'POST',
-        body: payload,
-      }),
+    mutationFn: async (payload: AddCartItemPayload) =>
+      unwrapApiResult(
+        await apiFetchClient.POST("/api/v1/cart/items", {
+          body: payload,
+        }),
+      ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
   });
 }
@@ -57,13 +57,18 @@ export function useAddCartItem() {
 export function useUpdateCartItem() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ cartItemId, ...payload }: UpdateCartItemPayload & { cartItemId: number }) =>
-      apiRequest<CartResponse>(`/api/v1/cart/items/${cartItemId}`, {
-        method: 'PATCH',
-        body: payload,
-      }),
+    mutationFn: async ({
+      cartItemId,
+      ...payload
+    }: UpdateCartItemPayload & { cartItemId: number }) =>
+      unwrapApiResult(
+        await apiFetchClient.PATCH("/api/v1/cart/items/{itemId}", {
+          params: { path: { itemId: cartItemId } },
+          body: payload,
+        }),
+      ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
   });
 }
@@ -71,12 +76,14 @@ export function useUpdateCartItem() {
 export function useRemoveCartItem() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (cartItemId: number) =>
-      apiRequest<CartResponse>(`/api/v1/cart/items/${cartItemId}`, {
-        method: 'DELETE',
-      }),
+    mutationFn: async (cartItemId: number) =>
+      unwrapApiResult(
+        await apiFetchClient.DELETE("/api/v1/cart/items/{itemId}", {
+          params: { path: { itemId: cartItemId } },
+        }),
+      ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
   });
 }
@@ -84,12 +91,10 @@ export function useRemoveCartItem() {
 export function useClearCart() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      apiRequest<CartResponse>('/api/v1/cart', {
-        method: 'DELETE',
-      }),
+    mutationFn: async () =>
+      unwrapApiResult(await apiFetchClient.DELETE("/api/v1/cart")),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['cart'] });
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
   });
 }

@@ -1,16 +1,15 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from "react-native";
 
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { ThemedText } from '@/components/ui/themed-text';
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { ThemedText } from "@/components/ui/themed-text";
 import {
   APP_STRINGS,
   ISSUE_STATUS_LABELS,
   ISSUE_TYPE_LABELS,
-} from '@/constants/strings';
-import { useTheme } from '@/hooks/use-theme';
-import type { CustomerIssue } from '@/types/api/otlobin';
+} from "@/constants/strings";
+import { useTheme } from "@/hooks/use-theme";
+import type { CustomerIssue } from "@/types/api";
 
 interface OrderIssuesCardProps {
   issues: CustomerIssue[];
@@ -25,7 +24,9 @@ export function OrderIssuesCard({ issues }: OrderIssuesCardProps) {
 
   return (
     <Card padding="md" style={{ gap: spacing.sm }}>
-      <ThemedText variant="subtitle">{APP_STRINGS.orders.viewIssues}</ThemedText>
+      <ThemedText variant="subtitle">
+        {APP_STRINGS.orders.viewIssues}
+      </ThemedText>
       {issues.map((issue) => (
         <View
           key={issue.id}
@@ -34,7 +35,8 @@ export function OrderIssuesCard({ issues }: OrderIssuesCardProps) {
             borderTopColor: colors.border.subtle,
             paddingTop: spacing.sm,
             gap: spacing.xs,
-          }}>
+          }}
+        >
           <View style={styles.rowBetween}>
             <ThemedText variant="label">
               {ISSUE_TYPE_LABELS[issue.issueType]}
@@ -51,7 +53,8 @@ export function OrderIssuesCard({ issues }: OrderIssuesCardProps) {
                 borderRadius: radius.md,
                 paddingHorizontal: spacing.sm,
                 paddingVertical: spacing.xs,
-              }}>
+              }}
+            >
               <ThemedText variant="small" color="info">
                 {`${APP_STRINGS.issues.adminReply} ${issue.adminReply}`}
               </ThemedText>
@@ -65,8 +68,8 @@ export function OrderIssuesCard({ issues }: OrderIssuesCardProps) {
 
 const styles = StyleSheet.create({
   rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
 });

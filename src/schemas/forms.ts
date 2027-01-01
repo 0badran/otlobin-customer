@@ -52,15 +52,15 @@ export const addressFormSchema = z.object({
     .string()
     .trim()
     .min(1, APP_STRINGS.common.requiredField)
-    .max(60, 'الحد الأقصى لتسمية العنوان 60 حرفًا.'),
+    .max(60, 'أقصى طول لاسم العنوان 60 حرف.'),
   street: z
     .string()
     .trim()
     .min(2, APP_STRINGS.addresses.streetMinError)
-    .max(255, 'الحد الأقصى للحي والشارع 255 حرفًا.'),
-  building: z.string().trim().max(60, 'الحد الأقصى 60 حرفًا.'),
-  floor: z.string().trim().max(20, 'الحد الأقصى 20 حرفًا.'),
-  apartment: z.string().trim().max(20, 'الحد الأقصى 20 حرفًا.'),
+    .max(255, 'أقصى طول للحي والشارع 255 حرف.'),
+  building: z.string().trim().max(60, 'أقصى طول 60 حرف.'),
+  floor: z.string().trim().max(20, 'أقصى طول 20 حرف.'),
+  apartment: z.string().trim().max(20, 'أقصى طول 20 حرف.'),
   phone: z
     .string()
     .trim()
@@ -78,12 +78,12 @@ export const addressFormSchema = z.object({
     .string()
     .trim()
     .transform(normalizeDigits)
-    .refine((val) => val !== '' && Number.isFinite(Number(val)), 'إحداثيات العرض غير صالحة.'),
+    .refine((val) => val !== '' && Number.isFinite(Number(val)), 'إحداثيات العرض مش مظبوطة.'),
   lng: z
     .string()
     .trim()
     .transform(normalizeDigits)
-    .refine((val) => val !== '' && Number.isFinite(Number(val)), 'إحداثيات الطول غير صالحة.'),
+    .refine((val) => val !== '' && Number.isFinite(Number(val)), 'إحداثيات الطول مش مظبوطة.'),
   isDefault: z.boolean(),
 });
 export type AddressFormValues = z.infer<typeof addressFormSchema>;
@@ -152,7 +152,7 @@ export const reportIssueSchema = z.object({
   description: z
     .string()
     .trim()
-    .min(5, 'يجب أن يكون وصف المشكلة بين 5 و1000 حرف.')
-    .max(1000, 'يجب أن يكون وصف المشكلة بين 5 و1000 حرف.'),
+    .min(5, 'وصف المشكلة لازم يكون بين 5 و1000 حرف.')
+    .max(1000, 'وصف المشكلة لازم يكون بين 5 و1000 حرف.'),
 });
 export type ReportIssueFormValues = z.infer<typeof reportIssueSchema>;

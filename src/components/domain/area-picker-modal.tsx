@@ -1,5 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useMemo, useState } from 'react';
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -8,19 +8,19 @@ import {
   ScrollView,
   StyleSheet,
   View,
-} from 'react-native';
+} from "react-native";
 
-import { CloseButton } from '@/components/ui/close-button';
-import { NoticeBanner } from '@/components/ui/notice-banner';
-import { SearchInput } from '@/components/ui/search-input';
-import { SectionHeader } from '@/components/ui/section-header';
-import { ThemedText } from '@/components/ui/themed-text';
-import { APP_STRINGS } from '@/constants/strings';
-import { useResponsive } from '@/hooks/use-responsive';
-import { useTheme } from '@/hooks/use-theme';
-import type { DeliveryAreaItem } from '@/types/api/otlobin';
-import { formatPricePiasters } from '@/utils/formatters';
-import { normalizeArabicForMatch } from '@/utils/reverse-geocode';
+import { CloseButton } from "@/components/ui/close-button";
+import { NoticeBanner } from "@/components/ui/notice-banner";
+import { SearchInput } from "@/components/ui/search-input";
+import { SectionHeader } from "@/components/ui/section-header";
+import { ThemedText } from "@/components/ui/themed-text";
+import { APP_STRINGS } from "@/constants/strings";
+import { useResponsive } from "@/hooks/use-responsive";
+import { useTheme } from "@/hooks/use-theme";
+import type { DeliveryAreaItem } from "@/types/api";
+import { formatPricePiasters } from "@/utils/formatters";
+import { normalizeArabicForMatch } from "@/utils/reverse-geocode";
 
 export interface AreaPickerModalProps {
   visible: boolean;
@@ -41,15 +41,15 @@ export function AreaPickerModal({
 }: AreaPickerModalProps) {
   const { colors, layout, radius, spacing } = useTheme();
   const { isTablet } = useResponsive();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   const handleClose = () => {
-    setSearchQuery('');
+    setSearchQuery("");
     onClose();
   };
 
   const handleSelect = (area: DeliveryAreaItem) => {
-    setSearchQuery('');
+    setSearchQuery("");
     onSelectArea(area);
   };
 
@@ -67,16 +67,16 @@ export function AreaPickerModal({
     <Modal
       visible={visible}
       transparent
-      animationType={isTablet ? 'fade' : 'slide'}
-      onRequestClose={handleClose}>
+      animationType={isTablet ? "fade" : "slide"}
+      onRequestClose={handleClose}
+    >
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         <View
-          style={[
-            styles.modalRoot,
-            isTablet ? styles.modalRootTablet : null,
-          ]}>
+          style={[styles.modalRoot, isTablet ? styles.modalRootTablet : null]}
+        >
           <Pressable
             style={[
               StyleSheet.absoluteFill,
@@ -102,7 +102,8 @@ export function AreaPickerModal({
                 padding: isTablet ? spacing.xl : spacing.lg,
                 gap: spacing.md,
               },
-            ]}>
+            ]}
+          >
             <SectionHeader
               title={APP_STRINGS.addresses.selectAreaPlaceholder}
               rightSlot={<CloseButton onPress={handleClose} />}
@@ -116,8 +117,12 @@ export function AreaPickerModal({
 
             <ScrollView
               style={styles.listScroll}
-              contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.sm }}
-              keyboardShouldPersistTaps="handled">
+              contentContainerStyle={{
+                gap: spacing.sm,
+                paddingBottom: spacing.sm,
+              }}
+              keyboardShouldPersistTaps="handled"
+            >
               {filteredAreas.length === 0 ? (
                 <NoticeBanner
                   tone="neutral"
@@ -152,7 +157,8 @@ export function AreaPickerModal({
                           padding: spacing.md,
                           gap: spacing.sm,
                         },
-                      ]}>
+                      ]}
+                    >
                       <View style={[styles.flex, { gap: spacing.xxs }]}>
                         <ThemedText variant="bodyMedium">
                           {area.name}
@@ -194,29 +200,29 @@ const styles = StyleSheet.create({
   },
   modalRoot: {
     flex: 1,
-    justifyContent: 'flex-end',
-    direction: 'rtl',
+    justifyContent: "flex-end",
+    direction: "rtl",
   },
   modalRootTablet: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 24,
   },
   backdrop: {
     opacity: 0.45,
   },
   modalSheet: {
-    width: '100%',
-    borderCurve: 'continuous',
+    width: "100%",
+    borderCurve: "continuous",
   },
   listScroll: {
     maxHeight: 420,
   },
   optionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     borderWidth: 1,
-    borderCurve: 'continuous',
+    borderCurve: "continuous",
   },
 });

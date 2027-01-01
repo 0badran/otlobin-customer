@@ -1,4 +1,4 @@
-# Otlob in — Customer Mobile App (`otlobin-customer-app`)
+# Engzz — Customer Mobile App (`engzz-customer`)
 
 A mobile application for customers built with **Expo SDK 58**, **React Native 0.88**, and **Expo Router** (Arabic RTL). It allows customers to browse local stores, order from up to **4 stores in a single delivery**, track orders, and pay with Cash on Delivery (`COD`).
 
@@ -17,7 +17,7 @@ A mobile application for customers built with **Expo SDK 58**, **React Native 0.
 
 - **Node.js** (recent LTS) and `npm`
 - **Xcode** (for iOS simulator on macOS) or **Android Studio** (for Android emulator)
-- Running instance of the **Otlob In Customer Mobile API** backend
+- Running instance of the **Engzz Customer Mobile API** backend
 
 ## Getting Started
 

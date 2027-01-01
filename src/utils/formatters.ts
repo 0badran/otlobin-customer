@@ -147,19 +147,19 @@ export function resolveImageUrl(url: string | null | undefined, baseUrl: string)
 }
 
 export function formatStoresCount(count: number): string {
-  if (count === 0) return 'لا توجد محلات';
+  if (count === 0) return 'مفيش محلات';
   if (count === 1) return 'محل واحد';
-  if (count === 2) return 'محلان';
+  if (count === 2) return 'محلين';
   if (count >= 3 && count <= 10) return `${count} محلات`;
-  return `${count} محلًا`;
+  return `${count} محل`;
 }
 
 export function formatProductsCount(count: number): string {
-  if (count === 0) return 'لا توجد منتجات';
+  if (count === 0) return 'مفيش منتجات';
   if (count === 1) return 'منتج واحد';
-  if (count === 2) return 'منتجان';
+  if (count === 2) return 'منتجين';
   if (count >= 3 && count <= 10) return `${count} منتجات`;
-  return `${count} منتجًا`;
+  return `${count} منتج`;
 }
 
 export function formatRelativeTimeArabic(iso: string | null | undefined): string {
@@ -168,22 +168,22 @@ export function formatRelativeTimeArabic(iso: string | null | undefined): string
   if (Number.isNaN(date.getTime())) return '—';
 
   const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
-  if (diffMin < 1) return 'الآن';
-  if (diffMin === 1) return 'منذ دقيقة';
-  if (diffMin === 2) return 'منذ دقيقتين';
-  if (diffMin <= 10) return `منذ ${diffMin} دقائق`;
-  if (diffMin < 60) return `منذ ${diffMin} دقيقة`;
+  if (diffMin < 1) return 'دلوقتي';
+  if (diffMin === 1) return 'من دقيقة';
+  if (diffMin === 2) return 'من دقيقتين';
+  if (diffMin <= 10) return `من ${diffMin} دقايق`;
+  if (diffMin < 60) return `من ${diffMin} دقيقة`;
 
   const diffHours = Math.floor(diffMin / 60);
-  if (diffHours === 1) return 'منذ ساعة';
-  if (diffHours === 2) return 'منذ ساعتين';
-  if (diffHours <= 10) return `منذ ${diffHours} ساعات`;
-  if (diffHours < 24) return `منذ ${diffHours} ساعة`;
+  if (diffHours === 1) return 'من ساعة';
+  if (diffHours === 2) return 'من ساعتين';
+  if (diffHours <= 10) return `من ${diffHours} ساعات`;
+  if (diffHours < 24) return `من ${diffHours} ساعة`;
 
   const diffDays = Math.floor(diffHours / 24);
-  if (diffDays === 1) return 'أمس';
-  if (diffDays === 2) return 'منذ يومين';
-  if (diffDays <= 10) return `منذ ${diffDays} أيام`;
+  if (diffDays === 1) return 'امبارح';
+  if (diffDays === 2) return 'من يومين';
+  if (diffDays <= 10) return `من ${diffDays} أيام`;
 
   return formatDateArabic(iso);
 }

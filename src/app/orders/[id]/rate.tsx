@@ -93,7 +93,7 @@ export default function RateOrderScreen() {
       };
       const res = await rateOrder(payload);
       showToast({
-        message: res.updated ? 'تم تحديث تقييمك بنجاح' : 'شكرًا لك! تم إرسال تقييمك بنجاح',
+        message: res.message,
         tone: 'success',
       });
       back();

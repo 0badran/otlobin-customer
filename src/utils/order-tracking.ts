@@ -1,7 +1,7 @@
-import type Ionicons from '@expo/vector-icons/Ionicons';
+import type Ionicons from "@expo/vector-icons/Ionicons";
 
-import { APP_STRINGS, DISPLAY_STATUS_LABELS } from '@/constants/strings';
-import type { ThemeColors } from '@/theme/tokens';
+import { APP_STRINGS, DISPLAY_STATUS_LABELS } from "@/constants/strings";
+import type { ThemeColors } from "@/theme/tokens";
 import type {
   AddressSnapshot,
   CustomerDisplayStatus,
@@ -9,15 +9,20 @@ import type {
   OrderDetailStop,
   OrderTrackingResponse,
   TrackingMetrics,
-} from '@/types/api/otlobin';
+} from "@/types/api";
 import {
   formatDistanceMeters,
   formatEtaRange,
   formatPricePiasters,
   formatTimeArabic,
-} from '@/utils/formatters';
+} from "@/utils/formatters";
 
-export type StepState = 'completed' | 'active' | 'upcoming' | 'danger' | 'warning';
+export type StepState =
+  | "completed"
+  | "active"
+  | "upcoming"
+  | "danger"
+  | "warning";
 
 export interface TimelineStepItem {
   key: string;
@@ -37,12 +42,14 @@ export interface TrackingHeroConfig {
   animateIcon: boolean;
 }
 
-export function isEndedCustomerOrderStatus(status: CustomerDisplayStatus): boolean {
-  return status === 'delivered' || status === 'cancelled';
+export function isEndedCustomerOrderStatus(
+  status: CustomerDisplayStatus,
+): boolean {
+  return status === "delivered" || status === "cancelled";
 }
 
 export function buildTimelineTimeMap(
-  timeline?: OrderTrackingResponse['timeline']
+  timeline?: OrderTrackingResponse["timeline"],
 ): Map<CustomerDisplayStatus, string> {
   const map = new Map<CustomerDisplayStatus, string>();
   if (!timeline) return map;
@@ -54,35 +61,41 @@ export function buildTimelineTimeMap(
   return map;
 }
 
-export function buildTrackingAddressLine(snapshot?: AddressSnapshot): string | null {
+export function buildTrackingAddressLine(
+  snapshot?: AddressSnapshot,
+): string | null {
   if (!snapshot) return null;
   const parts = [snapshot.areaName, snapshot.street];
   if (snapshot.building) {
     parts.push(`${APP_STRINGS.addresses.buildingField} ${snapshot.building}`);
   }
-  return parts.filter(Boolean).join('، ');
+  return parts.filter(Boolean).join("، ");
 }
 
-export function buildTrackingStoreNamesLine(stops?: OrderDetailStop[]): string | null {
+export function buildTrackingStoreNamesLine(
+  stops?: OrderDetailStop[],
+): string | null {
   if (!stops || stops.length === 0) return null;
   const activeStops = stops.filter(
     (s) =>
-      s.status !== 'customer_cancelled' &&
-      s.status !== 'rejected' &&
-      s.status !== 'emergency_cancelled'
+      s.status !== "customer_cancelled" &&
+      s.status !== "rejected" &&
+      s.status !== "emergency_cancelled",
   );
   const list = activeStops.length > 0 ? activeStops : stops;
-  return list.map((s) => s.storeName).join('، ');
+  return list.map((s) => s.storeName).join("، ");
 }
 
 function getStoresDistanceText(metrics?: TrackingMetrics): string | null {
-  if (!metrics || metrics.distanceMode !== 'stores_range') {
+  if (!metrics || metrics.distanceMode !== "stores_range") {
     return null;
   }
 
   if (metrics.distanceMeters !== null) {
     const formatted = formatDistanceMeters(metrics.distanceMeters);
-    return formatted ? `${APP_STRINGS.orders.storeAwayPrefix} ${formatted}` : null;
+    return formatted
+      ? `${APP_STRINGS.orders.storeAwayPrefix} ${formatted}`
+      : null;
   }
 
   if (metrics.distanceRangeMeters !== null) {
@@ -102,11 +115,17 @@ function getStoresDistanceText(metrics?: TrackingMetrics): string | null {
 }
 
 function getDriverDistanceText(metrics?: TrackingMetrics): string | null {
-  if (!metrics || metrics.distanceMode !== 'driver_to_customer' || metrics.distanceMeters === null) {
+  if (
+    !metrics ||
+    metrics.distanceMode !== "driver_to_customer" ||
+    metrics.distanceMeters === null
+  ) {
     return null;
   }
   const formatted = formatDistanceMeters(metrics.distanceMeters);
-  return formatted ? `${APP_STRINGS.orders.driverAwayPrefix} ${formatted}` : null;
+  return formatted
+    ? `${APP_STRINGS.orders.driverAwayPrefix} ${formatted}`
+    : null;
 }
 
 export function buildTrackingTimelineSteps(params: {
@@ -115,77 +134,78 @@ export function buildTrackingTimelineSteps(params: {
   storeNamesLine: string | null;
   timelineTimeByStatus: Map<CustomerDisplayStatus, string>;
 }): TimelineStepItem[] {
-  const { trackingData, orderDetail, storeNamesLine, timelineTimeByStatus } = params;
+  const { trackingData, orderDetail, storeNamesLine, timelineTimeByStatus } =
+    params;
   if (!trackingData) return [];
 
   const displayStatus = trackingData.order.displayStatus;
   const createdAtTime = formatTimeArabic(orderDetail?.order.createdAt);
-  const preparingTime = timelineTimeByStatus.get('preparing_order') ?? '';
-  const outForDeliveryTime = timelineTimeByStatus.get('out_for_delivery') ?? '';
+  const preparingTime = timelineTimeByStatus.get("preparing_order") ?? "";
+  const outForDeliveryTime = timelineTimeByStatus.get("out_for_delivery") ?? "";
   const deliveredTime =
-    timelineTimeByStatus.get('delivered') ??
+    timelineTimeByStatus.get("delivered") ??
     formatTimeArabic(orderDetail?.order.deliveredAt);
 
   const storesDistance = getStoresDistanceText(trackingData.trackingMetrics);
   const driverDistance = getDriverDistanceText(trackingData.trackingMetrics);
 
   const preparingSubtitles = [storeNamesLine, storesDistance].filter(
-    (line): line is string => Boolean(line)
+    (line): line is string => Boolean(line),
   );
   const outForDeliverySubtitles = [driverDistance].filter(
-    (line): line is string => Boolean(line)
+    (line): line is string => Boolean(line),
   );
   const codSubtitle =
     orderDetail?.order.totalCustomerDuePiasters !== undefined
       ? `${APP_STRINGS.orders.codPaymentPrefix} • ${formatPricePiasters(
-          orderDetail.order.totalCustomerDuePiasters
+          orderDetail.order.totalCustomerDuePiasters,
         )}`
       : APP_STRINGS.orders.codPaymentPrefix;
 
-  if (displayStatus === 'cancelled') {
+  if (displayStatus === "cancelled") {
     const result: TimelineStepItem[] = [
       {
-        key: 'confirmed',
+        key: "confirmed",
         title: APP_STRINGS.orders.orderConfirmedStep,
         subtitles: [APP_STRINGS.orders.orderConfirmedSubtitle],
-        state: 'completed',
-        icon: 'checkmark',
+        state: "completed",
+        icon: "checkmark",
         timestamp: createdAtTime,
       },
     ];
 
-    if (timelineTimeByStatus.has('preparing_order')) {
+    if (timelineTimeByStatus.has("preparing_order")) {
       result.push({
-        key: 'preparing_order',
+        key: "preparing_order",
         title: APP_STRINGS.orders.preparingCompletedStep,
         subtitles: storeNamesLine ? [storeNamesLine] : [],
-        state: 'completed',
-        icon: 'checkmark',
+        state: "completed",
+        icon: "checkmark",
         timestamp: preparingTime,
       });
     }
 
-    if (timelineTimeByStatus.has('out_for_delivery')) {
+    if (timelineTimeByStatus.has("out_for_delivery")) {
       result.push({
-        key: 'out_for_delivery',
+        key: "out_for_delivery",
         title: APP_STRINGS.orders.outForDeliveryStep,
         subtitles: [],
-        state: 'completed',
-        icon: 'checkmark',
+        state: "completed",
+        icon: "checkmark",
         timestamp: outForDeliveryTime,
       });
     }
 
     result.push({
-      key: 'cancelled',
+      key: "cancelled",
       title: DISPLAY_STATUS_LABELS.cancelled,
       subtitles: orderDetail?.order.cancelReason
         ? [orderDetail.order.cancelReason]
         : [],
-      state: 'danger',
-      icon: 'close-outline',
+      state: "danger",
+      icon: "close-outline",
       timestamp:
-        timelineTimeByStatus.get('cancelled') ??
+        timelineTimeByStatus.get("cancelled") ??
         formatTimeArabic(orderDetail?.order.cancelledAt),
     });
 
@@ -195,7 +215,7 @@ export function buildTrackingTimelineSteps(params: {
   const stageRank: Record<
     Extract<
       CustomerDisplayStatus,
-      'preparing_order' | 'out_for_delivery' | 'delivered'
+      "preparing_order" | "out_for_delivery" | "delivered"
     >,
     number
   > = {
@@ -208,69 +228,79 @@ export function buildTrackingTimelineSteps(params: {
 
   return [
     {
-      key: 'confirmed',
+      key: "confirmed",
       title: APP_STRINGS.orders.orderConfirmedStep,
       subtitles: [APP_STRINGS.orders.orderConfirmedSubtitle],
-      state: 'completed',
-      icon: 'checkmark',
+      state: "completed",
+      icon: "checkmark",
       timestamp: createdAtTime,
     },
     {
-      key: 'preparing_order',
+      key: "preparing_order",
       title:
         currentRank > 1
           ? APP_STRINGS.orders.preparingCompletedStep
           : APP_STRINGS.orders.preparingStep,
       subtitles: preparingSubtitles,
-      state: currentRank > 1 ? 'completed' : currentRank === 1 ? 'active' : 'upcoming',
-      icon: currentRank > 1 ? 'checkmark' : 'storefront-outline',
+      state:
+        currentRank > 1
+          ? "completed"
+          : currentRank === 1
+            ? "active"
+            : "upcoming",
+      icon: currentRank > 1 ? "checkmark" : "storefront-outline",
       timestamp: preparingTime,
     },
     {
-      key: 'out_for_delivery',
+      key: "out_for_delivery",
       title: APP_STRINGS.orders.outForDeliveryStep,
       subtitles: outForDeliverySubtitles,
-      state: currentRank > 2 ? 'completed' : currentRank === 2 ? 'active' : 'upcoming',
-      icon: currentRank > 2 ? 'checkmark' : 'bicycle-outline',
+      state:
+        currentRank > 2
+          ? "completed"
+          : currentRank === 2
+            ? "active"
+            : "upcoming",
+      icon: currentRank > 2 ? "checkmark" : "bicycle-outline",
       timestamp: outForDeliveryTime,
     },
     {
-      key: 'delivered',
+      key: "delivered",
       title: APP_STRINGS.orders.deliveredStep,
       subtitles: [codSubtitle],
-      state: currentRank >= 3 ? 'completed' : 'upcoming',
-      icon: currentRank >= 3 ? 'checkmark' : 'home-outline',
+      state: currentRank >= 3 ? "completed" : "upcoming",
+      icon: currentRank >= 3 ? "checkmark" : "home-outline",
       timestamp: deliveredTime,
     },
   ];
 }
 
 export function buildTrackingHeroConfig(params: {
-  order: OrderTrackingResponse['order'];
+  order: OrderTrackingResponse["order"];
   trackingMetrics?: TrackingMetrics;
   colors: ThemeColors;
 }): TrackingHeroConfig {
   const { order, trackingMetrics, colors } = params;
   const displayStatus = order.displayStatus;
 
-  if (displayStatus === 'delivered') {
+  if (displayStatus === "delivered") {
     return {
       bg: colors.status.successSoft,
       accent: colors.status.success,
       pillText: DISPLAY_STATUS_LABELS.delivered,
       headline: APP_STRINGS.orders.deliveredHeadline,
-      icon: 'checkmark-circle-outline',
+      icon: "checkmark-circle-outline",
       animateIcon: false,
     };
   }
 
-  if (displayStatus === 'cancelled') {
+  if (displayStatus === "cancelled") {
     return {
       bg: colors.orderStatus.cancelled.bg,
       accent: colors.orderStatus.cancelled.text,
       pillText: DISPLAY_STATUS_LABELS.cancelled,
       headline: APP_STRINGS.orders.cancelledHeadline,
-      icon: 'close-circle-outline',
+      icon: "close-circle-outline",
       animateIcon: false,
     };
   }
@@ -282,7 +312,7 @@ export function buildTrackingHeroConfig(params: {
   if (etaRange) {
     headline = `${APP_STRINGS.orders.arrivesPrefix} ${formatEtaRange(
       etaRange.min,
-      etaRange.max
+      etaRange.max,
     )}`;
   } else if (order.estimatedDeliveryAt) {
     const formattedEta = formatTimeArabic(order.estimatedDeliveryAt);
@@ -292,14 +322,14 @@ export function buildTrackingHeroConfig(params: {
   }
 
   const pillText =
-    displayStatus === 'out_for_delivery'
+    displayStatus === "out_for_delivery"
       ? APP_STRINGS.orders.outForDeliveryBadge
       : DISPLAY_STATUS_LABELS[displayStatus];
 
   const icon: keyof typeof Ionicons.glyphMap =
-    displayStatus === 'out_for_delivery'
-      ? 'bicycle-outline'
-      : 'storefront-outline';
+    displayStatus === "out_for_delivery"
+      ? "bicycle-outline"
+      : "storefront-outline";
 
   return {
     bg: colors.brand.primarySoft,

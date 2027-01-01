@@ -24,7 +24,7 @@ import {
   type ChangeEmailVerifyValues,
 } from "@/schemas/forms";
 import { showToast } from "@/stores/feedback-store";
-import { getArabicErrorMessage } from "@/utils/api-errors";
+import { applyApiFieldErrors, getArabicErrorMessage } from "@/utils/api-errors";
 
 export default function ChangeEmailScreen() {
   const { back } = useRouter();
@@ -33,13 +33,13 @@ export default function ChangeEmailScreen() {
 
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
-  const { control: reqControl, handleSubmit: handleReqSubmit } =
+  const { control: reqControl, handleSubmit: handleReqSubmit, setError: setReqError } =
     useForm<ChangeEmailRequestValues>({
       resolver: zodResolver(changeEmailRequestSchema),
       defaultValues: { email: "" },
     });
 
-  const { control: verifyControl, handleSubmit: handleVerifySubmit } =
+  const { control: verifyControl, handleSubmit: handleVerifySubmit, setError: setVerifyError } =
     useForm<ChangeEmailVerifyValues>({
       resolver: zodResolver(changeEmailVerifySchema),
       defaultValues: { code: "" },
@@ -58,10 +58,13 @@ export default function ChangeEmailScreen() {
 
   const onRequestSubmit = async (values: ChangeEmailRequestValues) => {
     try {
-      await requestChange(values.email);
+      const res = await requestChange(values.email);
       setPendingEmail(values.email);
-    } catch {
-      // Handled below
+      if (res.message) {
+        showToast({ message: res.message, tone: "success" });
+      }
+    } catch (err) {
+      applyApiFieldErrors(err, ["email"], setReqError);
     }
   };
 
@@ -74,8 +77,8 @@ export default function ChangeEmailScreen() {
         tone: "success",
       });
       back();
-    } catch {
-      // Handled below
+    } catch (err) {
+      applyApiFieldErrors(err, ["code"], setVerifyError);
     }
   };
 
